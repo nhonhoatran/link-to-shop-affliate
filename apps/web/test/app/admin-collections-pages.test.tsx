@@ -41,6 +41,7 @@ const collection: AdminCollectionDto = {
 const outfit: AdminOutfitListItemDto = {
   id: 'o1',
   slug: 'o1',
+  opsStage: 'new',
   title: 'Outfit A',
   status: 'published',
   featured: false,

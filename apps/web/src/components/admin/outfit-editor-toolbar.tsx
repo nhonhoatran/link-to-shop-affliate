@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
+import { ADMIN_PATHS } from '@/lib/admin-paths';
 import { outfitPath } from '@/lib/seo/absolute-url';
 import type { EditorState } from '@/hooks/admin/editor-state';
 import type { SaveStatus } from '@/hooks/admin/use-outfit-actions';
@@ -59,6 +61,12 @@ export function OutfitEditorToolbar(props: OutfitEditorToolbarProps) {
             Đăng outfit trước khi đặt nổi bật
           </span>
         ) : null}
+        <Link className={secondary} href={ADMIN_PATHS.outfitOps(state.id)}>
+          Vận hành
+        </Link>
+        <Link className={secondary} href={ADMIN_PATHS.outfitPoster(state.id)}>
+          Xuất PNG
+        </Link>
         {published ? (
           <a className={secondary} href={outfitPath(state.slug)} target="_blank" rel="noopener noreferrer">
             Xem trang

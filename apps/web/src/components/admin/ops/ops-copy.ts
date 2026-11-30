@@ -1,0 +1,100 @@
+import type { OpsStage, OpsStepKey } from '@under30ss/shared';
+
+export interface OpsStepCopy {
+  /** Checklist label on the operations page. */
+  label: string;
+  /** Short status label (list badge, filters) once this is the furthest milestone. */
+  stageLabel: string;
+  /** What has to be true before checking it (from the SOP). */
+  hint: string;
+}
+
+export const OPS_STEP_COPY: Record<OpsStepKey, OpsStepCopy> = {
+  productsChecked: {
+    label: 'Bước 1 · Nhập và kiểm tra sản phẩm',
+    stageLabel: 'Đã kiểm sản phẩm',
+    hint: 'Các món đề xuất có mã SP; dữ liệu chưa xác minh đã ghi rõ.',
+  },
+  outfitApproved: {
+    label: 'Duyệt 1 · Chốt outfit',
+    stageLabel: 'Duyệt 1',
+    hint: 'Đã chốt mã SP, biến thể, thứ tự, tên hiển thị và các món có trên lookbook.',
+  },
+  imagesApproved: {
+    label: 'Duyệt 2 · Duyệt ảnh',
+    stageLabel: 'Duyệt 2',
+    hint: 'Ảnh toàn thân, nửa thân, cận giày và ảnh thẻ khớp màu, phom, chi tiết của hàng thật.',
+  },
+  lookbookChecked: {
+    label: 'Bước 4 · Dựng và kiểm tra lookbook',
+    stageLabel: 'Đã kiểm lookbook',
+    hint: 'X/Y đo trên ảnh cuối; đã xem desktop và điện thoại; đã xuất PNG 1080 × 1920.',
+  },
+  contentApproved: {
+    label: 'Duyệt 3 · Duyệt bộ nội dung',
+    stageLabel: 'Duyệt 3',
+    hint: 'Trang, PNG, ảnh cận, caption có hook và hashtag, comment ghim đã được duyệt.',
+  },
+  urlVerified: {
+    label: 'Bước 5 · Đã kiểm URL thật',
+    stageLabel: 'Sẵn sàng đăng',
+    hint: 'Outfit đang đăng; đã mở URL thật bằng phiên khách và kiểm từng thẻ, từng đích đến trên điện thoại.',
+  },
+  posted: {
+    label: 'Bước 5 · Đã đăng TikTok',
+    stageLabel: 'Đã đăng TikTok',
+    hint: 'Đã bật nhãn nội dung do AI tạo và ghim comment sau khi trang đích hoạt động.',
+  },
+  metricsReviewed: {
+    label: 'Bước 6 · Xác nhận sau khi đăng',
+    stageLabel: 'Đã xem số liệu',
+    hint: 'Đã kiểm bài và comment ghim, xem số liệu khi đến hạn.',
+  },
+};
+
+export const OPS_STAGE_LABELS: Record<OpsStage, string> = {
+  new: 'Mới',
+  ...Object.fromEntries(Object.entries(OPS_STEP_COPY).map(([key, copy]) => [key, copy.stageLabel])),
+} as Record<OpsStage, string>;
+
+/** SOP: what to compare between the generated photo and the real product before approval 2. */
+export const IMAGE_CHECK_ITEMS: readonly string[] = [
+  'Màu từng món đúng màu đã chọn',
+  'Cổ áo, tay áo, độ dài áo đúng sản phẩm',
+  'Quần có đỉa hay cạp chun (cạp chun thì không đeo thắt lưng)',
+  'Màu dây và màu khoá thắt lưng',
+  'Form rộng hay ôm đúng mô tả shop',
+  'Không có chữ, logo, watermark lạ',
+];
+
+export const AUTO_CHECK_TITLE = 'Tự kiểm';
+export const IMAGE_CHECK_TITLE = 'So ảnh với hàng thật trước khi duyệt';
+export const ATTACHMENTS_TITLE = 'Luôn đính kèm';
+export const PROMPTS_PANEL_TITLE = 'Prompt tạo ảnh';
+export const PROMPT_FIELD_LABEL = 'Prompt';
+export const COPY_PROMPT_LABEL = 'Sao chép prompt';
+export const copyPromptLabel = (title: string): string => `${COPY_PROMPT_LABEL} ${title}`;
+export const OPS_SUMMARY_TITLE = 'Thông tin outfit';
+export const OPS_STATUS_LABELS = { published: 'Đã đăng', draft: 'Bản nháp' } as const;
+export const OPS_NO_NUMBER = 'Chưa có số';
+export const OPS_CONTENT_TITLE = 'Bộ nội dung đăng';
+export const OPS_CONTENT_SAVED_MESSAGE = 'Đã lưu bộ nội dung đăng';
+export const STEP_DONE_BADGE = 'Đã xong';
+export const STEP_NOT_DONE_BADGE = 'Chưa xong';
+export const STEP_BUTTON_LABELS = { saving: 'Đang lưu…', undo: 'Bỏ đánh dấu', done: 'Đánh dấu xong' } as const;
+export const stepButtonName = (stepLabel: string, buttonLabel: string): string => `${buttonLabel} ${stepLabel}`;
+export const SUGGEST_PINNED_LABEL = 'Gợi ý';
+export const SUGGEST_PINNED_NEEDS_NUMBER = 'Đặt mã outfit để có gợi ý link';
+export const MAPPING_COPY_LABEL = 'Sao chép mapping cho Sheet';
+export const MAPPING_COPIED_MESSAGE = 'Đã sao chép mapping, dán vào tab outfit_product của Sheet';
+
+export const LINK_CHECK_RUN_LABEL = 'Chạy kiểm tra đích đến';
+export const LINK_CHECK_PENDING_LABEL = 'Đang kiểm tra…';
+export const LINK_CHECK_NEVER = 'Chưa chạy kiểm tra đích đến.';
+export const LINK_CHECK_DONE_MESSAGE = 'Đã kiểm tra xong đích đến';
+export const LINK_CHECK_UNVERIFIED_NOTE =
+  'Món chưa xác minh là shop chặn máy kiểm tra hoặc không trả lời kịp: cần người mở link bằng điện thoại.';
+export const LINK_CHECK_COLUMNS = { item: 'Món', result: 'Kết quả', destination: 'Đích đến / mã HTTP', note: 'Ghi chú' } as const;
+export const LINK_CHECK_ITEM_LABELS = { ok: 'Mở được', error: 'Lỗi', unverified: 'Chưa xác minh' } as const;
+export const LINK_CHECK_PAGE_LABELS = { ok: 'trang khách mở được', error: 'trang khách lỗi', skipped: 'bỏ qua trang khách' } as const;
+export const LINK_CHECK_NO_ITEMS = 'Không có món hiển thị nào có link để kiểm.';

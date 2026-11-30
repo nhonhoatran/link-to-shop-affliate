@@ -12,6 +12,7 @@
   --lookbook-title-size: var(--feed-item-name-size);
   --lookbook-subtitle-size: var(--feed-item-subtitle-size);
   --lookbook-description-size: var(--feed-item-description-size);
+  --lookbook-price-size: var(--feed-item-subtitle-size);
 }
 
 .fill [data-side] {

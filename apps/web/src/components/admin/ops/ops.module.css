@@ -1,0 +1,84 @@
+.summary {
+  margin-bottom: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--admin-border);
+}
+
+.step:first-child {
+  border-top: 0;
+}
+
+.stepHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.stepLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-medium);
+}
+
+.stepText {
+  margin: 0;
+}
+
+.promptGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--admin-border);
+}
+
+.promptGroup:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.bulletList {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* One caption for every captioned list on the page (Tự kiểm, image check, attachments). */
+.listCaption {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.linkCheck {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

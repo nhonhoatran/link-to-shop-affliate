@@ -6,6 +6,7 @@ import { ShoppingBag, X } from 'lucide-react';
 import type { PublicOutfitItemDto } from '@under30ss/shared';
 import { affiliateLinkProps } from '@/components/lookbook/lookbook-link-props';
 import { FEED_COPY } from '@/components/public/public-copy';
+import { formatVnd } from '@/lib/format-vnd';
 import { useModalDialog } from '@/hooks/use-modal-dialog';
 import { FEED_SHEET_THUMB_SIZES } from './feed-photo-sizes';
 import styles from './feed-post-controls.module.css';
@@ -62,6 +63,7 @@ export function FeedShopSheet({ items }: { items: readonly PublicOutfitItemDto[]
                 <span className={sheetStyles.text}>
                   <span className={sheetStyles.name}>{item.name}</span>
                   {item.subtitle ? <span className={sheetStyles.subtitle}>{item.subtitle}</span> : null}
+                  {item.price !== undefined ? <span className={sheetStyles.price}>{formatVnd(item.price)}</span> : null}
                 </span>
                 {affiliateLinkProps(item.affiliateUrl).href ? (
                   <a {...affiliateLinkProps(item.affiliateUrl)} className={postStyles.buy} aria-label={FEED_COPY.buyLabel(item.name)}>

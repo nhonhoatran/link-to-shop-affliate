@@ -5,10 +5,39 @@ export type FieldErrors = Record<string, string>;
 
 type Issue = z.core.$ZodIssue;
 
+const POSITIVE_INTEGER = 'Nhập số nguyên lớn hơn 0';
+const COUNT = 'Nhập số nguyên từ 0 trở lên';
+
+// Numbers, not text lengths: the generic "ký tự" messages below would be wrong for these fields.
+const NUMBER_FIELD_MESSAGES: Record<string, string> = {
+  uploadMaxMb: POSITIVE_INTEGER,
+  looksPageSize: POSITIVE_INTEGER,
+  relatedOutfitsCount: POSITIVE_INTEGER,
+  number: 'Nhập mã outfit là số nguyên từ 1 đến 999999',
+  outfitNumber: 'Nhập mã outfit là số nguyên từ 1 đến 999999',
+  price: 'Nhập giá là số nguyên lớn hơn 0 (đồng)',
+  soldCount: COUNT,
+  stock: COUNT,
+};
+
+const CUSTOM_FIELD_MESSAGES: Record<string, string> = {
+  anchor: 'Chưa đặt điểm trên người mẫu',
+  affiliateUrl: 'Link phải là địa chỉ https:// hợp lệ',
+  imageUrl: 'Link ảnh phải là địa chỉ https:// hợp lệ',
+  tiktokUrl: 'Link phải là địa chỉ https:// của tiktok.com',
+  postedAt: 'Ngày đăng không hợp lệ',
+  commissionValue: 'Hoa hồng theo phần trăm không vượt quá 100',
+  id: 'Mã món bị trùng',
+};
+
 const translateIssue = (issue: Issue): string => {
   const last = String(issue.path[issue.path.length - 1] ?? '');
-  // A number, not a text length: the generic "ký tự" messages below would be wrong here.
-  if (last === 'uploadMaxMb' || last === 'looksPageSize' || last === 'relatedOutfitsCount') return 'Nhập số nguyên lớn hơn 0';
+  if (issue.code === 'custom' && CUSTOM_FIELD_MESSAGES[last]) return CUSTOM_FIELD_MESSAGES[last];
+  if (last === 'commissionValue') return 'Nhập số từ 0 trở lên';
+  if (NUMBER_FIELD_MESSAGES[last]) return NUMBER_FIELD_MESSAGES[last];
+  if (last === 'productCode' || (last === 'code' && issue.code === 'invalid_format')) {
+    return 'Mã SP chỉ gồm chữ in hoa, số, dấu chấm, gạch ngang hoặc gạch dưới (tối đa 32 ký tự)';
+  }
   if (issue.code === 'too_small') {
     return issue.minimum === 1 ? REQUIRED_MESSAGE : `Tối thiểu ${String(issue.minimum)} ký tự`;
   }
@@ -16,11 +45,6 @@ const translateIssue = (issue: Issue): string => {
   if (issue.code === 'too_big') return `Tối đa ${String(issue.maximum)} ký tự`;
   if (issue.code === 'invalid_format') {
     return issue.format === 'email' ? 'Email không hợp lệ' : 'Chỉ dùng chữ thường, số và dấu gạch ngang';
-  }
-  if (issue.code === 'custom') {
-    if (last === 'anchor') return 'Chưa đặt điểm trên người mẫu';
-    if (last === 'affiliateUrl') return 'Link phải là địa chỉ https:// hợp lệ';
-    if (last === 'id') return 'Mã món bị trùng';
   }
   return 'Giá trị không hợp lệ';
 };

@@ -78,7 +78,9 @@ test('admin creates, places and publishes an outfit that shows on the public pag
     await expect(page.getByRole('button', { name: `Điểm của ${item.name}` })).toBeVisible();
   }
 
-  await page.getByRole('tab', { name: 'Thông tin', exact: true }).click();
+  // From 1024px the editor shows its panels side by side and renders no tabs (use-wide-editor-layout.ts).
+  const infoTab = page.getByRole('tab', { name: 'Thông tin', exact: true });
+  if ((await infoTab.count()) > 0) await infoTab.click();
   await expect(page.getByLabel('Mũi tên nối sản phẩm')).toHaveValue('false');
   await page.getByLabel('Mũi tên nối sản phẩm').selectOption('true');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();

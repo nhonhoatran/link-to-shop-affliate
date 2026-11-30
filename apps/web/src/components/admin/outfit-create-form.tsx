@@ -5,6 +5,7 @@ import { useState } from 'react';
 import {
   API_PATHS,
   outfitInputSchema,
+  parseOutfitNumber,
   slugifyVietnamese,
   type ImageWithUrl,
   type OutfitResponse,
@@ -23,6 +24,7 @@ export function OutfitCreateForm() {
   const router = useRouter();
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
+  const [number, setNumber] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
   const [showArrows, setShowArrows] = useState(false);
   const [modelImage, setModelImage] = useState<ImageWithUrl | undefined>();
@@ -32,7 +34,8 @@ export function OutfitCreateForm() {
     outfitInputSchema,
     () => {
       const ref = modelImage && { key: modelImage.key, width: modelImage.width, height: modelImage.height };
-      return { slug, title, modelImage: ref, status: 'draft', featured: false, showArrows, items: [] };
+      const outfitNumber = number.trim() ? (parseOutfitNumber(number.trim()) ?? -1) : undefined;
+      return { slug, ...(outfitNumber === undefined ? {} : { number: outfitNumber }), title, modelImage: ref, status: 'draft', featured: false, showArrows, items: [] };
     },
     async (data) => {
       const created = await apiFetch<OutfitResponse>(API_PATHS.admin.outfits, { method: 'POST', json: data });
@@ -72,6 +75,16 @@ export function OutfitCreateForm() {
               setSlugEdited(true);
             }}
           />
+        )}
+      </AdminFormField>
+      <AdminFormField
+        id="create-number"
+        label="Mã outfit"
+        hint="Không bắt buộc. Outfit mới là bản nháp: link ngắn /số chỉ mở được sau khi đăng"
+        error={fieldErrors.number}
+      >
+        {(control) => (
+          <input {...control} inputMode="numeric" value={number} maxLength={6} onChange={(event) => setNumber(event.target.value)} />
         )}
       </AdminFormField>
       <AdminFormField id="create-arrows" label="Mũi tên nối sản phẩm" error={fieldErrors.showArrows}>

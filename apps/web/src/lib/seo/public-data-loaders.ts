@@ -41,6 +41,10 @@ export const getOutfitBySlug = cache(async (slug: string) =>
     : nullOnNotFound(apiGet<PublicOutfitResponse>(apiUrl.publicOutfit(slug), safetyRevalidate())),
 );
 
+export const getOutfitByNumber = cache((outfitNumber: number) =>
+  nullOnNotFound(apiGet<PublicOutfitResponse>(apiUrl.publicOutfitByNumber(outfitNumber), safetyRevalidate())),
+);
+
 export const getFeaturedOutfit = cache(() =>
   nullOnNotFound(apiGet<FeaturedOutfitResponse>(API_PATHS.public.featuredOutfit, safetyRevalidate())),
 );

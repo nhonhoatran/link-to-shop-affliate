@@ -34,6 +34,25 @@ export const withTags = (paths: string[], ...tags: PublicCacheTag[]): Revalidate
 export const outfitRevalidation = (...slugs: (string | undefined)[]): RevalidateRequest =>
   withTags(outfitPaths(...slugs), PUBLIC_CACHE_TAGS.collections, PUBLIC_CACHE_TAGS.home);
 
+export interface OutfitPathRef {
+  slug?: string;
+  number?: number | null;
+}
+
+/** Like outfitRevalidation, plus the short page `/<number>` of every outfit (current and previous values). */
+export const outfitRevalidationFor = (...refs: (OutfitPathRef | undefined)[]): RevalidateRequest => {
+  const present = refs.filter((ref): ref is OutfitPathRef => Boolean(ref));
+  const numberPaths = present
+    .map((ref) => ref.number)
+    .filter((value): value is number => typeof value === 'number')
+    .map((value) => `/${value}`);
+  return withTags(
+    [...outfitPaths(...present.map((ref) => ref.slug)), ...numberPaths],
+    PUBLIC_CACHE_TAGS.collections,
+    PUBLIC_CACHE_TAGS.home,
+  );
+};
+
 /** Settings are included because the header link depends on how many collections are published. */
 export const collectionRevalidation = (...slugs: (string | undefined)[]): RevalidateRequest =>
   withTags(collectionPaths(...slugs), PUBLIC_CACHE_TAGS.collections, PUBLIC_CACHE_TAGS.home, PUBLIC_CACHE_TAGS.settings);

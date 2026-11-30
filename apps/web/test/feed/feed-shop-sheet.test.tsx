@@ -52,6 +52,14 @@ describe('FeedShopSheet', () => {
     });
   });
 
+  it('shows the price under the name only for items that have one', () => {
+    const [first, second] = items;
+    const { dialog } = renderSheet([{ ...first!, price: 289000 }, { ...second!, price: undefined }]);
+    const rows = within(dialog).getAllByRole('listitem', { hidden: true });
+    expect(rows[0]).toHaveTextContent('289.000đ');
+    expect(rows[1]).not.toHaveTextContent('đ');
+  });
+
   it('opens every buy link in a new tab with the sponsored rel', () => {
     const { dialog } = renderSheet();
     for (const item of items) {

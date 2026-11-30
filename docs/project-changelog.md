@@ -4,6 +4,60 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Hỗ trợ SOP vận hành (2026-11-30)
+
+Phạm vi: `packages/shared`, `apps/api`, `apps/web` và tài liệu. Kế hoạch: `plans/261130-0921-sop-ops-workflow-support/plan.md`. Chi tiết: [SOP vận hành](./sop-ops-workflow.md).
+
+Trạng thái: tất cả phase (01–08) đã xong. Rà soát độc lập, kiểm tra giao diện, e2e 136/136 và PNG thật đã kiểm.
+
+- Số outfit `number` (1–999999, duy nhất) và trang `/<số>` cùng nội dung với `/look/<slug>`, canonical về slug. API công khai `GET /api/public/outfits/number/:number`. Đổi số làm mới cả số cũ và số mới.
+- Thẻ món thêm mã SP, biến thể, giá VND, flash sale, ẩn món và gợi ý prompt. Khách chỉ thấy giá (`289.000đ`) trên thẻ và trong sheet "Mua đồ".
+- Tiến độ 8 mốc tuần tự (6 bước, 3 duyệt) cho mỗi outfit, có cổng xuất bản và cổng link/ngày TikTok. Bỏ tick xoá các mốc sau. Panel "Cần xem số liệu" trên Tổng quan. Ghi tiến độ không đổi `updatedAt`.
+- Trang vận hành: nội dung bài đăng, prompt ảnh (P1–P3, sửa món, tách nền), checklist duyệt ảnh.
+- Danh mục sản phẩm (mã duy nhất, link affiliate duy nhất). Lan giá, flash sale và link sang món cùng mã. Trang `/admin/products`.
+- Nhập Google Sheet: tab `0. product` và `2. outfit_product`. Dán TSV hoặc chọn tệp CSV/TSV, nhận cột theo tên tiêu đề, xem trước rồi áp dụng.
+- Tải ảnh shop từ link (`POST /api/admin/media/from-url`), có chống SSRF.
+- Xuất PNG 1080×1920 bằng Canvas 2D trong admin, có kiểm tra trước khi xuất.
+- Cấu hình: thêm `OPS_METRICS_REVIEW_AFTER_DAYS`, `OPS_METRICS_REVIEW_OVERDUE_DAYS`, `REMOTE_IMAGE_FETCH_TIMEOUT_MS`. API đọc thêm `ADMIN_TIME_ZONE`. Không thêm dependency.
+- Mongo: API tạo khi khởi động các index mới cho `outfits.number`, `outfits.items.productCode` và `products` (`code`, `affiliateUrlKey`). Nếu dữ liệu đang có số outfit hoặc link SP trùng, API không khởi động.
+- Phase 08, tự động hoá:
+  - Đồng bộ trực tiếp từ Google Sheet bằng tài khoản dịch vụ, chỉ đọc. Endpoint `GET /api/admin/sheet-import/google` và preview/apply cho SP và món outfit. Chưa cấu hình trả 409, lỗi Google trả 502 kèm câu tiếng Việt. Ba biến `GOOGLE_*` và hai biến tên tab.
+  - Script cron `sync-sheet-products` (tab SP), mã thoát `1` khi lỗi hoặc có hàng lỗi.
+  - Kiểm tra đích đến: `POST /api/admin/outfits/:id/link-check` kiểm trang khách và từng link affiliate, trạng thái `ok` / `error` / `unverified`, lưu ở `ops.linkCheck` không đổi `updatedAt`. Lớp chặn SSRF tách thành `guarded-https.ts`, dùng chung với tải ảnh.
+  - Trang vận hành: dòng "Tự kiểm" dưới mỗi mốc, nút "Chạy kiểm tra đích đến", "Sao chép mapping cho Sheet" (TSV, X/Y tỉ lệ 0–1, thứ tự 1..n qua cả hai cột), điền ngày đăng từ link TikTok theo `ADMIN_TIME_ZONE`.
+  - Không tự động hoá: đăng TikTok (client chưa audit chỉ đăng riêng tư), comment ghim, số liệu TikTok/Metricool, tạo ảnh AI, tách nền AI, cào giá shop. Lý do chi tiết ở [SOP, việc không tự động hoá](./sop-ops-workflow.md#việc-không-tự-động-hoá).
+
+Kiểm chứng (số từ báo cáo trong `plans/reports/`):
+- Theo từng phase: API 46 file, 293/293 test sau phase 02; 52 file, 423/423 sau phase 03; 54 file, 443/443 sau phase 08. Web phase 04: 833 đạt, 3 lỗi đã sửa ở phase 05. Phase 05: 88 test. Phase 06: 26 test.
+- Số test cuối (2026-11-30, trên code cuối): shared 244/244; API 486/486 (56 file); web 1009/1009 (140 file, chạy trên máy rảnh); desktop 98/98. Lint 0 lỗi (2 cảnh báo có sẵn trong `apps/web/test/admin/outfit-editor.test.tsx`). Typecheck sạch cho shared, api, web, desktop.
+- E2E đầy đủ: 136/136 trên stack compose đã dựng lại từ code cuối. Image Docker api và web build thành công.
+- Poster: đã render PNG 3 + 3 thẻ với ảnh món thật và font Be Vietnam Pro trong Chromium, xem bằng mắt. Chữ thẻ không đè lên ảnh sau khi đổi bố cục 260/12.
+
+### Phase 07: kiểm thử cuối
+
+- Spec mới `e2e/sop-ops-workflow.spec.ts` (4 test): `/<số>` hiện lookbook với giá thẻ và canonical về `/look/<slug>`; `/0<số>` trả 404; mốc vận hành mở khoá đúng thứ tự; trang poster tải được PNG 1080×1920; tab SP dán vào xem trước rồi áp dụng.
+- Sửa spec cũ: `admin-outfit-flow` bấm tab "Thông tin" không còn tồn tại từ 1024px (từ 2026-11-18), nên spec chỉ bấm khi có tab. Hai baseline visual 390px (`/look/dramatic`, `/look/mesh-84`) chụp lại sau khi xem ảnh: mũi tên nối đã tắt mặc định từ 2026-11-18.
+- Spec feed giả định `homeMode` = `feed`. DB dev đang ở `sections`, nên lần chạy đặt tạm `feed` bằng `$set` rồi khôi phục `sections`.
+
+### Review và kiểm tra giao diện
+
+- Rà soát độc lập (code review): 8/10 lúc đầu, 9/10 sau khi sửa. Các mục High và Medium đã sửa và có test. Các điểm đã sửa gồm: giá `289.000` bị đọc thành 289 (nay chỉ nhận số nguyên VND có nhóm nghìn); mapping apply ghi đè cả outfit (nay chỉ ghi `items` với guard `updatedAt`); Google mapping thiếu cột Mã outfit (nay bắt buộc); đổi mã SP làm mồ côi món (nay mã không đổi, PUT đổi mã trả 400); xuất TSV có ô công thức (nay ô bắt đầu `= + - @` có dấu `'`); quy tắc giá danh mục nằm ở ba nơi (nay một hàm `catalogueItemFields`); import SP revalidate từng dòng (nay một lần ở cuối).
+- Bảo mật: danh sách chặn IPv6 mở rộng (IPv4 tương thích, NAT64 nội bộ, 6to4, Teredo, ORCHID); huỷ kết nối khi chuyển bước redirect; giới hạn vùng đọc Google (5.000 hàng, 60 cột, 8 MiB); token bị bỏ và thử lại một lần khi gặp 401.
+- Google Sheet: giữ công thức `=IMAGE(` và `=HYPERLINK(`; cột chữ (tên, tên hiển thị, biến thể, ghi chú) nhận nhãn của `HYPERLINK`, không nhận công thức; cờ flash sale chỉ đổi khi ô giá hoặc ghi chú có dữ liệu.
+- Kiểm tra giao diện (ui-consistency) ba phần: ops và poster; sản phẩm và nhập Sheet; public và editor. Đã sửa các lệch về nhãn ("Mã outfit", "Giá flash sale", "Đã đăng TikTok"), khoá mã SP khi sửa, khoảng cách cụm trạng thái, tên nút có nhãn, khoá React trùng, và link ngắn dùng `SITE_URL` ở cả editor và trang vận hành. Còn một số lệch nhỏ về nhãn và bố cục, ghi trong báo cáo kiểm tra.
+- Poster: thẻ rộng 260 px, cách cột người mẫu 12 px, vùng người mẫu x 292–788. Chữ thẻ không nằm trên ảnh.
+
+Quyết định và giới hạn:
+- Mã SP không đổi sau khi tạo. Muốn đổi mã phải tạo SP mới và chuyển món thủ công.
+- Áp dụng tab `2. outfit_product` chỉ ghi `items`, và chỉ khi outfit chưa bị sửa từ lúc đọc. Nếu bị sửa thì 409. Vẫn đổi `updatedAt` như khi lưu editor, nên outfit nhảy lên đầu feed. Anchor lệch dưới 0,05 coi như không đổi.
+- Editor mở trước khi danh mục đổi sẽ gửi lại giá cũ của món khi lưu (L16). Chưa có cơ chế áp lại danh mục phía server khi lưu.
+- Giá danh mục đổi trong lúc apply mapping đang tải ảnh shop không được guard `updatedAt` nhìn thấy.
+- Ghi tiến độ và nội dung vận hành không revalidate trang public.
+- Tiêu đề cột Google Sheet thật chưa được kiểm chứng. Drive chưa kết nối.
+- Đồng bộ Google Sheet và cron trên VPS chưa chạy thật với Google và VPS. Test dùng fetch và lookup giả.
+- Kiểm đích đến: shop chặn bot cho ra `unverified`, cần người mở bằng tay. Mốc URL thật vẫn do người tick.
+- Đồng bộ Google Sheet thật và cron trên VPS vẫn chưa chạy (xem [Roadmap](./development-roadmap.md)).
+
 ## Triển khai VPS đầu tiên và sao lưu ra ngoài server (2026-11-22)
 
 Phạm vi: vận hành (server, `scripts/ops/`, `docs/`). Không đổi code ứng dụng.

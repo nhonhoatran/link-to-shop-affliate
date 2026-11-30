@@ -62,6 +62,9 @@ export default defineConfig({
       dependencies: ['content-newsletter-admin'],
       teardown: 'content-cleanup',
     },
+    // Publishes its own outfit (with a number) and products, so it runs after the content chain: a published outfit
+    // would otherwise appear in the "/" snapshot and the public feed checks. Run alone with `--project=sop-ops --no-deps`.
+    { name: 'sop-ops', testMatch: /sop-ops-.*\.spec\.ts/, dependencies: ['content-footer-and-nav'] },
     { name: 'content-cleanup', testMatch: /content\.teardown\.ts/ },
     { name: 'cleanup', testMatch: /cleanup\.teardown\.ts/ },
   ],

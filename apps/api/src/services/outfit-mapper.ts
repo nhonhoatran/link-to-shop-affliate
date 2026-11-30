@@ -23,11 +23,18 @@ const toItem = (item: OutfitItemDoc): OutfitItem => ({
   order: item.order,
   ...(item.anchor ? { anchor: { x: item.anchor.x, y: item.anchor.y } } : {}),
   affiliateUrl: item.affiliateUrl,
+  ...(item.productCode ? { productCode: item.productCode } : {}),
+  ...(item.variant ? { variant: item.variant } : {}),
+  ...(typeof item.price === 'number' ? { price: item.price } : {}),
+  ...(item.isFlashSale ? { isFlashSale: true } : {}),
+  ...(item.hidden ? { hidden: true } : {}),
+  ...(item.promptHint ? { promptHint: item.promptHint } : {}),
 });
 
 export const toOutfit = (record: OutfitRecord): Outfit => ({
   id: String(record._id),
   slug: record.slug,
+  ...(typeof record.number === 'number' ? { number: record.number } : {}),
   title: record.title,
   ...(record.seoDescription ? { seoDescription: record.seoDescription } : {}),
   modelImage: toImage(record.modelImage),
@@ -52,9 +59,11 @@ export const toAdminListItem = (
 ): AdminOutfitListItemDto => ({
   id: String(record._id),
   slug: record.slug,
+  ...(typeof record.number === 'number' ? { number: record.number } : {}),
   title: record.title,
   status: record.status,
   featured: record.featured,
+  opsStage: record.ops?.stage ?? 'new',
   updatedAt: record.updatedAt.toISOString(),
   modelImageUrl: resolveUrl(record.modelImage.key),
 });

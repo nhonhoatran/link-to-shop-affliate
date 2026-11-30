@@ -30,7 +30,7 @@ describe('OutfitEditor: publish without a link', () => {
   it('publishes with an empty link and keeps the value empty in the request', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    const { container } = render(<OutfitEditor initial={withoutLink()} />);
+    const { container } = render(<OutfitEditor siteUrl="https://site.test" initial={withoutLink()} />);
 
     await user.click(screen.getByRole('button', { name: 'Đăng' }));
 
@@ -47,7 +47,7 @@ describe('OutfitEditor: publish without a link', () => {
     const outfit = makeAdminOutfit((o) => {
       delete o.items[4]!.anchor;
     });
-    const { container } = render(<OutfitEditor initial={outfit} />);
+    const { container } = render(<OutfitEditor siteUrl="https://site.test" initial={outfit} />);
 
     await user.click(screen.getByRole('button', { name: 'Đăng' }));
 
@@ -65,7 +65,7 @@ describe('OutfitEditor: publish without a link', () => {
         400,
       ),
     );
-    const { container } = render(<OutfitEditor initial={makeAdminOutfit()} />);
+    const { container } = render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />);
 
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
 
@@ -79,7 +79,7 @@ describe('OutfitEditor: publish without a link', () => {
   it('publishes when every item has link and anchor', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<OutfitEditor initial={makeAdminOutfit()} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />);
 
     await user.click(screen.getByRole('button', { name: 'Đăng' }));
 
@@ -98,7 +98,7 @@ describe('OutfitEditor: unsaved changes', () => {
     render(
       <>
         <a href="/admin/settings">Cài đặt</a>
-        <OutfitEditor initial={makeAdminOutfit()} />
+        <OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />
       </>,
     );
     expect(screen.getAllByRole('status').some((el) => el.textContent === 'Đã lưu')).toBe(false);
@@ -123,7 +123,7 @@ describe('OutfitEditor: unsaved changes', () => {
     render(
       <>
         <a href="/admin/settings">Cài đặt</a>
-        <OutfitEditor initial={makeAdminOutfit()} />
+        <OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />
       </>,
     );
     await user.type(screen.getByLabelText('Tên outfit'), '!');
@@ -138,6 +138,7 @@ describe('OutfitEditor: error tabs', () => {
     const user = userEvent.setup();
     render(
       <OutfitEditor
+        siteUrl="https://site.test"
         initial={makeAdminOutfit((outfit) => {
           outfit.items[2]!.affiliateUrl = 'http://example.com/unsafe';
         })}
@@ -153,7 +154,7 @@ describe('OutfitEditor: error tabs', () => {
 
   it('puts a title error on the info tab', async () => {
     const user = userEvent.setup();
-    render(<OutfitEditor initial={makeAdminOutfit((outfit) => (outfit.title = ''))} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit((outfit) => (outfit.title = ''))} />);
 
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
 
@@ -169,7 +170,7 @@ describe('OutfitEditor: collections', () => {
   it('shows the current collections by name and does not send them when untouched', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValueOnce(collectionBody('Streetwear')).mockResolvedValue(jsonResponse({}));
-    render(<OutfitEditor initial={inCollections(['c1'])} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={inCollections(['c1'])} />);
 
     const chips = await screen.findByRole('list', { name: 'Bộ sưu tập đã chọn' });
     await waitFor(() => expect(chips).toHaveTextContent('Streetwear'));
@@ -183,7 +184,7 @@ describe('OutfitEditor: collections', () => {
   it('marks the editor unsaved after removing a collection and saves the new list', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValueOnce(collectionBody('Streetwear')).mockResolvedValue(jsonResponse({}));
-    render(<OutfitEditor initial={inCollections(['c1'])} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={inCollections(['c1'])} />);
 
     await user.click(await screen.findByRole('button', { name: 'Bỏ Streetwear' }));
     expect(screen.getByText('Có thay đổi chưa lưu')).toBeInTheDocument();
@@ -200,7 +201,7 @@ describe('OutfitEditor: collections', () => {
     fetchMock.mockResolvedValue(
       jsonResponse({ items: [{ id: 'c9', name: 'Mùa hè', status: 'published', slug: 'm', order: 0, outfitCount: 0, coverImageUrl: null, updatedAt: '' }], total: 1, page: 1, size: 20 }),
     );
-    render(<OutfitEditor initial={inCollections([])} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={inCollections([])} />);
     expect(fetchMock).not.toHaveBeenCalled();
 
     await user.click(screen.getByLabelText('Bộ sưu tập'));

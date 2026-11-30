@@ -120,3 +120,7 @@ a.kpi:hover {
     align-items: start;
   }
 }
+
+.metricsDue {
+  margin-bottom: var(--space-4);
+}

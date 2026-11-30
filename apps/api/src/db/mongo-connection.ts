@@ -4,6 +4,7 @@ import { CollectionModel } from '../models/collection-model';
 import { NewsletterSubscriberModel } from '../models/newsletter-subscriber-model';
 import { OutfitModel } from '../models/outfit-model';
 import { PageLayoutModel } from '../models/page-layout-model';
+import { ProductModel } from '../models/product-model';
 import { SettingsModel } from '../models/settings-model';
 import { ImportTokenModel } from '../models/import-token-model';
 import { ImportSessionModel } from '../models/import-session-model';
@@ -35,7 +36,7 @@ export const connectMongo = async (uri: string): Promise<void> => {
 export const ensureContentIndexes = async (): Promise<void> => {
   try {
     await Promise.all([
-      OutfitModel.createIndexes(), CollectionModel.createIndexes(), PageLayoutModel.createIndexes(),
+      OutfitModel.createIndexes(), CollectionModel.createIndexes(), PageLayoutModel.createIndexes(), ProductModel.createIndexes(),
       ImportTokenModel.createIndexes(), ImportSessionModel.createIndexes(), ImportMediaModel.createIndexes(),
       ImportOperationModel.createIndexes(),
     ]);

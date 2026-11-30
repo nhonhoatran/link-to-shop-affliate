@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import type { PublicOutfitItemDto } from '@under30ss/shared';
+import { formatVnd } from '@/lib/format-vnd';
 import { ITEM_IMAGE_SIZES } from './lookbook-image-sizes';
 import { affiliateLinkProps } from './lookbook-link-props';
 import styles from './lookbook.module.css';
@@ -27,6 +28,7 @@ export function LookbookItemCard({ item, itemHeading: Heading, index }: Props) {
         </span>
         <Heading className={styles.itemName}>{item.name}</Heading>
         {item.subtitle ? <span className={styles.itemSubtitle} data-item-subtitle>{item.subtitle}</span> : null}
+        {item.price !== undefined ? <span className={styles.itemPrice} data-item-price>{formatVnd(item.price)}</span> : null}
         {item.description ? <span className={styles.itemDescription} data-item-description>{item.description}</span> : null}
       </a>
     </li>

@@ -32,7 +32,7 @@ describe('outfit arrows option', () => {
   it('offers both options, saves the selected value and reloads it in the editor', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    const view = render(<OutfitEditor initial={makeAdminOutfit()} />);
+    const view = render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />);
     expect(screen.getByRole('combobox', { name: 'Mũi tên nối sản phẩm' })).toHaveValue('false');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Mũi tên nối sản phẩm' }), 'true');
     expect(screen.getByText('Có thay đổi chưa lưu')).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('outfit arrows option', () => {
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body).showArrows).toBe(true);
     await waitFor(() => expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument());
     view.unmount();
-    render(<OutfitEditor initial={makeAdminOutfit((outfit) => { outfit.showArrows = true; })} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit((outfit) => { outfit.showArrows = true; })} />);
     expect(screen.getByRole('combobox', { name: 'Mũi tên nối sản phẩm' })).toHaveValue('true');
   });
 });

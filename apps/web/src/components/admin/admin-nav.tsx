@@ -1,6 +1,17 @@
 'use client';
 
-import { KeyRound, LayoutDashboard, LayoutTemplate, Library, Mail, Package, Settings, Users, type LucideIcon } from 'lucide-react';
+import {
+  KeyRound,
+  LayoutDashboard,
+  LayoutTemplate,
+  Library,
+  Mail,
+  Package,
+  Settings,
+  Tags,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { DecorativeIcon } from '@/components/ui/decorative-icon';
@@ -18,6 +29,7 @@ const ITEMS: NavItem[] = [
   { href: ADMIN_PATHS.overview, label: 'Tổng quan', icon: LayoutDashboard, exact: true },
   { href: ADMIN_PATHS.home, label: 'Trang chủ', icon: LayoutTemplate },
   { href: ADMIN_PATHS.outfits, label: 'Outfit', icon: Package },
+  { href: ADMIN_PATHS.products, label: 'Sản phẩm', icon: Tags },
   { href: ADMIN_PATHS.collections, label: 'Bộ sưu tập', icon: Library },
   { href: ADMIN_PATHS.newsletter, label: 'Đăng ký nhận tin', icon: Mail },
   { href: ADMIN_PATHS.settings, label: 'Cài đặt', icon: Settings },

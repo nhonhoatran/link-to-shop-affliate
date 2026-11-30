@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import { publicOutfitFeedQuerySchema, publicOutfitListQuerySchema } from '@under30ss/shared';
+import { parseOutfitNumber, publicOutfitFeedQuerySchema, publicOutfitListQuerySchema } from '@under30ss/shared';
 import { notFound } from '../lib/app-error';
 import type { AppContext } from '../lib/app-context';
 import { listPublishedOutfitFeed } from '../services/public-outfit-feed-service';
 import {
   getFeaturedOutfit,
+  getPublishedOutfitByNumber,
   getPublishedOutfitBySlug,
   listPublishedOutfitCards,
   listPublishedSlugs,
@@ -32,6 +33,13 @@ export const createPublicRoutes = ({ env }: AppContext): Router => {
     const feed = await listPublishedOutfitFeed(publicOutfitFeedQuerySchema.parse(req.query), env);
     if (!feed) throw notFound('Không tìm thấy bộ sưu tập');
     res.json(feed);
+  });
+
+  router.get('/outfits/number/:number', async (req, res) => {
+    const number = parseOutfitNumber(req.params.number);
+    const outfit = number === null ? null : await getPublishedOutfitByNumber(number, env);
+    if (!outfit) throw notFound('Không tìm thấy outfit');
+    res.json(outfit);
   });
 
   router.get('/outfits/:slug', async (req, res) => {
