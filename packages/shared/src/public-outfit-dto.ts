@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { anchorSchema, imageWithUrlSchema, outfitItemSchema, type Outfit } from './outfit-schemas';
+import { anchorSchema, imageWithUrlSchema, outfitItemSchema, type Anchor, type Outfit, type OutfitItem } from './outfit-schemas';
 
 export const publicOutfitItemSchema = z.object({
   id: z.string().min(1),
@@ -11,6 +11,8 @@ export const publicOutfitItemSchema = z.object({
   order: z.number().int().min(0),
   anchor: anchorSchema,
   affiliateUrl: z.string(),
+  /** Whole VND shown on the product card; absent when the operator has no verified price. */
+  price: z.number().int().optional(),
 });
 
 export const publicOutfitSchema = z.object({
@@ -37,12 +39,27 @@ export const compareOutfitItems = (
 export const buildMediaUrl = (baseUrl: string, key: string): string =>
   `${baseUrl.replace(/\/+$/, '')}/${key.replace(/^\/+/, '')}`;
 
-/** Items without an anchor are dropped: they cannot be drawn on the lookbook. */
+/**
+ * Fields are picked one by one: items also carry operations data (product code, variant, flash-sale flag,
+ * prompt hint) that must never reach visitors.
+ */
+const toPublicItem = (item: OutfitItem, anchor: Anchor, resolveUrl: (key: string) => string): PublicOutfitItemDto => ({
+  id: item.id,
+  name: item.name,
+  ...(item.subtitle ? { subtitle: item.subtitle } : {}),
+  ...(item.description ? { description: item.description } : {}),
+  image: { key: item.image.key, width: item.image.width, height: item.image.height, url: resolveUrl(item.image.key) },
+  side: item.side,
+  order: item.order,
+  anchor: { x: anchor.x, y: anchor.y },
+  affiliateUrl: item.affiliateUrl,
+  ...(item.price !== undefined ? { price: item.price } : {}),
+});
+
+/** Hidden items and items without an anchor are dropped: they are not drawn on the lookbook. */
 export const toPublicOutfitDto = (outfit: Outfit, resolveUrl: (key: string) => string): PublicOutfitDto => {
   const items = outfit.items.flatMap((item) =>
-    item.anchor
-      ? [{ ...item, anchor: item.anchor, image: { ...item.image, url: resolveUrl(item.image.key) } }]
-      : [],
+    item.anchor && !item.hidden ? [toPublicItem(item, item.anchor, resolveUrl)] : [],
   );
   items.sort(compareOutfitItems);
   return {

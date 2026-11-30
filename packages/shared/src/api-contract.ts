@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { AdminUserDto, CreateAdminInput, LoginInput } from './auth-schemas';
 import { objectIdSchema } from './object-id-schema';
+import { opsStageSchema, type OpsStage } from './outfit-ops-contract';
 import { outfitStatusSchema } from './outfit-schemas';
 import type { ImageWithUrl, Outfit, OutfitInput, OutfitItem, OutfitStatus, OutfitUpdateInput } from './outfit-schemas';
 import type { PublicOutfitDto } from './public-outfit-dto';
@@ -18,6 +19,7 @@ export const API_PATHS = {
     featuredOutfit: '/api/public/outfits/featured',
     outfitSlugs: '/api/public/outfits/slugs',
     outfitFeed: '/api/public/outfits/feed',
+    outfitByNumber: '/api/public/outfits/number/:number',
     outfitBySlug: '/api/public/outfits/:slug',
     settings: '/api/public/settings',
     collections: '/api/public/collections',
@@ -54,6 +56,7 @@ export const API_PATHS = {
 
 export const apiUrl = {
   publicOutfit: (slug: string) => `/api/public/outfits/${encodeURIComponent(slug)}`,
+  publicOutfitByNumber: (outfitNumber: number) => `/api/public/outfits/number/${outfitNumber}`,
   adminOutfit: (id: string) => `/api/admin/outfits/${encodeURIComponent(id)}`,
   adminOutfitFeatured: (id: string) => `/api/admin/outfits/${encodeURIComponent(id)}/featured`,
   adminAdmin: (id: string) => `/api/admin/admins/${encodeURIComponent(id)}`,
@@ -103,8 +106,10 @@ export type PublicSettingsResponse = PublicSettingsDto;
 export const MAX_LIST_PAGE = 100_000;
 
 export const adminOutfitListQuerySchema = z.object({
+  // Matches title or slug; digits (optionally "#15") also match the outfit number.
   q: z.string().trim().max(100).optional(),
   status: outfitStatusSchema.optional(),
+  stage: opsStageSchema.optional(),
   collectionId: objectIdSchema.optional(),
   page: z.coerce.number().int().min(1).max(MAX_LIST_PAGE).default(1),
   // Default and maximum are enforced by the API from ADMIN_PAGE_SIZE_* env.
@@ -115,9 +120,12 @@ export type AdminOutfitListQuery = z.input<typeof adminOutfitListQuerySchema>;
 export interface AdminOutfitListItemDto {
   id: string;
   slug: string;
+  number?: number;
   title: string;
   status: OutfitStatus;
   featured: boolean;
+  /** Operations progress (`new` when no milestone is checked yet). */
+  opsStage: OpsStage;
   updatedAt: string;
   modelImageUrl: string;
 }

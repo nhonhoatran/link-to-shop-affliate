@@ -43,6 +43,24 @@ export const affiliateUrlSchema = z.union([
   z.string().max(2048).refine(isHttpsUrl, 'Link must be a valid https:// URL'),
 ]);
 
+/** "Số outfit" from the operations sheet (#15); also the public short path `/<number>`. */
+export const OUTFIT_NUMBER_MAX = 999_999;
+export const outfitNumberSchema = z.number().int().min(1).max(OUTFIT_NUMBER_MAX);
+// Canonical path form only (no sign, no leading zero), so one outfit has exactly one short URL.
+export const OUTFIT_NUMBER_PATTERN = /^[1-9]\d{0,5}$/;
+export const parseOutfitNumber = (raw: string): number | null => (OUTFIT_NUMBER_PATTERN.test(raw) ? Number(raw) : null);
+
+/** "Mã SP" (P23). Stored upper-case so P23 and p23 are the same product. */
+export const PRODUCT_CODE_PATTERN = /^[A-Z0-9][A-Z0-9._-]{0,31}$/;
+export const productCodeSchema = z
+  .string()
+  .regex(PRODUCT_CODE_PATTERN, 'Product code: upper-case letters, digits, ".", "_" or "-" (max 32)');
+export const normalizeProductCode = (value: string): string => value.trim().toUpperCase();
+
+/** Whole Vietnamese dong; the upper bound is a technical guard, not a business limit. */
+export const PRICE_MAX_VND = 1_000_000_000;
+export const priceVndSchema = z.number().int().min(1).max(PRICE_MAX_VND);
+
 export const outfitItemSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(80),
@@ -51,15 +69,25 @@ export const outfitItemSchema = z.object({
   image: imageRefSchema,
   side: z.enum(['left', 'right']),
   order: z.number().int().min(0),
-  // Optional while drafting; required once the outfit is published.
+  // Optional while drafting; required once the outfit is published (unless the item is hidden).
   anchor: anchorSchema.optional(),
   affiliateUrl: affiliateUrlSchema,
+  // Operations data (mapping row of the sheet). Only `price` is ever shown to visitors.
+  productCode: productCodeSchema.optional(),
+  variant: z.string().max(80).optional(),
+  price: priceVndSchema.optional(),
+  isFlashSale: z.boolean().optional(),
+  /** Kept in the mapping but left off the lookbook (e.g. P23 in test outfit #15). */
+  hidden: z.boolean().optional(),
+  /** English description used by the image prompt builder ("light cream blazer, worn open"). */
+  promptHint: z.string().max(200).optional(),
 });
 
 export const outfitStatusSchema = z.enum(['draft', 'published']);
 
 const outfitBaseSchema = z.object({
   slug: outfitSlugSchema,
+  number: outfitNumberSchema.optional(),
   title: z.string().min(1).max(120),
   seoDescription: z.string().max(300).optional(),
   modelImage: imageRefSchema,
@@ -85,7 +113,7 @@ const checkPublishable = (outfit: PublishCheckInput, ctx: z.RefinementCtx): void
       ctx.addIssue({ code: 'custom', path: ['items', index, 'id'], message: 'Duplicate item id' });
     }
     seen.add(item.id);
-    if (outfit.status !== 'published') return;
+    if (outfit.status !== 'published' || item.hidden) return;
     if (!item.anchor) {
       ctx.addIssue({
         code: 'custom',
@@ -100,7 +128,11 @@ export const outfitInputSchema = outfitBaseSchema.superRefine(checkPublishable);
 
 // PUT body: no `featured` (only the featured endpoint changes it). z.object strips unknown keys by default,
 // so clients that still send the field are accepted and the value is dropped.
-export const outfitUpdateSchema = outfitBaseSchema.omit({ featured: true }).superRefine(checkPublishable);
+// `number: null` clears the outfit number; an absent `number` keeps the stored one.
+export const outfitUpdateSchema = outfitBaseSchema
+  .omit({ featured: true })
+  .extend({ number: outfitNumberSchema.nullable().optional() })
+  .superRefine(checkPublishable);
 
 export const outfitSchema = outfitBaseSchema
   .extend({
