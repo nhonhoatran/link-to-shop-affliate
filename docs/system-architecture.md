@@ -2,7 +2,7 @@
 
 Under30ss là trang lookbook "Shop the look": một ảnh người mẫu và các món đồ. Mỗi outfit có tuỳ chọn đường nối mũi tên, mặc định tắt; món có link affiliate thì bấm để mở link. Dữ liệu outfit nằm trong MongoDB, ảnh nằm trong bucket S3 (RustFS). Next.js render trang public phía server để phục vụ SEO (`/`, `/looks`, `/look/[slug]`); Express API riêng phục vụ dữ liệu và khu quản trị `/admin`.
 
-Tài liệu liên quan: [Quy chuẩn code](./code-standards.md) · [Triển khai](./deployment-guide.md) · [Desktop nhập nháp](./desktop-import-guide.md) · [Lịch sử thay đổi](./project-changelog.md) · [Roadmap](./development-roadmap.md)
+Tài liệu liên quan: [Quy chuẩn code](./code-standards.md) · [Triển khai](./deployment-guide.md) · [Desktop nhập nháp](./desktop-import-guide.md) · [SOP vận hành](./sop-ops-workflow.md) · [Lịch sử thay đổi](./project-changelog.md) · [Roadmap](./development-roadmap.md)
 
 ## Contents
 - [Dịch vụ và cổng](#dịch-vụ-và-cổng)
@@ -19,6 +19,7 @@ Tài liệu liên quan: [Quy chuẩn code](./code-standards.md) · [Triển khai
 - [Xác thực và giới hạn đăng nhập](#xác-thực-và-giới-hạn-đăng-nhập)
 - [Lỗi, health check, cấu hình](#lỗi-health-check-cấu-hình)
 - [Desktop nhập nháp bằng AI](#desktop-nhập-nháp-bằng-ai)
+- [Hỗ trợ SOP vận hành](#hỗ-trợ-sop-vận-hành)
 
 ## Dịch vụ và cổng
 
@@ -86,6 +87,7 @@ Web dùng Next.js 16 App Router với hai route group, mỗi nhóm có layout ri
 | `/collections/[slug]` | `(public)/collections/[slug]/page.tsx` | [Feed outfit](#feed-outfit) lọc theo bộ sưu tập. Không còn ảnh bìa, mô tả hay breadcrumb hiển thị; tên bộ sưu tập là `h1` ẩn. Slug sai định dạng, không tồn tại hoặc chưa đăng trả 404. `?page=n` vượt tổng trả 404 |
 | `/looks?page=n` | `(public)/looks/page.tsx` | [Feed outfit](#feed-outfit) toàn bộ outfit đã publish, nổi bật đứng đầu. `?page=n` bắt đầu từ lô n. `page` không hợp lệ được đưa về trang 1. `page` lớn hơn tổng số trang trả 404. Không có outfit nào thì hiện thông báo trống |
 | `/look/[slug]` | `(public)/look/[slug]/page.tsx` | Một lookbook, breadcrumb về `/looks`, mục "Outfit khác" (loại outfit đang xem) |
+| `/<số>` | `(public)/[number]/page.tsx` | Cùng nội dung với `/look/[slug]` theo số outfit (link ghim trên TikTok). Canonical vẫn là `/look/<slug>`. Số sai dạng (`015`, `abc`) hoặc outfit chưa đăng: 404. Xem [SOP vận hành](./sop-ops-workflow.md#số-outfit-và-link-số) |
 | 404 | `(public)/not-found.tsx` | Dùng layout public có sẵn |
 | (layout) | `(public)/layout.tsx` | Bọc `PublicShell`: header (ẩn khi cuộn xuống, hiện khi cuộn lên hoặc khi có focus) và footer |
 | (chuyển trang) | `(public)/template.tsx` | Fade-in khi chuyển trang, bằng CSS (`fadeIn` trong `styles/motion-primitives.module.css`) |
@@ -101,6 +103,10 @@ Số outfit mỗi lô feed, mỗi trang `/collections` và số outfit "Outfit k
 | `/admin` | `admin/(protected)/page.tsx` | Tổng quan: số liệu, outfit nổi bật, outfit sửa gần đây. Có `q`, `status` hoặc `page` trên URL thì redirect 307 sang `/admin/outfits?...` |
 | `/admin/outfits` | `admin/(protected)/outfits/page.tsx` | Danh sách outfit: lọc và phân trang phía server (`q`, `status`, `page`) |
 | `/admin/outfits/new`, `/admin/outfits/[id]` | `outfits/new/page.tsx`, `outfits/[id]/page.tsx` | Tạo và sửa outfit |
+| `/admin/outfits/[id]/ops` | `outfits/[id]/ops/page.tsx` | Tiến độ 8 mốc SOP, nội dung bài đăng, prompt ảnh |
+| `/admin/outfits/[id]/poster` | `outfits/[id]/poster/page.tsx` | Kiểm tra và xuất PNG 1080×1920 |
+| `/admin/products`, `/admin/products/new`, `/admin/products/[id]` | `products/page.tsx`, `products/new/page.tsx`, `products/[id]/page.tsx` | Danh mục sản phẩm: tìm, sửa, xoá, xem outfit đang dùng mã |
+| `/admin/products/import` | `products/import/page.tsx` | Nhập SP và món outfit từ Google Sheet (dán hoặc tệp, xem trước rồi áp dụng) |
 | `/admin/settings` | `settings/page.tsx` | Cài đặt site, liên hệ email/số điện thoại, SEO, upload, số outfit mỗi trang, link Bộ sưu tập, footer, dải thông báo |
 | `/admin/collections`, `/admin/collections/new`, `/admin/collections/[id]` | `collections/page.tsx`, `collections/new/page.tsx`, `collections/[id]/page.tsx` | Danh sách, tạo và sửa bộ sưu tập (ảnh bìa, outfit trong bộ sưu tập, Lên/Xuống, xoá) |
 | `/admin/home` | `home/page.tsx` | Trình soạn trang chủ: thêm, sắp xếp, ẩn, sửa section; lưu nháp, đăng, hoàn tác |
@@ -126,7 +132,8 @@ Hai endpoint mới trong refactor giao diện. Hợp đồng nằm trong `packag
 |------------------------|-------|----------|
 | `GET /api/public/outfits?page&size` | Công khai | Trang outfit đã publish, mới nhất trước (`updatedAt` giảm dần, rồi `_id`). Mỗi phần tử gồm `slug`, `title`, `modelImage` (có `url`), `updatedAt`. Không lộ draft và link affiliate. `size` bỏ trống thì dùng `looksPageSize` của settings. `size` luôn kẹp về `PUBLIC_PAGE_SIZE_MAX`. `page` có trần kỹ thuật `MAX_LIST_PAGE` (100000). Tham số sai kiểu trả 400 |
 | `GET /api/public/outfits/feed?page&size&collection` | Công khai | Dữ liệu đầy đủ cho [feed outfit](#feed-outfit): `Paginated<PublicOutfitDto>`. Nổi bật trước, rồi `updatedAt` giảm dần, rồi `_id`. Mỗi món có `affiliateUrl` và `anchor`; món không có `anchor` bị bỏ. `collection` là slug bộ sưu tập đã đăng; không có hoặc chưa đăng thì 404. `size` và trần như endpoint trên. `page` vượt tổng trả `items: []`, không 404. Tham số sai kiểu trả 400 |
-| `GET /api/admin/stats` | Admin (sau `requireAdmin`) | `counts` gồm `total`, `published`, `draft`, `publishedMissingAffiliate`, `draftMissingAffiliate`; `featured` là outfit nổi bật đã publish hoặc `null`; `recent` gồm số outfit sửa gần đây theo `ADMIN_STATS_RECENT_COUNT` |
+| `GET /api/public/outfits/number/:number` | Công khai | Một outfit đã đăng theo số (`number`, 1–999999). Số sai dạng, draft hoặc không có: 404. Nguồn của trang `/<số>` |
+| `GET /api/admin/stats` | Admin (sau `requireAdmin`) | `counts` gồm `total`, `published`, `draft`, `publishedMissingAffiliate`, `draftMissingAffiliate`; `featured` là outfit nổi bật đã publish hoặc `null`; `recent` gồm số outfit sửa gần đây theo `ADMIN_STATS_RECENT_COUNT`; `metricsDue` là outfit đã đăng cần xem số liệu (xem [SOP](./sop-ops-workflow.md#cần-xem-số-liệu)) |
 
 Ghi chú:
 - "Món đồ chưa có link" đếm outfit có ít nhất một món với `affiliateUrl` rỗng. Không có bộ lọc riêng trong danh sách admin (quyết định trong plan).
@@ -147,7 +154,9 @@ Các model Mongoose nằm trong `apps/api/src/models/`. Kiểu dữ liệu chia 
 | `status` | `draft` \| `published` | Có index đơn |
 | `featured` | boolean | Tối đa một outfit `true` (xem [Bất biến featured](#bất-biến-featured)) |
 | `showArrows` | boolean? | Mặc định `false` cho bản ghi mới và bản ghi cũ chưa có field. Bật/tắt toàn bộ đường nối; admin tạo/sửa và preview dùng chung giá trị. PUT cũ không gửi field giữ giá trị đã lưu |
-| `items` | mảng, tối đa 30 | Mỗi món: `id`, `name` (1–80), `subtitle`?, `description`? (≤240), `image`, `side` (`left` \| `right`), `order`, `anchor`?, `affiliateUrl` (mặc định chuỗi rỗng) |
+| `number` | number? | Số outfit 1–999999, duy nhất khi có. Dùng cho `/<số>`. `null` khi PUT thì xoá (xem [SOP](./sop-ops-workflow.md#số-outfit-và-link-số)) |
+| `items` | mảng, tối đa 30 | Mỗi món: `id`, `name` (1–80), `subtitle`?, `description`? (≤240), `image`, `side` (`left` \| `right`), `order`, `anchor`?, `affiliateUrl` (mặc định chuỗi rỗng). Trường vận hành: `productCode`?, `variant`?, `price`? (VND nguyên), `isFlashSale`?, `hidden`?, `promptHint`? (≤200). Chỉ `price` đi ra public; `hidden` bị loại khỏi public |
+| `ops` | sub-document? | Tiến độ SOP: `stage`, `steps` (8 mốc, mỗi mốc `doneAt`, `by`), `content` (bộ nội dung bài đăng), `revision`, `linkCheck` (kết quả kiểm đích lần chạy gần nhất). Không có trước lần ghi đầu. Chỉ admin đọc. Ghi với `timestamps: false` (xem [SOP](./sop-ops-workflow.md#tiến-độ-8-mốc)) |
 | `createdAt`, `updatedAt` | Date | Tự động (timestamps) |
 
 Index của collection (`apps/api/src/models/outfit-model.ts`):
@@ -158,8 +167,10 @@ Index của collection (`apps/api/src/models/outfit-model.ts`):
 | `{ updatedAt: -1 }` | Sắp xếp theo thời gian sửa |
 | `{ status: 1, updatedAt: -1, _id: -1 }` | Truy vấn danh sách public (`GET /api/public/outfits`) |
 | `{ status: 1, featured: -1, updatedAt: -1, _id: -1 }` | Thứ tự feed (`GET /api/public/outfits/feed`) |
+| `{ number: 1 }` unique, `partialFilterExpression: { number: { $type: 'number' } }` | Một outfit cho mỗi `/<số>`. Outfit không có số không được index |
+| `{ 'items.productCode': 1 }` | Lan dữ liệu từ danh mục SP và truy vết "đang dùng" |
 
-Index `{ status, updatedAt, _id }` được thêm trong refactor giao diện. API tạo index khi khởi động qua `ensureOutfitIndexes()` (`createIndexes`). Collection đã có dữ liệu thì chỉ cần khởi động lại API.
+Index `{ status, updatedAt, _id }` được thêm trong refactor giao diện. API tạo index khi khởi động qua `ensureContentIndexes()` (`apps/api/src/db/mongo-connection.ts`, gọi `createIndexes` của Outfit, Product và các model khác). Collection đã có dữ liệu thì chỉ cần khởi động lại API. Index `number` và `items.productCode` cũng được tạo ở bước này; nếu dữ liệu có số outfit trùng, API không khởi động (lỗi build index).
 
 - `anchor` là `{ x, y }` với mỗi giá trị từ 0 đến 100 (tỉ lệ phần trăm trên ảnh người mẫu).
 - `affiliateUrl` là chuỗi rỗng hoặc URL `https://`.
@@ -168,6 +179,29 @@ Index `{ status, updatedAt, _id }` được thêm trong refactor giao diện. AP
 - Mũi tên bật thì dùng đường Bézier và đầu chevron mở. Nét 1px và đầu mũi tên 8px là giá trị mặc định trong `styles/design-tokens.css`, có thể chỉnh tại đó; hover không làm nét dày hơn.
 - `id` của món phải duy nhất trong outfit.
 - Public chỉ trả món có `anchor` (món không anchor không vẽ được lên lookbook).
+
+### Product
+
+Danh mục sản phẩm (SP) theo mã. Model `apps/api/src/models/product-model.ts`, collection `products`. Kiểu và luật validate: `packages/shared/src/product-contract.ts`.
+
+| Trường | Kiểu | Ràng buộc |
+|--------|------|-----------|
+| `code` | string | Duy nhất. Viết hoa, `^[A-Z0-9][A-Z0-9._-]{0,31}$` (`productCodeSchema`). Không đổi sau khi tạo: PUT với mã khác trả 400 `fields.code` |
+| `name` | string | 1–120 ký tự |
+| `affiliateUrl` | string | Chuỗi rỗng hoặc `https://` |
+| `affiliateUrlKey` | string? | Khoá so trùng của link (`normalizeAffiliateUrlKey`). Chỉ có khi link khác rỗng |
+| `imageUrl`, `variants`, `note` | string? | Ảnh SP (`https://`), biến thể (≤300), ghi chú (≤500) |
+| `price` | number? | VND nguyên |
+| `isFlashSale`, `soldCount`, `stock` | boolean?, number? | Số đã bán và tồn kho là số nguyên không âm |
+| `commissionValue`, `commissionUnit` | number?, `percent` \| `vnd` | Hoa hồng |
+
+| Index | Mục đích |
+|-------|----------|
+| `code` unique | Một dòng cho mỗi mã |
+| `affiliateUrlKey` unique, partial (chỉ khi là chuỗi) | Một link affiliate thuộc một SP. Trùng trả 409 `fields.affiliateUrl` |
+| `updatedAt` giảm dần | Danh sách admin |
+
+Nguồn dữ liệu của danh mục là các tab SP trong Sheet (xem [SOP, nhập Sheet](./sop-ops-workflow.md#nhập-từ-google-sheet)) và form admin. Lan giá sang outfit: xem [Revalidate](#luồng-revalidate-api--web).
 
 ### Admin user
 
@@ -192,7 +226,7 @@ Tối đa một outfit được đặt nổi bật. Trang chủ `/` hiển thị
 Cơ chế ba lớp:
 
 1. **Index duy nhất một phần.** Index unique trên `featured` với `partialFilterExpression: { featured: true }` (xem `apps/api/src/models/outfit-model.ts`). Trên DB dev, code review ghi nhận tên index là `featured_1`.
-2. **Build index khi khởi động, lỗi thì dừng.** `connectMongo` gọi `ensureOutfitIndexes()` (`apps/api/src/db/mongo-connection.ts`). Nếu build index thất bại (ví dụ DB đang có hai bản ghi `featured: true`), API ném lỗi và không khởi động. Không dựa vào `autoIndex` của Mongoose, vì lỗi build bị nuốt.
+2. **Build index khi khởi động, lỗi thì dừng.** `connectMongo` gọi `ensureContentIndexes()` (`apps/api/src/db/mongo-connection.ts`). Nếu build index thất bại (ví dụ DB đang có hai bản ghi `featured: true`), API ném lỗi và không khởi động. Không dựa vào `autoIndex` của Mongoose, vì lỗi build bị nuốt.
 3. **Luồng ghi.** `applyFeatured` (`apps/api/src/services/outfit-service.ts`):
    - Đặt `featured: true` có điều kiện `{ _id, status: 'published' }`.
    - Nếu gặp lỗi trùng khoá (đã có outfit khác nổi bật), gỡ cờ ở các outfit khác rồi ghi lại.
@@ -449,7 +483,9 @@ Chi tiết:
 
 | Sự kiện (API) | Body gửi tới web | Web làm gì |
 |---------------|------------------|------------|
-| Tạo, sửa, xoá, đặt nổi bật outfit | `{ paths: ['/', '/looks', '/look/<slug>', '/sitemap.xml'] }`. Khi đổi slug thêm `/look/<slug cũ>` | `revalidatePath` từng đường dẫn |
+| Tạo, sửa, xoá, đặt nổi bật outfit | `{ paths: ['/', '/looks', '/look/<slug>', '/sitemap.xml', '/<số>'] }`. `/<số>` có khi outfit có số, gồm cả số cũ khi đổi. Khi đổi slug thêm `/look/<slug cũ>` | `revalidatePath` từng đường dẫn |
+| Lan giá, flash sale, link từ danh mục SP (tạo/sửa SP, nhập sheet tab SP) | Đường dẫn của các outfit **đã đăng** có món đổi, gửi theo lô 10 outfit | `revalidatePath` từng lô |
+| Ghi tiến độ hoặc nội dung vận hành (`/ops`) | Không gọi | Trang public không đổi |
 | Lưu settings | `{ scope: 'all' }` | `revalidatePath('/', 'layout')` và `revalidateTag('public-settings', { expire: 0 })` (`apps/web/src/app/api/revalidate/route.ts`) |
 | Seed mẫu | Đường dẫn của các slug vừa seed | Như trên |
 
@@ -597,6 +633,10 @@ Biến liên quan tới giao diện public và admin:
 | `PUBLIC_REVALIDATE_SECONDS` | 300 | `web-env.ts` | Thời gian tối đa dữ liệu public cũ khi revalidate bị mất |
 | `NEWSLETTER_RATE_LIMIT_WINDOW_MINUTES` | 15 | `runtime-defaults.ts` (`process.env` trực tiếp) | Cửa sổ đếm của limiter form bản tin |
 | `NEWSLETTER_RATE_LIMIT_MAX_PER_IP` | 10 | `runtime-defaults.ts` (`process.env` trực tiếp) | Số request mỗi IP trong một cửa sổ. Không đi qua schema, nên không được kiểm lúc khởi động |
+| `OPS_METRICS_REVIEW_AFTER_DAYS` | 3 | `env-config.ts` (schema) | Số ngày sau ngày đăng thì cần xem số liệu (SOP) |
+| `OPS_METRICS_REVIEW_OVERDUE_DAYS` | 5 | `env-config.ts` (schema) | Ngưỡng quá hạn. Không được nhỏ hơn `OPS_METRICS_REVIEW_AFTER_DAYS` |
+| `ADMIN_TIME_ZONE` | `Asia/Ho_Chi_Minh` | `env-config.ts` (API), `web-env.ts` (web) | IANA time zone. API dùng để tính "hôm nay" của metrics; web dùng cho ngày giờ trên admin |
+| `REMOTE_IMAGE_FETCH_TIMEOUT_MS` | 10000 | `env-config.ts` (schema) | Thời gian tối đa tải ảnh từ link, gồm cả redirect |
 
 Các biến này có trong `.env.example`, `apps/api/.env.example` và `infra/docker-compose.yml`.
 
@@ -605,7 +645,7 @@ Các biến này có trong `.env.example`, `apps/api/.env.example` và `infra/do
 - Trang public `/`, `/looks`, `/look/[slug]`: xem [Nhóm public](#nhóm-public-apppublic) ở trên.
 - `/look/[slug]`: outfit đã publish theo slug. Không có hoặc là draft thì 404.
 - `/sitemap.xml`, `/robots.txt`: `robots` chặn `/admin` và `/api`.
-- `/admin/*`: giao diện quản trị. Xem [Nhóm admin](#nhóm-admin-app-admin) ở trên.
+- `/admin/*`: giao diện quản trị. Xem [Nhóm admin](#nhóm-admin-appadmin) ở trên.
 
 ## Desktop nhập nháp bằng AI
 
@@ -638,6 +678,85 @@ Credential mã hóa chỉ đọc file hiện tại, không fallback `.bak`; xóa
 Server luôn tạo `status=draft`, `featured=false`, `showArrows=false`; publish dùng editor web hiện có. Crop theo phần trăm ảnh nguồn đã xoay, anchor chuyển sang crop người mẫu; crop không xóa nét/chữ đã chồng lên ảnh. Chưa có transaction chung S3/MongoDB, TTL receipt hoặc job dọn orphan media. Hướng dẫn sử dụng, giới hạn và bằng chứng: [Desktop nhập nháp](./desktop-import-guide.md).
 
 Desktop là ứng dụng Windows độc lập, không nằm trong Docker Compose. Kiểm tra image server cuối xác nhận API và web build đạt, không resolve/đóng gói Electron và không lưu giá trị build-only vào môi trường runtime. Đây là kiểm tra image tĩnh một lần, không khởi động API, MongoDB hay object storage; xem [báo cáo image](../plans/reports/261118-desktop-server-images.json).
+
+## Hỗ trợ SOP vận hành
+
+Phần vận hành theo SOP: số outfit và `/<số>`, thẻ món có mã SP và giá, tiến độ 8 mốc, danh mục SP, nhập từ Google Sheet, tải ảnh từ link, xuất PNG. Chi tiết nghiệp vụ và quy tắc: [SOP vận hành](./sop-ops-workflow.md). Plan: `plans/261130-0921-sop-ops-workflow-support/`.
+
+### API vận hành (admin)
+
+Sau `requireAdmin`, cùng cơ chế Origin và session như các route admin khác.
+
+| Phương thức, đường dẫn | Nội dung |
+|------------------------|----------|
+| `GET /api/admin/outfits/:id/ops` | Tiến độ và nội dung bài đăng (`OutfitOpsDto`: `stage`, `steps`, `content`, `metricsDueOn`) |
+| `PUT /api/admin/outfits/:id/ops/steps/:step` | `{ done: boolean }`. Lỗi cổng hoặc thứ tự: 409 kèm `fields.step` |
+| `PUT /api/admin/outfits/:id/ops/content` | Thay toàn bộ bộ nội dung. Lỗi bỏ link/ngày đăng khi đã đăng: 409 kèm `fields.content` |
+| `POST /api/admin/outfits/:id/link-check` | Kiểm trang khách và từng link affiliate. Trả `OutfitOpsDto` có `linkCheck`. Không tick mốc. Chậm (vài giây mỗi link) |
+| `GET/POST /api/admin/products`, `GET/PUT/DELETE /api/admin/products/:id` | Danh mục SP. `POST`/`PUT` trả `ProductWriteResponse` với `propagatedOutfits`. `DELETE` trả 204 |
+| `GET /api/admin/products/by-code/:code`, `GET /api/admin/products/:id/usage` | Tra theo mã (điền món trong editor). Danh sách outfit đang dùng mã |
+| `POST /api/admin/sheet-import/products/{preview\|apply}` | Nhập tab `0. product` |
+| `POST /api/admin/sheet-import/mapping/{preview\|apply}` | Nhập tab `2. outfit_product` cho một outfit (`outfitNumber`). Trả `SheetImportResult` |
+| `GET /api/admin/sheet-import/google` | `{ configured, productRange, mappingRange }`. Không lộ ID hay khoá |
+| `POST /api/admin/sheet-import/google/products/{preview\|apply}`, `POST /api/admin/sheet-import/google/mapping/{preview\|apply}` | Cùng xử lý như dán tay, dữ liệu đọc trực tiếp từ Google Sheet (body `{}` hoặc `{ outfitNumber }`). Chưa cấu hình: 409. Lỗi Google: 502 |
+| `POST /api/admin/media/from-url` | `{ url, kind }`. Tải ảnh https từ link, trả 201 như upload. Lỗi ở `fields.url` |
+
+Ghi chú:
+- `GET /api/admin/outfits` lọc thêm `stage`. `q` tìm cả theo số (`15` hoặc `#15`).
+- `PUT /api/admin/outfits/:id` nhận `number` (`null` = xoá số, thiếu = giữ). Khi đổi số, revalidate gồm cả `/<số cũ>`.
+- Route nằm ở `apps/api/src/routes/admin-outfit-ops-routes.ts`, `admin-product-routes.ts`, `admin-sheet-import-routes.ts`, `admin-media-routes.ts`.
+
+### Ops: ghi và cổng
+
+- Logic ở `apps/api/src/services/outfit-ops-service.ts`. Quy tắc thứ tự, cascade khi bỏ tick, cổng publish và cổng TikTok nằm trong `packages/shared/src/outfit-ops-contract.ts`, dùng chung cho API và web.
+- Ghi bằng đọc-sửa-ghi có điều kiện theo `ops.revision`. Lệch thì đọc lại một lần, vẫn lệch thì 409 `CONFLICT`.
+- `timestamps: false`: ghi tiến độ không đổi `updatedAt`, không đổi thứ tự feed, không revalidate.
+- Metrics: `metricsDue` của `GET /api/admin/stats` lấy outfit `stage = posted` có ngày đăng đã đến hạn, theo `ADMIN_TIME_ZONE`, `OPS_METRICS_REVIEW_AFTER_DAYS`, `OPS_METRICS_REVIEW_OVERDUE_DAYS` (xem [bảng biến](#cấu-hình)).
+
+### Lan dữ liệu danh mục
+
+`apps/api/src/services/product-propagation-service.ts`:
+- Một quy tắc dùng chung, `catalogueItemFields` (`packages/shared/src/product-contract.ts`), cho lan dữ liệu, nhập mapping từ Sheet và "Điền từ danh mục": `price` và `isFlashSale` theo SP (SP không có giá thì giá món bị xoá), `affiliateUrl` chỉ khi SP có link. Tên, biến thể và ảnh món không đổi.
+- Chỉ outfit thực sự thay đổi được ghi, bằng `updateMany` với `arrayFilters` và `timestamps: false`.
+- Import SP gom các outfit bị ảnh hưởng qua cả tab, bỏ trùng theo slug, rồi revalidate một lần ở cuối theo lô 10 outfit (mỗi lô tối đa khoảng 23 đường dẫn, dưới trần 50 của revalidator). Lỗi giữa chừng vẫn revalidate phần đã ghi.
+
+### Nhập Google Sheet
+
+Luồng: văn bản (dán TSV hoặc tệp CSV/TSV) → tách bảng (`sheet-table.ts`) → nhận cột theo alias đã bỏ dấu (`sheet-aliases.ts`) → đọc ô (`sheet-cell-parsers.ts`, gồm `=IMAGE("…")`, giá VND, tỉ lệ, bên, hoa hồng) → hàng kết quả `create` / `update` / `unchanged` / `skip` / `error`.
+
+- `preview` không ghi gì. `apply` tính lại từ văn bản, bỏ qua hàng không đổi và chỉ ghi hàng thay đổi.
+- Hàng lỗi không chặn hàng đúng ở tab SP. Tab mapping chặn ghi khi vi phạm luật đăng.
+- Apply tab mapping chỉ ghi `items` (`mapping-outfit-write.ts`), và chỉ khi `updatedAt` của outfit còn bằng giá trị đã đọc lúc bắt đầu. Lệch thì 409. Vẫn đổi `updatedAt` như khi lưu editor. Anchor lệch dưới 0,05 coi như không đổi. Chi tiết: [SOP, nhập Sheet](./sop-ops-workflow.md#nhập-từ-google-sheet).
+
+### Tải ảnh từ link (chống SSRF)
+
+`apps/api/src/services/remote-image-fetch-service.ts` gọi `guardedGet` trong `guarded-https.ts`. Module `guarded-https.ts` là lớp chặn dùng chung, cũng phục vụ [kiểm tra đích đến](#kiểm-tra-đích-đến-link-check). Nhận `ExternalIo` (`lookup`, `request`, `fetch`, `now`) để test không gọi mạng thật.
+- Chỉ `https`, không user/password, cổng 443. IP trong URL bị kiểm trước khi kết nối.
+- Phân giải DNS lúc kết nối bằng `lookup` tuỳ biến: mọi địa chỉ phải là public (`net.BlockList`, gồm IPv4 nội bộ và IPv6 đặc biệt). Chống DNS rebinding.
+- Tối đa 3 redirect, mỗi bước kiểm lại. Khi chuyển bước, kết nối bước trước bị huỷ. Một timeout (`REMOTE_IMAGE_FETCH_TIMEOUT_MS`) bao cả redirect và body. Phải là `image/*` và không vượt giới hạn upload.
+- Danh sách chặn IPv6 gồm `::/96` (IPv4 tương thích), `::ffff:0:0:0/96`, `100::/64`, `fec0::/10`, `2001::/32` (Teredo), `2001:10::/28` và `2001:20::/28` (ORCHID), `2002::/16` (6to4), `64:ff9b:1::/48`, cùng các dải cũ.
+- Sau khi tải, ảnh đi qua pipeline sharp như mọi upload.
+
+### Đồng bộ Google Sheet
+
+- Tuỳ chọn, bằng tài khoản dịch vụ chỉ đọc (scope `spreadsheets.readonly`). Mã: `apps/api/src/services/google-sheets/` (`google-sheets-client.ts`: JWT RS256, token cache, hai lần `values.get`; `google-sheet-sync-service.ts`: nối vào `importProductSheet` và `importMappingSheet`).
+- Host cố định `oauth2.googleapis.com` và `sheets.googleapis.com`, redirect bị tắt, timeout 15 giây.
+- Ô `=IMAGE(` hoặc `=HYPERLINK(` lấy từ bản FORMULA, các ô khác lấy bản hiển thị. Hai bản được gộp theo ô. Tên tab gửi trong dấu nháy. Giới hạn: 5.000 hàng, 60 cột, 8 MiB. Gặp 401 thì bỏ token cache và thử lại một lần.
+- Script cron: `apps/api/src/scripts/sync-sheet-products.ts` (tab SP, mã thoát `1` khi lỗi hoặc có hàng lỗi).
+- Chi tiết, cấu hình và cách thiết lập: [SOP, đồng bộ Google Sheet](./sop-ops-workflow.md#đồng-bộ-trực-tiếp-từ-google-sheet).
+
+### Kiểm tra đích đến (link check)
+
+- `apps/api/src/services/outfit-link-check-service.ts`. Kiểm trang khách (origin của `WEB_REVALIDATE_URL` + `/<số>` hoặc `/look/<slug>`; nháp là `skipped`) và từng link affiliate của món hiển thị.
+- Trạng thái từng link: `ok` (2xx sau redirect), `unverified` (403, 429, timeout), `error` (lỗi khác, redirect không an toàn). Tối đa 5 redirect, body tối đa 64 KB, 8 giây mỗi link, 4 link song song.
+- Lưu ở `ops.linkCheck` bằng cơ chế ghi ops (`timestamps: false`). Kết quả không tick mốc nào.
+- Chi tiết: [SOP, kiểm tra đích đến](./sop-ops-workflow.md#kiểm-tra-đích-đến).
+
+### Xuất PNG (web, phía trình duyệt)
+
+- Canvas 2D 1080×1920 vẽ trong trang `/admin/outfits/[id]/poster` từ dữ liệu đã lưu. Không có API render.
+- Hằng số bố cục ở `apps/web/src/lib/poster/poster-layout-constants.ts`. Kiểm tra trước khi xuất ở `poster-checks.ts`: chặn (không có món, quá 3 món mỗi bên, thiếu anchor, anchor ngoài vùng ảnh, ảnh không tải được) và cảnh báo (đường nối cắt nhau, thiếu giá, thiếu link, chưa đăng).
+- Chi tiết: [SOP, xuất PNG](./sop-ops-workflow.md#xuất-png).
 
 ## Liên quan
 

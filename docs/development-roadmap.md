@@ -1,6 +1,6 @@
 # Roadmap Under30ss
 
-Trạng thái tính đến 2026-11-12. Chi tiết từng phase nằm trong `plans/261106-1201-under30ss-shop-the-look/` (v1) và `plans/261107-0913-professional-ui-refactor-client-admin/` (refactor giao diện).
+Trạng thái tính đến 2026-11-30. Chi tiết từng phase nằm trong `plans/261106-1201-under30ss-shop-the-look/` (v1), `plans/261107-0913-professional-ui-refactor-client-admin/` (refactor giao diện) và `plans/261130-0921-sop-ops-workflow-support/` (SOP vận hành).
 
 Liên quan: [Lịch sử thay đổi](./project-changelog.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
@@ -10,6 +10,7 @@ Liên quan: [Lịch sử thay đổi](./project-changelog.md) · [Kiến trúc](
 - [Đợt editorial và bản tin](#đợt-editorial-và-bản-tin)
 - [Feed outfit kiểu TikTok](#feed-outfit-kiểu-tiktok)
 - [Photo post kiểu TikTok trong feed](#photo-post-kiểu-tiktok-trong-feed)
+- [Hỗ trợ SOP vận hành](#hỗ-trợ-sop-vận-hành)
 - [Cột mốc](#cột-mốc)
 - [Việc chưa kiểm chứng](#việc-chưa-kiểm-chứng)
 - [Việc hoãn sang sau v1](#việc-hoãn-sang-sau-v1)
@@ -185,10 +186,49 @@ Chi tiết kỹ thuật: [Kiến trúc, mục Feed outfit](./system-architecture
 | Lỗi Low còn lại từ review | Đơn vị token thời gian; bấm nhanh có thể nuốt một lần; focus rơi khi mũi tên bị disable; ngữ nghĩa carousel; kéo chọn chữ ra nền làm đóng sheet | Để sau, xem báo cáo review |
 | Header và thanh thông báo chiếm ~257px trên mobile | Câu hỏi mở trong `plan.md`. Chưa chốt | Chờ khách phản hồi |
 
+## Hỗ trợ SOP vận hành
+
+Plan: `plans/261130-0921-sop-ops-workflow-support/`. Trạng thái: **xong** (2026-11-30). Tất cả phase 01–08 đã hoàn tất; `plan.md` ghi `completed`. Chi tiết kỹ thuật: [SOP vận hành](./sop-ops-workflow.md). Thay đổi: [Lịch sử, mục 2026-11-30](./project-changelog.md#hỗ-trợ-sop-vận-hành-2026-11-30).
+
+| Phase | Nội dung | Trạng thái | Kết quả kiểm chứng |
+|-------|----------|------------|--------------------|
+| 01 | Hợp đồng shared và nối dây | Xong (theo plan) | Chưa có số test shared trong báo cáo |
+| 02 | API: số outfit, public theo số, tiến độ, thống kê | Xong | API 46 file, 293/293 test |
+| 03 | API: danh mục SP, nhập Sheet, tải ảnh từ link | Xong, có ghi chú | API 52 file, 423/423 test. Ghi chú: áp dụng tab mapping đổi `updatedAt`; Sheet thật chưa kiểm |
+| 04 | Web: `/<số>`, thẻ món, editor outfit | Xong | Test file của phase đạt. Toàn bộ web lúc đo: 833 đạt, 3 lỗi đã sửa ở phase 05 |
+| 05 | Web: trang vận hành, xuất PNG, tổng quan | Xong (theo báo cáo) | 88 test đạt, typecheck và eslint sạch. Chưa có số toàn web |
+| 06 | Web: sản phẩm và nhập Sheet | Xong | 26 test đạt. Chưa chạy toàn web |
+| 07 | Tích hợp, kiểm thử, review, tài liệu | Xong | Rà soát độc lập 9/10 sau sửa. Kiểm tra giao diện ba phần. E2E 136/136 trên stack compose dựng lại. PNG 3 + 3 thẻ thật đã kiểm |
+| 08 | Tự động hoá: đồng bộ Google Sheet, kiểm tra đích đến, tự kiểm mốc, sao chép mapping, ngày đăng tự điền | Xong. Đã qua rà soát và sửa | Số test cuối: API 486/486, shared 244/244, web 1009/1009, desktop 98/98. Chưa chạy với Google thật và cron trên VPS |
+
+### Việc còn mở
+
+| Việc | Lý do và bằng chứng | Hướng xử lý |
+|------|---------------------|-------------|
+| Tiêu đề cột Google Sheet thật | Drive chưa kết nối. Alias trong `sheet-aliases.ts` là dự đoán | Dán mẫu thật vào bản xem trước, thêm alias nếu lệch |
+| Áp dụng tab mapping đổi `updatedAt` | Gọi `updateOutfit`, outfit nhảy lên đầu feed | Quyết định: thêm tuỳ chọn giữ `updatedAt` hoặc chấp nhận |
+| Editor gửi giá cũ sau khi danh mục đổi (L16) | Editor mở trước khi SP đổi giá gửi lại giá món cũ khi lưu | Tải lại trang sau khi đổi danh mục. Cân nhắc áp lại danh mục phía server khi lưu |
+| Giá danh mục đổi trong lúc apply mapping tải ảnh | Ghi lan giá với `timestamps: false` nên guard `updatedAt` không thấy | Đọc lại SP ngay trước khi ghi |
+| Ô số outfit trống trong Sheet có ô gộp | Parser không kế thừa dòng trên | Xác nhận với Sheet thật |
+| E2E feed giả định `homeMode` = `feed`, DB dev đang `sections` | Lần chạy e2e đặt tạm `feed` bằng `$set`, rồi khôi phục `sections` | Đặt DB riêng cho e2e, hoặc đặt `homeMode` trước khi chạy và khôi phục sau |
+| Đồng bộ Google Sheet chưa chạy với Google thật | Test dùng fetch giả. Chưa có Sheet và tài khoản dịch vụ thật được kiểm | Làm theo [thiết lập 5 bước](./sop-ops-workflow.md#thiết-lập-tài-khoản-dịch-vụ-5-bước), chạy `GET …/google` và preview |
+| Cron đồng bộ trên VPS chưa chạy thử | Đường dẫn và lệnh trong [triển khai](./deployment-guide.md#đồng-bộ-google-sheet) là ví dụ | Chạy thử một lần, xem log và mã thoát |
+| Kết quả kiểm đích đến trên shop thật | Nhiều shop chặn bot cho `unverified` | Đo tỉ lệ trên dữ liệu thật, chốt cách xử lý |
+| Trạng thái trong file phase | `plan.md` đã ghi `completed`, nhưng header của phase 02–06 vẫn ghi "Pending" | Cập nhật header từng file phase |
+| Chỉ mục `ops.stage`, `ops.content.postedAt` | Chưa có. Chấp nhận ở quy mô hiện tại | Thêm khi số outfit tăng |
+
+### Bước tiếp theo
+
+1. Kiểm Google Sheet thật và cron trên VPS theo mục việc còn mở. Đây là việc còn lại của chức năng SOP.
+2. Cập nhật header trạng thái trong file phase 02–06 cho khớp `plan.md`.
+
 ## Cột mốc
 
 | Ngày | Cột mốc |
 |------|---------|
+| 2026-11-30 | Phase 07 xong: e2e 136/136 trên stack compose dựng lại (gồm 4 test SOP mới), PNG 3 + 3 thẻ thật đã kiểm, baseline visual 390px chụp lại. Phase 08 xong. Toàn bộ plan `261130-0921` hoàn tất |
+| 2026-11-30 | Rà soát độc lập (9/10 sau sửa) và kiểm tra giao diện ba phần. Sửa: giá có nhóm nghìn, mã SP không đổi, guard khi ghi mapping, quy tắc danh mục thống nhất, Google giữ công thức, SSRF IPv6 mở rộng |
+| 2026-11-30 | Hỗ trợ SOP vận hành: phase 01–06 xong (số outfit, `/<số>`, thẻ món, tiến độ 8 mốc, danh mục SP, nhập Sheet, tải ảnh từ link, xuất PNG). Phase 08 xong (đồng bộ Google Sheet, cron, kiểm đích đến, tự kiểm, sao chép mapping) |
 | 2026-11-06 | P1 đến P6 hoàn thành. P7: compose prod, sao lưu, Playwright, Lighthouse, review và sửa vòng hai |
 | 2026-11-06 | Lookbook khớp ảnh mẫu hơn (connector cong, mũi tên, hotspot, pin trên mobile) |
 | 2026-11-07 | Xác nhận lại test và E2E. Viết tài liệu `docs/` (v1) |

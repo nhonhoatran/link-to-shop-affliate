@@ -256,6 +256,15 @@ Kiểm nhanh với bố cục mặc định: `curl -s http://localhost:3000/ | g
 
 Hướng dẫn vận hành: [Desktop nhập nháp](./desktop-import-guide.md). Root Dockerfiles cài shared + API/web theo filter riêng; giữ desktop ngoài image web/API.
 
+## Vận hành SOP
+
+- Trường vận hành của món (`productCode`, `variant`, `isFlashSale`, `hidden`, `promptHint`) không đi ra public. Chỉ `price` được thêm vào DTO. `toPublicItem` (`packages/shared/src/public-outfit-dto.ts`) chọn từng trường, không dùng spread. Muốn đưa trường mới ra public thì thêm tay vào đó.
+- Ghi tiến độ (`ops`) và lan giá từ danh mục dùng `timestamps: false`, để không đổi `updatedAt` và thứ tự feed. Đường ghi tiến độ không gọi revalidate.
+- Ghi `ops` đi qua đọc-sửa-ghi có điều kiện theo `ops.revision` (`outfit-ops-service.ts`). Route không ghi thẳng vào `ops`.
+- Nút sao chép trong admin dùng `CopyTextButton` (`apps/web/src/components/admin/copy-text-button.tsx`). Code mới không gọi `navigator.clipboard` trực tiếp. `import-token-create-form.tsx` vẫn dùng trực tiếp, chưa chuyển.
+- Alias của Sheet gom ở `sheet-aliases.ts`. Hằng số poster gom ở `poster-layout-constants.ts`. Đổi giá trị ở đó, không sửa số trong code vẽ.
+- URL do admin nhập để tải ảnh đi qua `fetchRemoteImage` (`remote-image-fetch-service.ts`, `guardedGet` trong `guarded-https.ts`). Không gọi `https.request` trực tiếp cho URL đó.
+
 ## Section trang chủ, bộ sưu tập, editor
 
 Thư mục:
