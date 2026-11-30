@@ -17,7 +17,8 @@ interface SortableItemRowProps {
 
 export function SortableItemRow({ item, selected, invalid, onSelect }: SortableItemRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
-  const missingAnchor = !item.anchor;
+  // A hidden item never reaches the lookbook, so it needs no anchor.
+  const missingAnchor = !item.anchor && !item.hidden;
 
   return (
     <li
@@ -37,6 +38,9 @@ export function SortableItemRow({ item, selected, invalid, onSelect }: SortableI
       <button type="button" className={editorStyles.itemSelect} aria-pressed={selected} onClick={onSelect}>
         <span>{item.name || 'Món chưa có tên'}</span>
         {missingAnchor ? <StatusTag tone="warning">Chưa đặt điểm</StatusTag> : null}
+        {item.hidden ? <span className={listStyles.badge}>Ẩn khỏi lookbook</span> : null}
+        {item.isFlashSale ? <StatusTag tone="warning">Giá flash sale</StatusTag> : null}
+        {!item.hidden && !item.price.trim() ? <StatusTag tone="warning">Chưa có giá</StatusTag> : null}
         {invalid ? <StatusTag tone="error">Cần sửa</StatusTag> : null}
       </button>
     </li>

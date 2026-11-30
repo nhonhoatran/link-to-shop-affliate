@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminOverviewPage from '@/app/admin/(protected)/page';
 import { OverviewContent } from '@/components/admin/overview/overview-content';
@@ -27,6 +27,7 @@ const stats = (overrides: Record<string, unknown> = {}) => ({
   counts: { total: 12, published: 8, draft: 4, publishedMissingAffiliate: 2, draftMissingAffiliate: 3 },
   featured: outfit({ id: 'f1', title: 'Nổi bật A', featured: true }),
   recent: [outfit(), outfit({ id: 'o2', title: 'Outfit B', status: 'draft' })],
+  metricsDue: [],
   ...overrides,
 });
 
@@ -77,6 +78,29 @@ describe('admin overview page', () => {
     await renderPage();
     expect(screen.getByText(/Chưa có outfit nổi bật/)).toBeInTheDocument();
     expect(screen.getByText('Chưa có outfit nào')).toBeInTheDocument();
+  });
+
+  it('hides the metrics panel when nothing is due', async () => {
+    await renderPage();
+    expect(screen.queryByRole('region', { name: 'Cần xem số liệu' })).not.toBeInTheDocument();
+  });
+
+  it('lists posted outfits due for a metrics review with a link to their operations page', async () => {
+    getAdminStats.mockResolvedValue(
+      stats({
+        metricsDue: [
+          outfit({ id: 'm1', title: 'Quá hạn A', number: 7, postedAt: '2026-11-20', dueOn: '2026-11-23', overdue: true }),
+          outfit({ id: 'm2', title: 'Đến hạn B', postedAt: '2026-11-27', dueOn: '2026-11-30', overdue: false }),
+        ],
+      }),
+    );
+    await renderPage();
+    const panel = screen.getByRole('region', { name: 'Cần xem số liệu' });
+    const first = within(panel).getByRole('link', { name: '#7 · Quá hạn A' });
+    expect(first).toHaveAttribute('href', '/admin/outfits/m1/ops');
+    expect(within(panel).getByRole('link', { name: 'Đến hạn B' })).toHaveAttribute('href', '/admin/outfits/m2/ops');
+    expect(within(panel).getAllByText('Quá hạn')).toHaveLength(1);
+    expect(within(panel).getByText('Đăng 20/11/26')).toBeInTheDocument();
   });
 
   it('redirects old list URLs to /admin/outfits keeping the query', async () => {

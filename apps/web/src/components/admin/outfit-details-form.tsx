@@ -4,18 +4,21 @@ import type { Dispatch } from 'react';
 import type { EditorAction, EditorState } from '@/hooks/admin/editor-state';
 import { AdminFormField } from './admin-form-field';
 import { AdminPanel } from './admin-panel';
+import { OutfitShortLink } from './outfit-short-link';
 import { MediaDropzone } from './media-dropzone';
 import { CollectionPicker } from './pickers/collection-picker';
 import type { FieldErrors } from './validation-messages';
 
 interface OutfitDetailsFormProps {
+  /** Public site origin (SITE_URL) for the short link. */
+  siteUrl: string;
   state: EditorState;
   errors: FieldErrors;
   dispatch: Dispatch<EditorAction>;
 }
 
-export function OutfitDetailsForm({ state, errors, dispatch }: OutfitDetailsFormProps) {
-  const setField = (field: 'title' | 'slug' | 'seoDescription') => (value: string) =>
+export function OutfitDetailsForm({ siteUrl, state, errors, dispatch }: OutfitDetailsFormProps) {
+  const setField = (field: 'title' | 'slug' | 'seoDescription' | 'number') => (value: string) =>
     dispatch({ type: 'field', field, value });
 
   return (
@@ -35,6 +38,23 @@ export function OutfitDetailsForm({ state, errors, dispatch }: OutfitDetailsForm
           <input {...control} value={state.slug} maxLength={80} onChange={(e) => setField('slug')(e.target.value)} />
         )}
       </AdminFormField>
+      <AdminFormField
+        id="outfit-number"
+        label="Mã outfit"
+        hint={state.status === 'draft' ? 'Để trống nếu chưa có số. Link chỉ mở được khi outfit đã đăng' : 'Để trống nếu chưa có số'}
+        error={errors.number}
+      >
+        {(control) => (
+          <input
+            {...control}
+            inputMode="numeric"
+            value={state.number}
+            maxLength={6}
+            onChange={(e) => setField('number')(e.target.value)}
+          />
+        )}
+      </AdminFormField>
+      <OutfitShortLink number={state.initialNumber} origin={siteUrl} />
       <AdminFormField id="outfit-seo" label="Mô tả SEO" error={errors.seoDescription}>
         {(control) => (
           <textarea

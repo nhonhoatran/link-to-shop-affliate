@@ -51,7 +51,8 @@ export function useOutfitActions(state: EditorState, dispatch: Dispatch<EditorAc
   const save = async (status = state.status): Promise<boolean> => {
     if (inFlight.current) return false;
     setMessage(null);
-    const parsed = outfitInputSchema.safeParse(toOutfitInput(state, status));
+    const { number: draftNumber, ...input } = toOutfitInput(state, status);
+    const parsed = outfitInputSchema.safeParse({ ...input, ...(typeof draftNumber === 'number' ? { number: draftNumber } : {}) });
     if (!parsed.success) {
       const verb = status === 'published' ? 'đăng' : 'lưu';
       fail(issuesToFieldErrors(parsed.error.issues), `Chưa ${verb} được: kiểm tra các mục báo lỗi`);
@@ -61,7 +62,7 @@ export function useOutfitActions(state: EditorState, dispatch: Dispatch<EditorAc
     inFlight.current = true;
     setSaveStatus('saving');
     try {
-      await apiFetch(apiUrl.adminOutfit(state.id), { method: 'PUT', json: parsed.data });
+      await apiFetch(apiUrl.adminOutfit(state.id), { method: 'PUT', json: { ...parsed.data, ...(draftNumber === null ? { number: null } : {}) } });
       dispatch({ type: 'saved', status, snapshot: snapshotOf(state, status) });
       // The API drops the featured flag when an outfit goes back to draft.
       if (status === 'draft' && state.featured) dispatch({ type: 'featured', value: false });

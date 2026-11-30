@@ -34,6 +34,7 @@ afterEach(() => vi.unstubAllGlobals());
 const outfit = (id: string, title: string, status: 'draft' | 'published' = 'published'): AdminOutfitListItemDto => ({
   id,
   slug: id,
+  opsStage: 'new',
   title,
   status,
   featured: false,

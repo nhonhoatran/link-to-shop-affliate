@@ -21,6 +21,7 @@ export default async function AdminOutfitListPage({
   const params = new URLSearchParams({ page: String(query.page) });
   if (query.q) params.set('q', query.q);
   if (query.status) params.set('status', query.status);
+  if (query.stage) params.set('stage', query.stage);
   const list = await adminGet<AdminOutfitListResponse>(`${API_PATHS.admin.outfits}?${params.toString()}`);
   const totalPages = Math.max(1, Math.ceil(list.total / list.size));
 

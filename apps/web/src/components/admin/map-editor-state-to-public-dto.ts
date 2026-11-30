@@ -9,6 +9,13 @@ export const mapEditorStateToPublicDto = (state: EditorState): PublicOutfitDto =
   const urlByKey = new Map<string, string>([[state.modelImage.key, state.modelImage.url]]);
   for (const item of state.items) urlByKey.set(item.image.key, item.image.url);
   const now = new Date().toISOString();
-  const outfit: Outfit = { ...toOutfitInput(state), id: state.id, createdAt: now, updatedAt: now };
+  const { number: draftNumber, ...input } = toOutfitInput(state);
+  const outfit: Outfit = {
+    ...input,
+    ...(typeof draftNumber === 'number' ? { number: draftNumber } : {}),
+    id: state.id,
+    createdAt: now,
+    updatedAt: now,
+  };
   return toPublicOutfitDto(outfit, (key) => urlByKey.get(key) ?? '');
 };

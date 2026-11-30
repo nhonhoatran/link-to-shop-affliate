@@ -31,7 +31,7 @@ describe('OutfitEditor: save', () => {
   it('ignores Ctrl+S and the Save button while a save is in flight', async () => {
     let finish: (response: Response) => void = () => undefined;
     fetchMock.mockReturnValue(new Promise<Response>((resolve) => (finish = resolve)));
-    render(<OutfitEditor initial={makeAdminOutfit()} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />);
 
     ctrlS();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled());
@@ -50,7 +50,7 @@ describe('OutfitEditor: save', () => {
   it('never sends a stale featured flag in the PUT body', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<OutfitEditor initial={published(true)} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={published(true)} />);
 
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
 
@@ -63,7 +63,7 @@ describe('OutfitEditor: save', () => {
   it('sends the person to the login page on a 401', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({ error: { code: 'UNAUTHORIZED', message: 'Hết phiên' } }, 401));
-    render(<OutfitEditor initial={makeAdminOutfit()} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />);
 
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
 
@@ -77,7 +77,7 @@ describe('OutfitEditor: toasts', () => {
     const toast = { success: vi.fn(), error: vi.fn() };
     render(
       <AdminToastContext.Provider value={toast}>
-        <OutfitEditor initial={initial} />
+        <OutfitEditor siteUrl="https://site.test" initial={initial} />
       </AdminToastContext.Provider>,
     );
     return toast;
@@ -100,7 +100,7 @@ describe('OutfitEditor: toasts', () => {
 
 describe('OutfitEditor: featured', () => {
   it('disables "Đặt nổi bật" for a draft and explains why', () => {
-    render(<OutfitEditor initial={makeAdminOutfit()} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />);
     const button = screen.getByRole('button', { name: 'Đặt nổi bật' });
     expect(button).toBeDisabled();
     const hint = document.getElementById(button.getAttribute('aria-describedby')!);
@@ -110,7 +110,7 @@ describe('OutfitEditor: featured', () => {
   it('features a published outfit through its own endpoint and shows the pressed state', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<OutfitEditor initial={published()} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={published()} />);
 
     await user.click(screen.getByRole('button', { name: 'Đặt nổi bật' }));
 
@@ -123,7 +123,7 @@ describe('OutfitEditor: featured', () => {
   it('drops featured and blocks it again after the outfit goes back to draft', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<OutfitEditor initial={published(true)} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={published(true)} />);
 
     await user.click(screen.getByRole('button', { name: 'Ẩn' }));
 
@@ -138,7 +138,7 @@ describe('OutfitEditor: delete', () => {
     const user = userEvent.setup();
     let finish: (response: Response) => void = () => undefined;
     fetchMock.mockReturnValue(new Promise<Response>((resolve) => (finish = resolve)));
-    render(<OutfitEditor initial={makeAdminOutfit()} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />);
 
     await user.click(screen.getByRole('button', { name: 'Xoá outfit' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá outfit' }));
@@ -164,7 +164,7 @@ describe('OutfitEditor: structure', () => {
   });
 
   it('has one h1 in the toolbar and panels named by their visible h2', () => {
-    render(<OutfitEditor initial={makeAdminOutfit()} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     for (const name of ['Món trong outfit', 'Đặt điểm trên người mẫu', 'Thông tin outfit', 'Xem trước']) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument();
@@ -173,14 +173,14 @@ describe('OutfitEditor: structure', () => {
   });
 
   it('exposes the model-image and item dropzones as labelled fields', () => {
-    render(<OutfitEditor initial={makeAdminOutfit()} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />);
     expect(screen.getByLabelText('Đổi ảnh người mẫu')).toHaveAttribute('type', 'file');
     expect(screen.getByLabelText('Thêm món')).toHaveAttribute('type', 'file');
   });
 
   it('marks the preview size buttons as a pressed toggle group', async () => {
     const user = userEvent.setup();
-    render(<OutfitEditor initial={makeAdminOutfit()} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={makeAdminOutfit()} />);
     const desktop = screen.getByRole('button', { name: 'Máy tính' });
     const mobile = screen.getByRole('button', { name: 'Điện thoại' });
     expect(desktop).toHaveAttribute('aria-pressed', 'true');
@@ -193,7 +193,7 @@ describe('OutfitEditor: structure', () => {
     const outfit = makeAdminOutfit((o) => {
       delete o.items[0]!.anchor;
     });
-    render(<OutfitEditor initial={outfit} />);
+    render(<OutfitEditor siteUrl="https://site.test" initial={outfit} />);
     expect(screen.getByText(/1 món chưa đặt điểm nên chưa hiện/)).toBeInTheDocument();
   });
 });

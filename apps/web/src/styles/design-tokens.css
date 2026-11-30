@@ -11,6 +11,7 @@
   --color-muted: #444444;
   --color-line: #222222;
   --color-focus: #1d4ed8;
+  --lookbook-card-image-bg: #ffffff;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 
@@ -24,6 +25,7 @@
   --lookbook-subtitle-size: clamp(11px, 2vw, 19px);
   --lookbook-description-size: clamp(11px, 1.8vw, 17px);
   --lookbook-line-height: 1.38;
+  --lookbook-price-size: var(--lookbook-subtitle-size);
   --page-title-size: clamp(22px, 4vw, 36px);
   --display-title-size: clamp(32px, 6vw, 64px);
   --text-label: 12px;

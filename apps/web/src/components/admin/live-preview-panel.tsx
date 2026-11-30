@@ -14,7 +14,8 @@ type Width = 'desktop' | 'mobile';
 export function LivePreviewPanel({ state }: { state: EditorState }) {
   const [width, setWidth] = useState<Width>('desktop');
   const outfit = useMemo(() => mapEditorStateToPublicDto(state), [state]);
-  const hidden = state.items.length - outfit.items.length;
+  // Items hidden on purpose never reach the lookbook and need no anchor, so only visible ones count as missing.
+  const missingAnchor = state.items.filter((item) => !item.hidden).length - outfit.items.length;
 
   return (
     <AdminPanel
@@ -38,7 +39,7 @@ export function LivePreviewPanel({ state }: { state: EditorState }) {
     >
       <FormError
         tone="warning"
-        message={hidden > 0 ? `${hidden} món chưa đặt điểm nên chưa hiện trong bản xem trước và trên trang thật` : null}
+        message={missingAnchor > 0 ? `${missingAnchor} món chưa đặt điểm nên chưa hiện trong bản xem trước và trên trang thật` : null}
       />
       <div className={`${editorStyles.previewFrame} ${width === 'mobile' ? editorStyles.previewMobile : ''}`}>
         <LookbookLayout outfit={outfit} headingLevel="h2" />

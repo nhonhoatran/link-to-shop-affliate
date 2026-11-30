@@ -7,6 +7,7 @@ import formStyles from './admin-form.module.css';
 import { AdminFormField } from './admin-form-field';
 import { AdminPanel } from './admin-panel';
 import { ConfirmDialog } from './confirm-dialog';
+import { ItemProductFields } from './item-product-fields';
 import { MediaDropzone } from './media-dropzone';
 import { MediaThumb } from './media-thumb';
 import type { FieldErrors } from './validation-messages';
@@ -52,6 +53,7 @@ export function ItemEditForm({ item, errors, onChange, onDelete }: ItemEditFormP
           />
         )}
       </AdminFormField>
+      <ItemProductFields item={item} errors={errors} onChange={onChange} />
       <AdminFormField
         id="item-link"
         label="Link affiliate"

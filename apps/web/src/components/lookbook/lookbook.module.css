@@ -53,6 +53,7 @@
 
 .cardImage {
   display: block;
+  background: var(--lookbook-card-image-bg);
   margin-bottom: var(--space-2);
   transform-origin: center;
   transition:
@@ -71,6 +72,13 @@
   font-size: var(--lookbook-subtitle-size);
   font-weight: var(--font-weight-regular);
   font-style: italic;
+  line-height: var(--lookbook-line-height);
+  color: var(--color-ink);
+}
+
+.itemPrice {
+  font-size: var(--lookbook-price-size);
+  font-weight: var(--font-weight-bold);
   line-height: var(--lookbook-line-height);
   color: var(--color-ink);
 }

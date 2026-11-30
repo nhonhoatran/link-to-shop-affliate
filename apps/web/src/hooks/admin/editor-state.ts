@@ -1,22 +1,16 @@
-import type { AdminOutfitDto, Anchor, ImageWithUrl, OutfitInput, OutfitItem, OutfitStatus } from '@under30ss/shared';
+import { parseOutfitNumber } from '@under30ss/shared';
+import type { AdminOutfitDto, Anchor, ImageWithUrl, OutfitInput, OutfitStatus } from '@under30ss/shared';
+import { emptyItemFields, itemFromStored, itemToInput, type EditorItem, type ItemPatch, type Side } from './editor-item';
 
-export type Side = OutfitItem['side'];
-
-export interface EditorItem {
-  id: string;
-  name: string;
-  subtitle: string;
-  description: string;
-  image: ImageWithUrl;
-  side: Side;
-  order: number;
-  anchor: Anchor | undefined;
-  affiliateUrl: string;
-}
+export type { EditorItem, ItemPatch, Side };
 
 export interface EditorState {
   id: string;
   slug: string;
+  /** Outfit number as typed ('' = none). */
+  number: string;
+  /** Number as loaded or last saved; clearing it sends `number: null`. */
+  initialNumber: string;
   title: string;
   seoDescription: string;
   modelImage: ImageWithUrl;
@@ -32,10 +26,8 @@ export interface EditorState {
   saved: string;
 }
 
-export type ItemPatch = Partial<Pick<EditorItem, 'name' | 'subtitle' | 'description' | 'affiliateUrl' | 'image'>>;
-
 export type EditorAction =
-  | { type: 'field'; field: 'title' | 'slug' | 'seoDescription'; value: string }
+  | { type: 'field'; field: 'title' | 'slug' | 'seoDescription' | 'number'; value: string }
   | { type: 'modelImage'; image: ImageWithUrl }
   | { type: 'addItem'; id: string; image: ImageWithUrl }
   | { type: 'updateItem'; id: string; patch: ItemPatch }
@@ -47,6 +39,9 @@ export type EditorAction =
   | { type: 'featured'; value: boolean }
   | { type: 'showArrows'; value: boolean }
   | { type: 'saved'; status: OutfitStatus; snapshot: string };
+
+/** PUT body: `number: null` clears the stored number, an absent `number` keeps it. */
+export type OutfitDraftInput = Omit<OutfitInput, 'number'> & { number?: number | null };
 
 export const newItemId = (): string =>
   typeof crypto.randomUUID === 'function'
@@ -61,14 +56,23 @@ export const itemsOnSide = (items: readonly EditorItem[], side: Side): EditorIte
 const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((id) => b.includes(id));
 
+/** Typed number as the shared schema will judge it: digits only (no "1e3" or "0x10"); anything else maps to -1 (rejected). */
+const numberFromText = (text: string): number => parseOutfitNumber(text.trim()) ?? -1;
+
+const numberInput = (state: EditorState): Pick<OutfitDraftInput, 'number'> => {
+  if (state.number.trim()) return { number: numberFromText(state.number) };
+  return state.initialNumber ? { number: null } : {};
+};
+
 /**
  * `featured` is always false here: the API ignores it on update (only the /featured endpoint changes it),
  * and the shared input schema still requires the field.
  * `collectionIds` is sent only when changed here: absent means "keep", so a stale editor cannot overwrite
  * memberships edited from a collection page in the meantime.
  */
-export const toOutfitInput = (state: EditorState, status: OutfitStatus = state.status): OutfitInput => ({
+export const toOutfitInput = (state: EditorState, status: OutfitStatus = state.status): OutfitDraftInput => ({
   slug: state.slug,
+  ...numberInput(state),
   title: state.title,
   ...(state.seoDescription ? { seoDescription: state.seoDescription } : {}),
   modelImage: imageRef(state.modelImage),
@@ -76,36 +80,32 @@ export const toOutfitInput = (state: EditorState, status: OutfitStatus = state.s
   featured: false,
   showArrows: state.showArrows,
   ...(sameIds(state.collectionIds, state.initialCollectionIds) ? {} : { collectionIds: state.collectionIds }),
-  items: state.items.map((item) => ({
-    id: item.id,
-    name: item.name,
-    ...(item.subtitle ? { subtitle: item.subtitle } : {}),
-    ...(item.description ? { description: item.description } : {}),
-    image: imageRef(item.image),
-    side: item.side,
-    order: item.order,
-    ...(item.anchor ? { anchor: item.anchor } : {}),
-    affiliateUrl: item.affiliateUrl,
-  })),
+  items: state.items.map(itemToInput),
 });
 
 /** Featured is saved through its own endpoint, so it is not part of the snapshot and never makes the editor dirty. */
 export const snapshotOf = (state: EditorState, status: OutfitStatus = state.status): string => {
   // Memberships are always part of the snapshot (sorted, last) even when toOutfitInput leaves them out.
-  const { collectionIds: _sent, ...input } = toOutfitInput(state, status);
-  return JSON.stringify({ ...input, collectionIds: [...state.collectionIds].sort() });
+  // A cleared number (null) and no number are the same saved content.
+  const { collectionIds: _sent, number, ...input } = toOutfitInput(state, status);
+  return JSON.stringify({ ...input, ...(typeof number === 'number' ? { number } : {}), collectionIds: [...state.collectionIds].sort() });
 };
 
-/** Memberships that were part of a saved snapshot, so edits made while the request was in flight stay unsaved. */
-const collectionIdsOfSnapshot = (snapshot: string): string[] =>
-  (JSON.parse(snapshot) as { collectionIds: string[] }).collectionIds;
+/** Memberships and number that were part of a saved snapshot, so edits made while the request was in flight stay unsaved. */
+const savedPartsOfSnapshot = (snapshot: string): { collectionIds: string[]; number: string } => {
+  const parsed = JSON.parse(snapshot) as { collectionIds: string[]; number?: number };
+  return { collectionIds: parsed.collectionIds, number: typeof parsed.number === 'number' ? String(parsed.number) : '' };
+};
 
 export const isDirty = (state: EditorState): boolean => snapshotOf(state) !== state.saved;
 
 export const fromAdminOutfit = (dto: AdminOutfitDto): EditorState => {
+  const loadedNumber = dto.number === undefined ? '' : String(dto.number);
   const state: EditorState = {
     id: dto.id,
     slug: dto.slug,
+    number: loadedNumber,
+    initialNumber: loadedNumber,
     title: dto.title,
     seoDescription: dto.seoDescription ?? '',
     modelImage: dto.modelImage,
@@ -114,17 +114,7 @@ export const fromAdminOutfit = (dto: AdminOutfitDto): EditorState => {
     showArrows: dto.showArrows ?? false,
     collectionIds: dto.collectionIds ?? [],
     initialCollectionIds: dto.collectionIds ?? [],
-    items: dto.items.map((item) => ({
-      id: item.id,
-      name: item.name,
-      subtitle: item.subtitle ?? '',
-      description: item.description ?? '',
-      image: item.image,
-      side: item.side,
-      order: item.order,
-      anchor: item.anchor,
-      affiliateUrl: item.affiliateUrl,
-    })),
+    items: dto.items.map(itemFromStored),
     selectedId: null,
     saved: '',
   };
@@ -170,6 +160,7 @@ export const editorReducer = (state: EditorState, action: EditorAction): EditorS
         order: itemsOnSide(state.items, side).length,
         anchor: undefined,
         affiliateUrl: '',
+        ...emptyItemFields,
       };
       return { ...state, items: [...state.items, item], selectedId: item.id };
     }
@@ -193,12 +184,15 @@ export const editorReducer = (state: EditorState, action: EditorAction): EditorS
       return { ...state, featured: action.value };
     case 'showArrows':
       return { ...state, showArrows: action.value };
-    case 'saved':
+    case 'saved': {
+      const savedParts = savedPartsOfSnapshot(action.snapshot);
       return {
         ...state,
         status: action.status,
         saved: action.snapshot,
-        initialCollectionIds: collectionIdsOfSnapshot(action.snapshot),
+        initialCollectionIds: savedParts.collectionIds,
+        initialNumber: savedParts.number,
       };
+    }
   }
 };

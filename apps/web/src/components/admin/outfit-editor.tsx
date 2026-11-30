@@ -26,7 +26,7 @@ import { OutfitDetailsForm } from './outfit-details-form';
 import { OutfitEditorToolbar } from './outfit-editor-toolbar';
 import { scopeErrors } from './validation-messages';
 
-export function OutfitEditor({ initial }: { initial: AdminOutfitDto }) {
+export function OutfitEditor({ initial, siteUrl }: { initial: AdminOutfitDto; siteUrl: string }) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   useElementHeightVar(rootRef, '[data-editor-actions]', '--editor-actions-height');
@@ -66,7 +66,7 @@ export function OutfitEditor({ initial }: { initial: AdminOutfitDto }) {
       id: 'info',
       label: 'Thông tin',
       className: editorStyles.paneInfo,
-      content: <OutfitDetailsForm state={state} errors={actions.errors} dispatch={dispatch} />,
+      content: <OutfitDetailsForm siteUrl={siteUrl} state={state} errors={actions.errors} dispatch={dispatch} />,
     },
     {
       id: 'items',
