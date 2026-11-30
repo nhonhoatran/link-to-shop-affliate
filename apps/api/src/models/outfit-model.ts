@@ -1,5 +1,8 @@
 import { Schema, model, type Types } from 'mongoose';
 import type { Anchor, ImageRef, OutfitStatus } from '@under30ss/shared';
+import { opsSchema, type OutfitOpsDoc } from './outfit-ops-schema';
+
+export type { LinkCheckDoc, LinkCheckItemDoc, OpsContentDoc, OpsStepDoc, OutfitOpsDoc } from './outfit-ops-schema';
 
 export interface OutfitItemDoc {
   id: string;
@@ -11,11 +14,18 @@ export interface OutfitItemDoc {
   order: number;
   anchor?: Anchor;
   affiliateUrl: string;
+  productCode?: string;
+  variant?: string;
+  price?: number;
+  isFlashSale?: boolean;
+  hidden?: boolean;
+  promptHint?: string;
 }
 
 export interface OutfitDoc {
   importReference?: string;
   slug: string;
+  number?: number;
   title: string;
   seoDescription?: string;
   modelImage: ImageRef;
@@ -25,6 +35,8 @@ export interface OutfitDoc {
   // Absent on documents created before collections existed.
   collectionIds?: Types.ObjectId[];
   items: OutfitItemDoc[];
+  // Absent until the first milestone or content edit.
+  ops?: OutfitOpsDoc;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -53,6 +65,12 @@ const itemSchema = new Schema<OutfitItemDoc>(
     order: { type: Number, required: true },
     anchor: anchorSchema,
     affiliateUrl: { type: String, default: '' },
+    productCode: String,
+    variant: String,
+    price: Number,
+    isFlashSale: Boolean,
+    hidden: Boolean,
+    promptHint: String,
   },
   { _id: false },
 );
@@ -61,6 +79,7 @@ const outfitSchema = new Schema<OutfitDoc>(
   {
     importReference: { type: String, select: false },
     slug: { type: String, required: true, unique: true },
+    number: Number,
     title: { type: String, required: true },
     seoDescription: String,
     modelImage: { type: imageSchema, required: true },
@@ -69,6 +88,7 @@ const outfitSchema = new Schema<OutfitDoc>(
     showArrows: { type: Boolean, default: false },
     collectionIds: { type: [Schema.Types.ObjectId], default: [] },
     items: { type: [itemSchema], default: [] },
+    ops: opsSchema,
   },
   { timestamps: true },
 );
@@ -84,5 +104,9 @@ outfitSchema.index({ status: 1, featured: -1, updatedAt: -1, _id: -1 });
 // Collection page and carousel tabs: published outfits of one collection, newest first.
 outfitSchema.index({ collectionIds: 1, status: 1, updatedAt: -1, _id: -1 });
 outfitSchema.index({ importReference: 1 }, { unique: true, partialFilterExpression: { importReference: { $type: 'string' } } });
+// One outfit per short URL `/<number>`; outfits without a number are not indexed.
+outfitSchema.index({ number: 1 }, { unique: true, partialFilterExpression: { number: { $type: 'number' } } });
+// Catalogue propagation and "used by" lookups.
+outfitSchema.index({ 'items.productCode': 1 });
 
 export const OutfitModel = model<OutfitDoc>('Outfit', outfitSchema);

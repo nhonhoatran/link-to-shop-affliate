@@ -11,7 +11,8 @@
     "test": "vitest run",
     "seed:samples": "tsx --conditions=source src/scripts/seed-samples.ts",
     "create-admin": "tsx --conditions=source src/scripts/create-admin.ts",
-    "seed:demo": "tsx --conditions=source src/scripts/seed-demo.ts"
+    "seed:demo": "tsx --conditions=source src/scripts/seed-demo.ts",
+    "sheet:sync-products": "tsx --conditions=source src/scripts/sync-sheet-products.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1162.0",

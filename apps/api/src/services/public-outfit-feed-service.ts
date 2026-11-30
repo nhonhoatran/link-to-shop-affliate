@@ -4,6 +4,7 @@ import type { Env } from '../config/env-config';
 import { CollectionModel, PUBLISHED_COLLECTION_FILTER, type CollectionRecord } from '../models/collection-model';
 import { OutfitModel, type OutfitRecord } from '../models/outfit-model';
 import { createMediaUrlResolver, toOutfit } from './outfit-mapper';
+import { PUBLIC_EXCLUDE } from './public-outfit-service';
 import { getListingSettings } from './settings-service';
 
 /** Returns null when `collection` is given but is not a published collection. */
@@ -23,6 +24,7 @@ export const listPublishedOutfitFeed = async (
   const filter = { status: 'published', ...(collectionId ? { collectionIds: collectionId } : {}) } as const;
   const [records, total] = await Promise.all([
     OutfitModel.find(filter)
+      .select(PUBLIC_EXCLUDE)
       .sort({ featured: -1, updatedAt: -1, _id: -1 })
       .skip((query.page - 1) * size)
       .limit(size)

@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { parseOutfitNumber } from '@under30ss/shared';
 import type {
   adminOutfitListQuerySchema,
   AdminOutfitListResponse,
@@ -8,7 +9,7 @@ import type {
   UpdateOutfitRequest,
 } from '@under30ss/shared';
 import type { Env } from '../config/env-config';
-import { badRequest, conflict } from '../lib/app-error';
+import { badRequest, conflict, type AppError } from '../lib/app-error';
 import { escapeRegex, isDuplicateKey } from '../lib/mongo-query-helpers';
 import { isObjectId } from '../lib/object-id';
 import { isPublicKey, PUBLIC_KEY_ERROR } from '../lib/public-key-prefix';
@@ -36,9 +37,11 @@ export const listAdminOutfits = async (
   const filter: Record<string, unknown> = {};
   if (query.status) filter.status = query.status;
   if (query.collectionId) filter.collectionIds = query.collectionId;
+  if (query.stage) filter['ops.stage'] = query.stage === 'new' ? { $in: [null, 'new'] } : query.stage;
   if (query.q) {
     const pattern = new RegExp(escapeRegex(query.q), 'i');
-    filter.$or = [{ title: pattern }, { slug: pattern }];
+    const byNumber = parseOutfitNumber(query.q.replace(/^#/, ''));
+    filter.$or = [{ title: pattern }, { slug: pattern }, ...(byNumber === null ? [] : [{ number: byNumber }])];
   }
   const [records, total] = await Promise.all([
     OutfitModel.find(filter)
@@ -96,32 +99,68 @@ export const applyFeatured = async (id: string, featured: boolean): Promise<Outf
   return null;
 };
 
+const numberTaken = (number: number): AppError => {
+  const message = `Mã outfit #${number} đã dùng cho outfit khác`;
+  return conflict(message, { number: message });
+};
+
+/** Maps a duplicate-key error on the number index to a Vietnamese 409; other errors pass through. */
+const withNumberConflict = async <T>(number: number | null | undefined, write: () => Promise<T>): Promise<T> => {
+  try {
+    return await write();
+  } catch (error) {
+    const keyPattern = (error as { keyPattern?: object }).keyPattern ?? {};
+    if (isDuplicateKey(error) && typeof number === 'number' && 'number' in keyPattern) throw numberTaken(number);
+    throw error;
+  }
+};
+
 export const createOutfit = async (input: OutfitInput, identity?: ImportEntityIdentity): Promise<Outfit> => {
   assertPublicImageKeys(input.modelImage, input.items);
   await assertCollectionsExist(input.collectionIds ?? []);
   if (input.featured && input.status !== 'published') {
     throw conflict(FEATURED_DRAFT_MESSAGE, { featured: FEATURED_DRAFT_MESSAGE });
   }
-  const created = await OutfitModel.create({ ...input, featured: false, ...(identity ? { _id: identity.id, importReference: identity.importReference } : {}) });
+  const created = await withNumberConflict(input.number, () =>
+    OutfitModel.create({ ...input, featured: false, ...(identity ? { _id: identity.id, importReference: identity.importReference } : {}) }),
+  );
   if (input.featured) return (await applyFeatured(String(created._id), true)) ?? toOutfit(created.toObject() as OutfitRecord);
   return toOutfit(created.toObject() as OutfitRecord);
 };
 
-/** The featured flag is not part of the update: only applyFeatured sets it, and unpublishing clears it. */
+/** Optional outfit-level fields: an absent or empty value on PUT removes the stored one. */
+const buildUpdate = (input: UpdateOutfitRequest): { $set: Record<string, unknown>; $unset?: Record<string, 1> } => {
+  const { number, seoDescription, ...rest } = input;
+  const $set: Record<string, unknown> = input.status === 'draft' ? { ...rest, featured: false } : { ...rest };
+  const $unset: Record<string, 1> = {};
+  if (number === null) $unset.number = 1;
+  else if (number !== undefined) $set.number = number;
+  if (seoDescription) $set.seoDescription = seoDescription;
+  else $unset.seoDescription = 1;
+  return Object.keys($unset).length > 0 ? { $set, $unset } : { $set };
+};
+
+/**
+ * The featured flag is not part of the update: only applyFeatured sets it, and unpublishing clears it.
+ * `number: null` clears the outfit number, an absent `number` keeps it.
+ */
 export const updateOutfit = async (
   id: string,
   input: UpdateOutfitRequest,
-): Promise<{ outfit: Outfit; previousSlug: string } | null> => {
+): Promise<{ outfit: Outfit; previousSlug: string; previousNumber?: number } | null> => {
   assertPublicImageKeys(input.modelImage, input.items);
   await assertCollectionsExist(input.collectionIds ?? []);
   const existing = await findOutfitById(id);
   if (!existing) return null;
-  const updated = await OutfitModel.findByIdAndUpdate(
-    id,
-    { $set: input.status === 'draft' ? { ...input, featured: false } : input },
-    { returnDocument: 'after', runValidators: true },
-  ).lean<OutfitRecord>();
-  return updated ? { outfit: toOutfit(updated), previousSlug: existing.slug } : null;
+  const updated = await withNumberConflict(input.number, () =>
+    OutfitModel.findByIdAndUpdate(id, buildUpdate(input), { returnDocument: 'after', runValidators: true }).lean<OutfitRecord>(),
+  );
+  if (!updated) return null;
+  return {
+    outfit: toOutfit(updated),
+    previousSlug: existing.slug,
+    ...(existing.number === undefined ? {} : { previousNumber: existing.number }),
+  };
 };
 
 export const deleteOutfit = async (id: string): Promise<Outfit | null> => {

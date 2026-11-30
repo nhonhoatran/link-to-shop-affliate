@@ -35,6 +35,7 @@ describe('GET /api/admin/stats', () => {
       counts: { total: 0, published: 0, draft: 0, publishedMissingAffiliate: 0, draftMissingAffiliate: 0 },
       featured: null,
       recent: [],
+      metricsDue: [],
     });
   });
 
