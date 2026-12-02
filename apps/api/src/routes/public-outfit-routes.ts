@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { parseOutfitNumber, publicOutfitFeedQuerySchema, publicOutfitListQuerySchema } from '@under30ss/shared';
+import { parseOutfitNumber, publicOutfitCardsQuerySchema, publicOutfitFeedQuerySchema } from '@under30ss/shared';
 import { notFound } from '../lib/app-error';
 import type { AppContext } from '../lib/app-context';
 import { listPublishedOutfitFeed } from '../services/public-outfit-feed-service';
@@ -16,7 +16,7 @@ export const createPublicRoutes = ({ env }: AppContext): Router => {
   const router = Router();
 
   router.get('/outfits', async (req, res) => {
-    res.json(await listPublishedOutfitCards(publicOutfitListQuerySchema.parse(req.query), env));
+    res.json(await listPublishedOutfitCards(publicOutfitCardsQuerySchema.parse(req.query), env));
   });
 
   router.get('/outfits/featured', async (_req, res) => {

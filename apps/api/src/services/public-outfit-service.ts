@@ -5,9 +5,10 @@ import {
   type PublicOutfitCardDto,
   type PublicOutfitDto,
   type PublicOutfitListResponse,
-  type publicOutfitListQuerySchema,
+  type publicOutfitCardsQuerySchema,
 } from '@under30ss/shared';
 import type { Env } from '../config/env-config';
+import { searchTextFilter } from '../lib/mongo-query-helpers';
 import { isObjectId } from '../lib/object-id';
 import { OutfitModel, type OutfitRecord } from '../models/outfit-model';
 import { createMediaUrlResolver, toOutfit } from './outfit-mapper';
@@ -64,11 +65,11 @@ export const listPublishedSlugs = async (): Promise<OutfitSlugsResponse> => {
 };
 
 export const listPublishedOutfitCards = async (
-  query: z.output<typeof publicOutfitListQuerySchema>,
+  query: z.output<typeof publicOutfitCardsQuerySchema>,
   env: Env,
 ): Promise<PublicOutfitListResponse> => {
   const size = Math.min(query.size ?? (await getListingSettings(env)).looksPageSize, env.PUBLIC_PAGE_SIZE_MAX);
-  const filter = { status: 'published' } as const;
+  const filter = { status: 'published' as const, ...searchTextFilter(query.q) };
   const [records, total] = await Promise.all([
     OutfitModel.find(filter)
       .select(OUTFIT_CARD_FIELDS)

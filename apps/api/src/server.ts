@@ -4,6 +4,7 @@ import { connectMongo, disconnectMongo } from './db/mongo-connection';
 import { loadDotenv } from './lib/load-dotenv';
 import { warmUpDummyHash } from './services/password-service';
 import { createRevalidator } from './services/revalidate-web-service';
+import { backfillSearchText, formatBackfillSummary } from './services/search-text-backfill-service';
 import { createS3Storage } from './storage/s3-client';
 
 const main = async (): Promise<void> => {
@@ -14,6 +15,12 @@ const main = async (): Promise<void> => {
 
   const app = createApp({ env, storage: createS3Storage(env), revalidate: createRevalidator(env) });
   const server = app.listen(env.PORT, () => console.log(`[api] listening on :${env.PORT}`));
+
+  // Not awaited: a failed backfill only leaves search less complete, so it must never block or stop the API.
+  backfillSearchText().then(
+    (result) => console.log(`[api] ${formatBackfillSummary(result)}`),
+    (error: unknown) => console.error('[api] searchText backfill failed:', error instanceof Error ? error.message : error),
+  );
 
   const shutdown = (signal: string): void => {
     console.log(`[api] ${signal} received, shutting down`);

@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { parseOutfitNumber } from '@under30ss/shared';
+import { buildOutfitSearchText, parseOutfitNumberQuery } from '@under30ss/shared';
 import type {
   adminOutfitListQuerySchema,
   AdminOutfitListResponse,
@@ -40,7 +40,7 @@ export const listAdminOutfits = async (
   if (query.stage) filter['ops.stage'] = query.stage === 'new' ? { $in: [null, 'new'] } : query.stage;
   if (query.q) {
     const pattern = new RegExp(escapeRegex(query.q), 'i');
-    const byNumber = parseOutfitNumber(query.q.replace(/^#/, ''));
+    const byNumber = parseOutfitNumberQuery(query.q);
     filter.$or = [{ title: pattern }, { slug: pattern }, ...(byNumber === null ? [] : [{ number: byNumber }])];
   }
   const [records, total] = await Promise.all([
@@ -122,7 +122,12 @@ export const createOutfit = async (input: OutfitInput, identity?: ImportEntityId
     throw conflict(FEATURED_DRAFT_MESSAGE, { featured: FEATURED_DRAFT_MESSAGE });
   }
   const created = await withNumberConflict(input.number, () =>
-    OutfitModel.create({ ...input, featured: false, ...(identity ? { _id: identity.id, importReference: identity.importReference } : {}) }),
+    OutfitModel.create({
+      ...input,
+      featured: false,
+      searchText: buildOutfitSearchText(input),
+      ...(identity ? { _id: identity.id, importReference: identity.importReference } : {}),
+    }),
   );
   if (input.featured) return (await applyFeatured(String(created._id), true)) ?? toOutfit(created.toObject() as OutfitRecord);
   return toOutfit(created.toObject() as OutfitRecord);
@@ -131,7 +136,8 @@ export const createOutfit = async (input: OutfitInput, identity?: ImportEntityId
 /** Optional outfit-level fields: an absent or empty value on PUT removes the stored one. */
 const buildUpdate = (input: UpdateOutfitRequest): { $set: Record<string, unknown>; $unset?: Record<string, 1> } => {
   const { number, seoDescription, ...rest } = input;
-  const $set: Record<string, unknown> = input.status === 'draft' ? { ...rest, featured: false } : { ...rest };
+  const $set: Record<string, unknown> = { ...rest, searchText: buildOutfitSearchText(input) };
+  if (input.status === 'draft') $set.featured = false;
   const $unset: Record<string, 1> = {};
   if (number === null) $unset.number = 1;
   else if (number !== undefined) $set.number = number;
@@ -176,7 +182,7 @@ export const upsertOutfitBySlug = async (input: OutfitInput): Promise<Outfit> =>
   const wantFeatured = featured && rest.status === 'published';
   const record = await OutfitModel.findOneAndUpdate(
     { slug: input.slug },
-    { $set: rest, $setOnInsert: { featured: false } },
+    { $set: { ...rest, searchText: buildOutfitSearchText(input) }, $setOnInsert: { featured: false } },
     { upsert: true, returnDocument: 'after', runValidators: true },
   ).lean<OutfitRecord>();
   const outfit = toOutfit(record);

@@ -10,6 +10,7 @@ export interface CollectionDoc {
   status: OutfitStatus;
   order: number;
   seoDescription?: string;
+  searchText?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,6 +27,8 @@ const collectionSchema = new Schema<CollectionDoc>(
     status: { type: String, enum: ['draft', 'published'], required: true },
     order: { type: Number, required: true },
     seoDescription: String,
+    // Derived from name and slug on every write; see buildCollectionSearchText.
+    searchText: { type: String, select: false },
   },
   { timestamps: true },
 );

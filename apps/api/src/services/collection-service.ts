@@ -1,10 +1,11 @@
 import type { z } from 'zod';
-import type {
-  adminCollectionListQuerySchema,
-  AdminCollectionDto,
-  AdminCollectionListResponse,
-  CollectionInput,
-  CollectionUsage,
+import {
+  buildCollectionSearchText,
+  type adminCollectionListQuerySchema,
+  type AdminCollectionDto,
+  type AdminCollectionListResponse,
+  type CollectionInput,
+  type CollectionUsage,
 } from '@under30ss/shared';
 import type { Env } from '../config/env-config';
 import { badRequest, conflict } from '../lib/app-error';
@@ -87,7 +88,10 @@ export const createCollection = async (input: CollectionInput, env: Env, identit
   assertCoverKey(input);
   const last = await CollectionModel.findOne().sort({ order: -1 }).select({ order: 1 }).lean<{ order: number }>();
   const created = await withSlugConflict(() => CollectionModel.create({
-    ...input, order: (last?.order ?? -1) + 1, ...(identity ? { _id: identity.id, importReference: identity.importReference } : {}),
+    ...input,
+    order: (last?.order ?? -1) + 1,
+    searchText: buildCollectionSearchText(input),
+    ...(identity ? { _id: identity.id, importReference: identity.importReference } : {}),
   }));
   const usage = { outfitCount: 0, usedInDraft: false, usedInPublished: false };
   return toAdminCollectionDto(created.toObject() as CollectionRecord, usage, createMediaUrlResolver(env));
@@ -104,7 +108,7 @@ export const updateCollection = async (
   const existing = await CollectionModel.findById(id).select({ slug: 1 }).lean<{ slug: string }>();
   if (!existing) return null;
   const { description, coverImage, seoDescription, ...required } = input;
-  const set: Record<string, unknown> = { ...required };
+  const set: Record<string, unknown> = { ...required, searchText: buildCollectionSearchText(input) };
   const unset: Record<string, 1> = {};
   for (const [key, value] of Object.entries({ description, coverImage, seoDescription })) {
     if (value === undefined || value === '') unset[key] = 1;

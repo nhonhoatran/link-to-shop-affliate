@@ -1,4 +1,4 @@
-import type { Outfit, OutfitItem } from '@under30ss/shared';
+import { buildOutfitSearchText, type Outfit, type OutfitItem } from '@under30ss/shared';
 import { conflict } from '../../lib/app-error';
 import { OutfitModel, type OutfitRecord } from '../../models/outfit-model';
 import { assertPublicImageKeys } from '../outfit-service';
@@ -14,7 +14,7 @@ export const writeOutfitItemsIfUnchanged = async (outfit: Outfit, items: OutfitI
   assertPublicImageKeys(outfit.modelImage, items);
   const updated = await OutfitModel.findOneAndUpdate(
     { _id: outfit.id, updatedAt: new Date(outfit.updatedAt) },
-    { $set: { items } },
+    { $set: { items, searchText: buildOutfitSearchText({ ...outfit, items }) } },
     { returnDocument: 'after', runValidators: true },
   ).lean<OutfitRecord>();
   if (!updated) throw conflict(OUTFIT_CHANGED_MESSAGE);

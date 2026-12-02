@@ -7,7 +7,7 @@ import type {
   PublicCollectionPageResponse,
 } from '@under30ss/shared';
 import type { Env } from '../config/env-config';
-import { escapeRegex } from '../lib/mongo-query-helpers';
+import { searchTextFilter } from '../lib/mongo-query-helpers';
 import { CollectionModel, PUBLISHED_COLLECTION_FILTER, type CollectionRecord } from '../models/collection-model';
 import { OutfitModel } from '../models/outfit-model';
 import { toPublicCollection, toPublicCollectionCard } from './collection-mapper';
@@ -23,11 +23,7 @@ export const listPublishedCollections = async (
   env: Env,
 ): Promise<PublicCollectionListResponse> => {
   const size = await pageSize(query.size, env);
-  const filter: Record<string, unknown> = { ...PUBLISHED_COLLECTION_FILTER };
-  if (query.q) {
-    const pattern = new RegExp(escapeRegex(query.q), 'i');
-    filter.$or = [{ name: pattern }, { slug: pattern }];
-  }
+  const filter = { ...PUBLISHED_COLLECTION_FILTER, ...searchTextFilter(query.q) };
   const [records, total] = await Promise.all([
     CollectionModel.find(filter)
       .sort({ order: 1, _id: 1 })

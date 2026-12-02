@@ -37,6 +37,7 @@ export interface OutfitDoc {
   items: OutfitItemDoc[];
   // Absent until the first milestone or content edit.
   ops?: OutfitOpsDoc;
+  searchText?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -89,6 +90,8 @@ const outfitSchema = new Schema<OutfitDoc>(
     collectionIds: { type: [Schema.Types.ObjectId], default: [] },
     items: { type: [itemSchema], default: [] },
     ops: opsSchema,
+    // Derived from title, seoDescription and visible items on every write; see buildOutfitSearchText.
+    searchText: { type: String, select: false },
   },
   { timestamps: true },
 );

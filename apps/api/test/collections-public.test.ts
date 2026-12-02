@@ -71,6 +71,20 @@ describe('public collections', () => {
     expect((await publicApi().get('/api/public/collections').query({ q: 'x'.repeat(101) })).status).toBe(400);
   });
 
+  it('searches without diacritics, by word start, with every word required', async () => {
+    await createCollectionVia(agent, { slug: 'he-ruc-ro', name: 'Hè rực rỡ' });
+    await createCollectionVia(agent, { slug: 'dong', name: 'Đông ấm áp' });
+    await createCollectionVia(agent, { slug: 'the-thao', name: 'Thể thao' });
+    const slugsFor = async (q: string) =>
+      (await publicApi().get('/api/public/collections').query({ q })).body.items.map((item: { slug: string }) => item.slug);
+    expect(await slugsFor('he ruc')).toEqual(['he-ruc-ro']);
+    expect(await slugsFor('ruc HÈ')).toEqual(['he-ruc-ro']);
+    expect(await slugsFor('dong am')).toEqual(['dong']);
+    expect(await slugsFor('ap')).toEqual(['dong']);
+    expect(await slugsFor('hao')).toEqual([]);
+    expect(await slugsFor('he xanh')).toEqual([]);
+  });
+
   it('serves slugs for the sitemap before the :slug route and skips drafts', async () => {
     await createCollectionVia(agent, { slug: 'live' });
     await createCollectionVia(agent, { slug: 'wip', status: 'draft', coverImage: undefined });
