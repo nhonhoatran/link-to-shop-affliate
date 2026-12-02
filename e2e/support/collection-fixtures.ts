@@ -29,14 +29,33 @@ export async function uploadMedia(api: APIRequestContext, kind: 'model' | 'item'
   return (await response.json()) as ImageRef;
 }
 
+const postPublishedOutfit = (api: APIRequestContext, slug: string, title: string, modelImage: ImageRef, extra: { number?: number }) =>
+  api.post('/api/admin/outfits', {
+    data: { slug, title, status: 'published', featured: false, modelImage: stripUrl(modelImage), items: [], ...extra },
+  });
+
 /** Creates a published outfit with no items: enough for card, list and collection pages. */
 export async function createPublishedOutfit(api: APIRequestContext, slug: string, title: string): Promise<string> {
-  const modelImage = await uploadMedia(api, 'model');
-  const response = await api.post('/api/admin/outfits', {
-    data: { slug, title, status: 'published', featured: false, modelImage: stripUrl(modelImage), items: [] },
-  });
+  const response = await postPublishedOutfit(api, slug, title, await uploadMedia(api, 'model'), {});
   expect(response.ok(), `create outfit ${slug}`).toBe(true);
   return ((await response.json()) as { id: string }).id;
+}
+
+/** Picks a high random outfit number so it cannot clash with real data, and picks again when it is taken (409). */
+export async function createNumberedOutfit(
+  api: APIRequestContext,
+  slug: string,
+  title: string,
+): Promise<{ id: string; number: number }> {
+  const modelImage = await uploadMedia(api, 'model');
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const number = 900_000 + Math.floor(Math.random() * 90_000);
+    const response = await postPublishedOutfit(api, slug, title, modelImage, { number });
+    if (response.status() === 409) continue;
+    expect(response.ok(), `create outfit ${slug} #${number}`).toBe(true);
+    return { id: ((await response.json()) as { id: string }).id, number };
+  }
+  throw new Error(`create outfit ${slug}: every picked number was taken`);
 }
 
 export async function createCollection(
