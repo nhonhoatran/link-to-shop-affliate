@@ -72,6 +72,13 @@ Quyết định và giới hạn:
 - Kiểm đích đến: shop chặn bot cho ra `unverified`, cần người mở bằng tay. Mốc URL thật vẫn do người tick.
 - Đồng bộ Google Sheet thật và cron trên VPS vẫn chưa chạy (xem [Roadmap](./development-roadmap.md)).
 
+## Chuyển site sang domain và HTTPS (2026-12-02)
+
+Phạm vi: vận hành server và `docs/server-recovery-guide.md`. Không đổi code ứng dụng.
+
+- `.env.prod` trên server đổi sang `under30ss.com` (`SITE_ADDRESS`, `SITE_URL`, `MEDIA_PUBLIC_BASE_URL`, `ALLOWED_ORIGIN`), bỏ file override HTTP nên cookie phiên trở lại `Secure`. Caddy tự xin chứng chỉ Let's Encrypt và tự gia hạn.
+- Kiểm chứng: `https://under30ss.com/` và `/admin/login` trả 200, `http://` chuyển hướng 308 sang HTTPS, ảnh `/media` trả `image/webp`, HTML không còn link IP, đăng nhập admin qua HTTPS đạt với cookie `Secure`. `www.under30ss.com` chưa có bản ghi DNS nên chưa phục vụ.
+
 ## Triển khai VPS đầu tiên và sao lưu ra ngoài server (2026-11-22)
 
 Phạm vi: vận hành (server, `scripts/ops/`, `docs/`). Không đổi code ứng dụng.

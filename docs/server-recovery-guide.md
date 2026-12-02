@@ -7,13 +7,13 @@ Repo này public, nên tài liệu **không** ghi IP, cổng/đường dẫn bí
 Liên quan: [Triển khai và vận hành](./deployment-guide.md) · [Sao lưu](./deployment-guide.md#sao-lưu) · [Khôi phục dữ liệu](./deployment-guide.md#khôi-phục)
 
 ## Contents
-- [Hiện trạng server (2026-11-22)](#hiện-trạng-server-2026-11-22)
+- [Hiện trạng server (2026-12-02)](#hiện-trạng-server-2026-12-02)
 - [Các cách vào server](#các-cách-vào-server)
 - [Bị khoá ngoài: xử lý theo tình huống](#bị-khoá-ngoài-xử-lý-theo-tình-huống)
 - [Sao lưu ra ngoài server](#sao-lưu-ra-ngoài-server)
 - [Dựng lại server từ bản sao lưu](#dựng-lại-server-từ-bản-sao-lưu)
 
-## Hiện trạng server (2026-11-22)
+## Hiện trạng server (2026-12-02)
 
 | Thành phần | Giá trị |
 |------------|---------|
@@ -28,7 +28,9 @@ Liên quan: [Triển khai và vận hành](./deployment-guide.md) · [Sao lưu](
 | Lệnh compose | `/opt/under30ss-deploy/compose.sh <lệnh>` |
 | Sao lưu trên server | Cron `/etc/cron.d/under30ss-backup` lúc 02:30, ghi vào `/var/backups/under30ss`, giữ 14 ngày |
 
-`compose.sh` gọi `docker compose` với `.env.prod`, `infra/docker-compose.yml`, `infra/docker-compose.prod.yml` và file chỉ có trên server `/opt/under30ss-deploy/docker-compose.http-only.yml`. File này đặt `SESSION_COOKIE_SECURE=false` vì site đang chạy HTTP bằng IP (chưa có domain). Khi có domain và HTTPS: đổi `SITE_ADDRESS`, `SITE_URL`, `MEDIA_PUBLIC_BASE_URL`, `ALLOWED_ORIGIN` trong `.env.prod` rồi bỏ file override khỏi `compose.sh`.
+Site chạy HTTPS tại domain công khai (`SITE_ADDRESS=<domain>` trong `.env.prod`), Caddy tự xin và gia hạn chứng chỉ Let's Encrypt; chứng chỉ lưu trong volume `caddy-data`. `compose.sh` gọi `docker compose` với `.env.prod`, `infra/docker-compose.yml` và `infra/docker-compose.prod.yml`, nên `SESSION_COOKIE_SECURE=true`. Truy cập bằng IP không còn được phục vụ.
+
+Trước 2026-12-02 site chạy HTTP bằng IP với file override chỉ có trên server, `/opt/under30ss-deploy/docker-compose.http-only.yml`, đặt `SESSION_COOKIE_SECURE=false`. Khi chuyển sang domain đã đổi `SITE_ADDRESS`, `SITE_URL`, `MEDIA_PUBLIC_BASE_URL`, `ALLOWED_ORIGIN` và bỏ file override khỏi `compose.sh`. Link ảnh được ráp lúc hiển thị từ `MEDIA_PUBLIC_BASE_URL` nên không cần sửa dữ liệu khi đổi domain.
 
 ## Các cách vào server
 
@@ -118,7 +120,7 @@ Kiểm chứng 2026-11-22: tải bản `20261122-060120` (4.0 MB), đủ 77/77 �
 
 Dùng khi phải cài lại hệ điều hành hoặc chuyển sang VPS khác. Cần: file `under30ss-<ngày>.tar.gz` mới nhất và quyền root trên máy mới.
 
-1. **Chuẩn bị máy.** Trên Ubuntu 22.04/24.04 thì cài Docker và Compose bản mới theo trang của Docker. Trên 18.04 thì làm như [hiện trạng](#hiện-trạng-server-2026-11-22) (docker-ce 24.0.2 + binary compose/buildx). Thêm swap nếu RAM dưới 4 GB. Bật `ufw` cho 22, 80, 443. Cài fail2ban và 1Panel nếu cần (1Panel: chạy `install.sh` trong gói chính chủ với `PANEL_INSTALL_DOCKER=n` khi Docker đã có).
+1. **Chuẩn bị máy.** Trên Ubuntu 22.04/24.04 thì cài Docker và Compose bản mới theo trang của Docker. Trên 18.04 thì làm như [hiện trạng](#hiện-trạng-server-2026-12-02) (docker-ce 24.0.2 + binary compose/buildx). Thêm swap nếu RAM dưới 4 GB. Bật `ufw` cho 22, 80, 443. Cài fail2ban và 1Panel nếu cần (1Panel: chạy `install.sh` trong gói chính chủ với `PANEL_INSTALL_DOCKER=n` khi Docker đã có).
 2. **Lấy mã nguồn.** `git clone https://github.com/nhonhoatran/link-to-shop-affliate.git /opt/under30ss`.
 3. **Chép bản sao lưu lên và giải nén.**
 
@@ -129,7 +131,7 @@ Dùng khi phải cài lại hệ điều hành hoặc chuyển sang VPS khác. C
    ```
 
    IP hoặc domain đổi thì sửa `SITE_URL`, `MEDIA_PUBLIC_BASE_URL`, `ALLOWED_ORIGIN` (và `SITE_ADDRESS` nếu có domain) trong `.env.prod`. Giữ nguyên các mật khẩu và secret để khớp dữ liệu.
-4. **Tạo lại `compose.sh`** (và `docker-compose.http-only.yml` nếu vẫn chạy HTTP bằng IP) trong `/opt/under30ss-deploy/` theo mô tả ở [hiện trạng](#hiện-trạng-server-2026-11-22).
+4. **Tạo lại `compose.sh`** trong `/opt/under30ss-deploy/` theo mô tả ở [hiện trạng](#hiện-trạng-server-2026-12-02).
 5. **Khởi động stack:** `/opt/under30ss-deploy/compose.sh up -d --build`, đợi `api`, `web`, `mongo` healthy.
 6. **Nạp lại dữ liệu** theo [Khôi phục](./deployment-guide.md#khôi-phục), với `DIR=/root/restore` và `C=/opt/under30ss-deploy/compose.sh`. Tài khoản admin nằm trong Mongo nên không cần tạo lại.
 7. **Bật lại sao lưu:** tạo `/etc/cron.d/under30ss-backup` (02:30, chạy `infra/backup/backup-mongo-and-bucket.sh`), rồi sửa `-Server` của task Windows nếu IP đổi.
