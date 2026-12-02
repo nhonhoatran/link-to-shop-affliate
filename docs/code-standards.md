@@ -315,6 +315,8 @@ Ngoại lệ là guard kỹ thuật, không phải giá trị nghiệp vụ (ví
 - Public: `/looks?page=n` render phía server; API `GET /api/public/outfits?page&size` trả đúng một trang. Trang `/`, `/looks` và `/collections/[slug]` (chế độ feed) đọc `GET /api/public/outfits/feed` theo lô, server render slide; link `?page=N+1` là dự phòng khi không có JS. Chi tiết: [Kiến trúc, mục Feed outfit](./system-architecture.md#feed-outfit).
 - Kích thước trang mặc định và tối đa lấy từ settings hoặc env: admin dùng `ADMIN_PAGE_SIZE_DEFAULT` và `ADMIN_PAGE_SIZE_MAX`; public dùng `looksPageSize` (fallback `PUBLIC_LOOKS_PAGE_SIZE`) và trần `PUBLIC_PAGE_SIZE_MAX`.
 - Tương tác nhỏ (ô tìm kiếm, phân trang) dùng form hoặc link để server dựng lại kết quả.
+- **Quy tắc `searchText`:** mọi đường ghi làm đổi `title`, `seoDescription` hoặc `items` của outfit, hoặc `name`/`slug` của bộ sưu tập, phải đặt `searchText` trong cùng lệnh ghi bằng `buildOutfitSearchText` hoặc `buildCollectionSearchText` (`packages/shared/src/search-text.ts`). Không tự ghép chuỗi. Ghi với `timestamps: false` vẫn phải làm vậy. `apps/api/test/search-text-write-paths.test.ts` kiểm các đường ghi hiện có; đường ghi mới phải thêm ca tương tự.
+- Tìm kiếm public (`/search`, `q` của outfit và bộ sưu tập) khớp trên `searchText`, không dùng regex trên `title` hay `name`. Chi tiết: [Kiến trúc, Tìm kiếm public](./system-architecture.md#tìm-kiếm-public).
 
 ## Comment
 

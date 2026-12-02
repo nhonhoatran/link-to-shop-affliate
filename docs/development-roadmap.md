@@ -11,6 +11,7 @@ Liên quan: [Lịch sử thay đổi](./project-changelog.md) · [Kiến trúc](
 - [Feed outfit kiểu TikTok](#feed-outfit-kiểu-tiktok)
 - [Photo post kiểu TikTok trong feed](#photo-post-kiểu-tiktok-trong-feed)
 - [Hỗ trợ SOP vận hành](#hỗ-trợ-sop-vận-hành)
+- [Tìm kiếm outfit public](#tìm-kiếm-outfit-public)
 - [Cột mốc](#cột-mốc)
 - [Việc chưa kiểm chứng](#việc-chưa-kiểm-chứng)
 - [Việc hoãn sang sau v1](#việc-hoãn-sang-sau-v1)
@@ -222,10 +223,31 @@ Plan: `plans/261130-0921-sop-ops-workflow-support/`. Trạng thái: **xong** (20
 1. Kiểm Google Sheet thật và cron trên VPS theo mục việc còn mở. Đây là việc còn lại của chức năng SOP.
 2. Cập nhật header trạng thái trong file phase 02–06 cho khớp `plan.md`.
 
+## Tìm kiếm outfit public
+
+Plan: `plans/261202-1736-public-outfit-search/`. Trạng thái: **code xong, E2E còn mở** (2026-12-02). Thay đổi: [Lịch sử, mục 2026-12-02](./project-changelog.md#tìm-kiếm-outfit-và-bộ-sưu-tập-public-2026-12-02).
+
+| Phase | Nội dung | Trạng thái | Kết quả kiểm chứng |
+|-------|----------|------------|--------------------|
+| 01 | Hợp đồng shared: chuẩn hoá, `searchText`, schema `q` | Xong | shared 267/267 test |
+| 02 | API: `searchText`, `q` cho outfit và bộ sưu tập, backfill khi khởi động | Xong | API 498/498 test |
+| 03 | Web: ô tìm header, trang `/search`, form dùng chung | Xong, có ghi chú | web 1021/1021 test. Chưa kiểm header bằng trình duyệt |
+| 04 | E2E, tài liệu, deploy | Tài liệu xong. E2E chưa có | Chưa có `e2e/public-search.spec.ts` |
+
+### Việc còn mở
+
+| Việc | Lý do và bằng chứng | Hướng xử lý |
+|------|---------------------|-------------|
+| E2E tìm kiếm (3 ca) | Spec `e2e/public-search.spec.ts` chưa tồn tại | Viết theo phase 04 rồi chạy trên stack local |
+| Header ở 360px và 768–1024px | Chỉ tính bằng toán, chưa chụp. Ở 768–1024px placeholder có thể bị cắt | Chụp và kiểm bằng trình duyệt |
+| Thứ tự kết quả outfit | Sắp theo mới nhất, không theo độ liên quan | Chủ repo chấp nhận, hoặc đổi cách sắp |
+| Giới hạn tần suất cho `q` | Endpoint public chưa có limiter | Quyết định có cần. Nếu có, ngưỡng đặt trên `/settings` |
+
 ## Cột mốc
 
 | Ngày | Cột mốc |
 |------|---------|
+| 2026-12-02 | Tìm kiếm outfit và bộ sưu tập public: code phase 01–03 xong, tài liệu cập nhật. E2E còn mở |
 | 2026-11-30 | Phase 07 xong: e2e 136/136 trên stack compose dựng lại (gồm 4 test SOP mới), PNG 3 + 3 thẻ thật đã kiểm, baseline visual 390px chụp lại. Phase 08 xong. Toàn bộ plan `261130-0921` hoàn tất |
 | 2026-11-30 | Rà soát độc lập (9/10 sau sửa) và kiểm tra giao diện ba phần. Sửa: giá có nhóm nghìn, mã SP không đổi, guard khi ghi mapping, quy tắc danh mục thống nhất, Google giữ công thức, SSRF IPv6 mở rộng |
 | 2026-11-30 | Hỗ trợ SOP vận hành: phase 01–06 xong (số outfit, `/<số>`, thẻ món, tiến độ 8 mốc, danh mục SP, nhập Sheet, tải ảnh từ link, xuất PNG). Phase 08 xong (đồng bộ Google Sheet, cron, kiểm đích đến, tự kiểm, sao chép mapping) |

@@ -12,6 +12,7 @@ Tài liệu liên quan: [Quy chuẩn code](./code-standards.md) · [Triển khai
 - [Mô hình dữ liệu](#mô-hình-dữ-liệu)
 - [Bất biến featured](#bất-biến-featured)
 - [Feed outfit](#feed-outfit)
+- [Tìm kiếm public](#tìm-kiếm-public)
 - [Bản tin (newsletter)](#bản-tin-newsletter)
 - [Luồng revalidate API → web](#luồng-revalidate-api--web)
 - [Tuỳ chọn giao diện admin (cookie)](#tuỳ-chọn-giao-diện-admin-cookie)
@@ -83,7 +84,8 @@ Web dùng Next.js 16 App Router với hai route group, mỗi nhóm có layout ri
 | Đường dẫn | File | Vai trò |
 |-----------|------|---------|
 | `/` | `(public)/page.tsx` | Mặc định (`homeMode` không đặt hoặc `feed`): [feed outfit](#feed-outfit), outfit nổi bật đứng đầu. Khi `homeMode` = `sections`: trang dựng từ bố cục section (xem [Trang chủ và bộ sưu tập](#trang-chủ-và-bộ-sưu-tập)), có `h1` ẩn lấy tên SEO. Nhận query `?newsletter=` sau khi gửi form bản tin. Không có outfit nào thì hiện thông báo trống. `?page` vượt tổng số trang trả 404 |
-| `/collections?q=...&page=n` | `(public)/collections/page.tsx` | Danh sách bộ sưu tập đã đăng, tìm theo tên/slug và phân trang phía server theo `looksPageSize`. Giữ từ khoá khi chuyển trang; có trạng thái rỗng và xoá tìm kiếm. Tên trang lấy từ setting `collectionsLabel` |
+| `/search?q=...&page=n` | `(public)/search/page.tsx` | Tìm outfit và bộ sưu tập từ ô trên header. `noindex, follow`. `15` hoặc `#15` (outfit đã đăng) chuyển 307 sang `/look/<slug>`. Xem [Tìm kiếm public](#tìm-kiếm-public) |
+| `/collections?q=...&page=n` | `(public)/collections/page.tsx` | Danh sách bộ sưu tập đã đăng, tìm theo `searchText` (không dấu, khớp đầu từ) và phân trang phía server theo `looksPageSize`. Giữ từ khoá khi chuyển trang; có trạng thái rỗng và xoá tìm kiếm. Tên trang lấy từ setting `collectionsLabel` |
 | `/collections/[slug]` | `(public)/collections/[slug]/page.tsx` | [Feed outfit](#feed-outfit) lọc theo bộ sưu tập. Không còn ảnh bìa, mô tả hay breadcrumb hiển thị; tên bộ sưu tập là `h1` ẩn. Slug sai định dạng, không tồn tại hoặc chưa đăng trả 404. `?page=n` vượt tổng trả 404 |
 | `/looks?page=n` | `(public)/looks/page.tsx` | [Feed outfit](#feed-outfit) toàn bộ outfit đã publish, nổi bật đứng đầu. `?page=n` bắt đầu từ lô n. `page` không hợp lệ được đưa về trang 1. `page` lớn hơn tổng số trang trả 404. Không có outfit nào thì hiện thông báo trống |
 | `/look/[slug]` | `(public)/look/[slug]/page.tsx` | Một lookbook, breadcrumb về `/looks`, mục "Outfit khác" (loại outfit đang xem) |
@@ -130,7 +132,7 @@ Hai endpoint mới trong refactor giao diện. Hợp đồng nằm trong `packag
 
 | Phương thức, đường dẫn | Quyền | Nội dung |
 |------------------------|-------|----------|
-| `GET /api/public/outfits?page&size` | Công khai | Trang outfit đã publish, mới nhất trước (`updatedAt` giảm dần, rồi `_id`). Mỗi phần tử gồm `slug`, `title`, `modelImage` (có `url`), `updatedAt`. Không lộ draft và link affiliate. `size` bỏ trống thì dùng `looksPageSize` của settings. `size` luôn kẹp về `PUBLIC_PAGE_SIZE_MAX`. `page` có trần kỹ thuật `MAX_LIST_PAGE` (100000). Tham số sai kiểu trả 400 |
+| `GET /api/public/outfits?page&size&q` | Công khai | Trang outfit đã publish, mới nhất trước (`updatedAt` giảm dần, rồi `_id`). Mỗi phần tử gồm `slug`, `title`, `modelImage` (có `url`), `updatedAt`. Không lộ draft và link affiliate. `size` bỏ trống thì dùng `looksPageSize` của settings. `size` luôn kẹp về `PUBLIC_PAGE_SIZE_MAX`. `page` có trần kỹ thuật `MAX_LIST_PAGE` (100000). `q` (tối đa 100 ký tự) lọc theo `searchText`, xem [Tìm kiếm public](#tìm-kiếm-public). Tham số sai kiểu trả 400 |
 | `GET /api/public/outfits/feed?page&size&collection` | Công khai | Dữ liệu đầy đủ cho [feed outfit](#feed-outfit): `Paginated<PublicOutfitDto>`. Nổi bật trước, rồi `updatedAt` giảm dần, rồi `_id`. Mỗi món có `affiliateUrl` và `anchor`; món không có `anchor` bị bỏ. `collection` là slug bộ sưu tập đã đăng; không có hoặc chưa đăng thì 404. `size` và trần như endpoint trên. `page` vượt tổng trả `items: []`, không 404. Tham số sai kiểu trả 400 |
 | `GET /api/public/outfits/number/:number` | Công khai | Một outfit đã đăng theo số (`number`, 1–999999). Số sai dạng, draft hoặc không có: 404. Nguồn của trang `/<số>` |
 | `GET /api/admin/stats` | Admin (sau `requireAdmin`) | `counts` gồm `total`, `published`, `draft`, `publishedMissingAffiliate`, `draftMissingAffiliate`; `featured` là outfit nổi bật đã publish hoặc `null`; `recent` gồm số outfit sửa gần đây theo `ADMIN_STATS_RECENT_COUNT`; `metricsDue` là outfit đã đăng cần xem số liệu (xem [SOP](./sop-ops-workflow.md#cần-xem-số-liệu)) |
@@ -158,6 +160,7 @@ Các model Mongoose nằm trong `apps/api/src/models/`. Kiểu dữ liệu chia 
 | `items` | mảng, tối đa 30 | Mỗi món: `id`, `name` (1–80), `subtitle`?, `description`? (≤240), `image`, `side` (`left` \| `right`), `order`, `anchor`?, `affiliateUrl` (mặc định chuỗi rỗng). Trường vận hành: `productCode`?, `variant`?, `price`? (VND nguyên), `isFlashSale`?, `hidden`?, `promptHint`? (≤200). Chỉ `price` đi ra public; `hidden` bị loại khỏi public |
 | `ops` | sub-document? | Tiến độ SOP: `stage`, `steps` (8 mốc, mỗi mốc `doneAt`, `by`), `content` (bộ nội dung bài đăng), `revision`, `linkCheck` (kết quả kiểm đích lần chạy gần nhất). Không có trước lần ghi đầu. Chỉ admin đọc. Ghi với `timestamps: false` (xem [SOP](./sop-ops-workflow.md#tiến-độ-8-mốc)) |
 | `createdAt`, `updatedAt` | Date | Tự động (timestamps) |
+| `searchText` | string? | Chuỗi tìm kiếm đã bỏ dấu, tính lại khi ghi. `select: false`, không có trong DTO public. Xem [Tìm kiếm public](#tìm-kiếm-public) |
 
 Index của collection (`apps/api/src/models/outfit-model.ts`):
 
@@ -243,7 +246,7 @@ Giới hạn đã biết: hai admin cùng bấm đặt nổi bật đồng thờ
 
 | Model | File | Nội dung |
 |-------|------|----------|
-| `Collection` | `apps/api/src/models/collection-model.ts` | `slug`, `name`, `description?`, `coverImage?`, `status` (`draft` / `published`), `order`, `seoDescription?`. Index `{ status, order, _id }` |
+| `Collection` | `apps/api/src/models/collection-model.ts` | `slug`, `name`, `description?`, `coverImage?`, `status` (`draft` / `published`), `order`, `seoDescription?`, `searchText` (`select: false`). Index `{ status, order, _id }` |
 | `PageLayout` | `apps/api/src/models/page-layout-model.ts` | Collection `page_layouts`, `pageKey: 'home'` (`HOME_PAGE_KEY`). Giữ `draft`, `published`, `publishedAt`, và đúng một bản đăng trước (`previous`) |
 | `Outfit.collectionIds` | `apps/api/src/models/outfit-model.ts` | Mảng id bộ sưu tập chứa outfit. Index `{ collectionIds, status, updatedAt, _id }` |
 
@@ -259,7 +262,7 @@ Bố cục chỉ hiện trên `/` khi `homeMode` = `sections`. Ở chế độ f
 
 | Phương thức, đường dẫn | Quyền | Nội dung |
 |------------------------|-------|----------|
-| `GET /api/public/collections?q&page&size` | Công khai | Bộ sưu tập đã đăng có ảnh bìa; `q` tìm tên/slug không phân biệt hoa thường, escape regex, trim và giới hạn kỹ thuật 100 ký tự. Query và count dùng cùng filter trước phân trang theo `looksPageSize` |
+| `GET /api/public/collections?q&page&size` | Công khai | Bộ sưu tập đã đăng có ảnh bìa; `q` khớp `searchText` (không dấu, khớp đầu từ, tối đa 100 ký tự và 8 từ). Query và count dùng cùng filter trước phân trang theo `looksPageSize` |
 | `GET /api/public/collections/slugs` | Công khai | Slug và `updatedAt` cho sitemap |
 | `GET /api/public/collections/:slug` | Công khai | Một bộ sưu tập kèm outfit đã đăng, mới nhất trước. Không có hoặc chưa đăng: 404 |
 | `GET /api/public/home` | Công khai | Các section đã resolve từ bản đăng; chưa đăng thì trả bố cục mặc định (`DEFAULT_HOME_CONTENT`, năm section). Section lỗi dữ liệu bị lọc khỏi danh sách |
@@ -300,7 +303,7 @@ Tag `public-home` gắn vào fetch bố cục trong `apps/web/src/lib/seo/public
 
 Các trường mới của `Settings` (đều optional, API luôn điền khi đọc):
 
-- Form tìm collection nằm trong header public, gửi GET sang `/collections?q=...`; desktop ở cột phải và mobile thành hàng riêng. Hoạt động khi tắt JavaScript. Kết quả tìm có `noindex, follow`, canonical về `/collections`; link phân trang giữ `q`.
+- Ô tìm trong header public gửi GET sang `/search?q=...`; desktop ở cột phải và mobile thành hàng riêng. Hoạt động khi tắt JavaScript. `/search` và `/collections?q=` có `noindex, follow`; link phân trang giữ `q`.
 - `contactEmail`, `contactPhone`: cấu hình trong nhóm Liên hệ ở admin settings, không có dữ liệu mặc định. Bỏ trống ẩn từng dòng. API validate khi lưu/đọc; footer thường và footer trong feed cùng render mailto/tel an toàn.
 - `collectionsNavEnabled`: mặc định bật. Link "Bộ sưu tập" trên header và footer chỉ hiện khi có ít nhất một bộ sưu tập đã đăng.
 - `collectionsLabel`: tên hiển thị của link và trang bộ sưu tập, mặc định `DEFAULT_COLLECTIONS_LABEL`.
@@ -400,6 +403,21 @@ OutfitFeedSlide (article, server)
 - `/` không trả 404 khi `?page` vượt tổng số trang. Hai trang còn lại trả 404.
 - Thứ tự feed (`featured`, `updatedAt`) chưa có index riêng. API sắp xếp trên bộ nhớ. Chưa đo ở quy mô lớn.
 - Thu khung chỉ bằng CSS. Không có tính toán chiều rộng bằng JS.
+
+## Tìm kiếm public
+
+Ô "Tìm outfit, bộ sưu tập" trên header gửi GET tới `/search?q=...`. Trang render trên server, outfit hiện trước, bộ sưu tập khớp chỉ hiện ở trang 1 kèm link "Xem tất cả" tới `/collections?q=`. Outfit sắp theo `updatedAt` giảm dần (mới nhất trước), không theo độ liên quan. Số outfit mỗi trang lấy từ `looksPageSize`.
+
+| Đầu vào | Kết quả |
+|---------|---------|
+| `15` hoặc `#15` | Có outfit đã đăng số 15: 307 sang `/look/<slug>`. Không có: tìm bình thường |
+| Chữ | Mỗi từ phải khớp đầu một từ trong `searchText`. Nhiều từ là AND |
+
+- `searchText` là chuỗi chữ thường, đã bỏ dấu. Outfit gồm `title`, `seoDescription`, và `name` + `subtitle` của món đang hiện (món `hidden` và trường nội bộ không đưa vào). Bộ sưu tập gồm `name` và `slug`.
+- `q` được chuẩn hoá theo cùng cách, tối đa 100 ký tự và 8 từ (`MAX_PUBLIC_SEARCH_LENGTH`, `MAX_SEARCH_TOKENS`).
+- Hàm dùng chung trong `packages/shared/src/search-text.ts`: `buildOutfitSearchText`, `buildCollectionSearchText`, `toSearchTokens`. Lọc trong Mongo bằng `searchTextFilter` (`apps/api/src/lib/mongo-query-helpers.ts`).
+- Quy tắc ghi: mọi đường ghi đổi `title`, `seoDescription`, `items` của outfit, hoặc `name`/`slug` của bộ sưu tập phải cập nhật `searchText`. Chi tiết: [Quy chuẩn code](./code-standards.md#danh-sách-lọc-tìm-kiếm-phân-trang).
+- Dữ liệu cũ: API tự điền `searchText` sau khi kết nối Mongo khi khởi động, chạy nền và không chặn API. Xem [Triển khai, mục 7](./deployment-guide.md#7-cập-nhật-phiên-bản).
 
 ## Bản tin (newsletter)
 

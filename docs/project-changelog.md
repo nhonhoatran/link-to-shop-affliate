@@ -4,6 +4,20 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Tìm kiếm outfit và bộ sưu tập public (2026-12-02)
+
+Phạm vi: `packages/shared`, `apps/api`, `apps/web` và tài liệu. Kế hoạch: `plans/261202-1736-public-outfit-search/plan.md`. Chi tiết: [Kiến trúc, Tìm kiếm public](./system-architecture.md#tìm-kiếm-public).
+
+Trạng thái: code xong (phase 01–03). E2E (phase 04) chưa viết.
+
+- Ô tìm trên header public chuyển sang `/search?q=`: outfit trước, bộ sưu tập khớp ở trang 1 kèm link "Xem tất cả". Gõ `15` hoặc `#15` chuyển tới outfit số 15 nếu đã đăng.
+- Tìm không dấu, khớp đầu từ trên trường `searchText` mới của outfit và bộ sưu tập. `GET /api/public/outfits` nhận `q` (tối đa 100 ký tự, 8 từ). `/collections?q=` dùng cùng cách khớp.
+- `searchText` được tính khi ghi: tạo, sửa, upsert, lưu thứ tự món, nhập Google Sheet, và tạo/sửa bộ sưu tập. API tự điền dữ liệu cũ khi khởi động. Không có lệnh backfill thủ công.
+- Form tìm dùng chung `PublicSearchForm`. Đổi tên file `collection-search*` thành `public-search-form*` và `parse-collection-search-param` thành `parse-search-query-param`.
+- DTO public không đổi. `searchText` không ra ngoài.
+- Kiểm chứng (số từ báo cáo phase trong `plans/reports/`): shared 267/267 test; API 498/498 test sau khi chạy lại một lần bị crash worker đã biết; web 1021/1021 test; typecheck và eslint sạch. Stack local: backfill ghi `18/18 outfits, 5/5 collections updated`.
+- Chưa làm: E2E `e2e/public-search.spec.ts`. Kiểm header 360px và 768–1024px trên trình duyệt thật. Build production của web.
+
 ## Hỗ trợ SOP vận hành (2026-11-30)
 
 Phạm vi: `packages/shared`, `apps/api`, `apps/web` và tài liệu. Kế hoạch: `plans/261130-0921-sop-ops-workflow-support/plan.md`. Chi tiết: [SOP vận hành](./sop-ops-workflow.md).

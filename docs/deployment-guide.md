@@ -305,6 +305,8 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml --en
 
 Sau khi lên phiên bản có cookie thiết bị `u30.dev`, mỗi admin đăng nhập lại một lần để nhận cookie. Trước đó limiter theo email vẫn áp dụng như cũ.
 
+Phiên bản có tìm kiếm outfit (`/search`) không cần bước thủ công. Khi API khởi động và kết nối Mongo xong, nó tự điền `searchText` cho outfit và bộ sưu tập cũ, chạy nền và không chặn API. Sau `up -d --build`, xem log `api`: dòng `[api] searchText backfill: X/Y outfits, A/B collections updated` là thành công. Dòng `[api] searchText backfill failed: ...` nghĩa là tìm kiếm còn thiếu dữ liệu; API vẫn chạy. Sửa nguyên nhân rồi khởi động lại `api`. Chạy lại an toàn: chỉ ghi bản ghi khác và không đổi `updatedAt`.
+
 Phiên bản có hỗ trợ SOP vận hành tạo index mới khi API khởi động: `outfits.number` (unique, chỉ outfit có số), `outfits.items.productCode`, và collection `products` (`code` unique, `affiliateUrlKey` unique khi có link). Index được tạo trong `ensureContentIndexes()`. Nếu dữ liệu đang có số outfit trùng hoặc link SP trùng, API ghi lỗi `Failed to build content indexes` và không khởi động. Sửa dữ liệu trùng trước khi cập nhật. Chi tiết: [SOP vận hành](./sop-ops-workflow.md).
 
 ## Sao lưu
@@ -355,6 +357,8 @@ $C run --rm --no-deps -v "$DIR/bucket:/restore:ro" --entrypoint sh rustfs-init -
 ```
 
 Thử khôi phục trên stack riêng trước khi làm trên production. Khôi phục Mongo ghi đè dữ liệu hiện tại.
+
+Sau khi khôi phục Mongo từ bản cũ, khởi động lại `api` để backfill `searchText` chạy lại (xem [mục 7](#7-cập-nhật-phiên-bản)).
 
 ## Trang chủ: hoàn tác và reset bố cục
 
@@ -531,5 +535,6 @@ Sau mỗi lần deploy, kiểm tra theo thứ tự:
 5. `https://<domain>/media/` trả 403 (không liệt kê được bucket). Method ghi (ví dụ POST) trả 405.
 6. Đăng nhập admin, mở một outfit, lưu, rồi kiểm tra trang public của outfit đó đã cập nhật.
 7. Chạy thử sao lưu một lần và kiểm tra thư mục đầu ra.
+8. Log `api` có dòng `[api] searchText backfill: ...` (không có dòng `failed`). Xem [mục 7](#7-cập-nhật-phiên-bản).
 
 Chưa kiểm chứng trong v1: bước 3 đến 6 trên HTTPS thật (chưa có VPS và domain). Cookie `secure` qua HTTPS thật chưa được thử.
