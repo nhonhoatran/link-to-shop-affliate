@@ -25,9 +25,12 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('link', { name: 'Tất cả outfit' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Trang chủ' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('button', { name: 'Tìm kiếm' })).toHaveAttribute('type', 'submit');
-    expect(screen.getByRole('search')).toHaveAttribute('action', '/collections');
+    expect(screen.getByRole('search', { name: 'Tìm outfit, bộ sưu tập' })).toHaveAttribute('action', '/search');
     expect(screen.getByRole('search')).toHaveAttribute('method', 'get');
-    expect(screen.getByRole('searchbox', { name: 'Tìm bộ sưu tập' })).toHaveAttribute('name', 'q');
+    const searchbox = screen.getByRole('searchbox', { name: 'Tìm outfit, bộ sưu tập' });
+    expect(searchbox).toHaveAttribute('name', 'q');
+    expect(searchbox).toHaveAttribute('placeholder', 'Tìm outfit, bộ sưu tập');
+    expect(searchbox).toHaveAttribute('id', 'header-site-search');
     expect(screen.getAllByRole('link')).toHaveLength(3);
   });
 

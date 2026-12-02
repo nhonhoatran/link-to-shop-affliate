@@ -36,9 +36,16 @@ describe('getPublicCollectionPage', () => {
     expect(apiGet).toHaveBeenCalledWith('/api/public/collections?page=1&size=8', options);
   });
 
-  it('encodes the keyword for the server query', async () => {
+  it('encodes the keyword and skips the fetch cache so each query adds no cache entry', async () => {
     await getPublicCollectionPage(2, 8, 'mùa hè & áo');
-    expect(apiGet).toHaveBeenCalledWith('/api/public/collections?page=2&size=8&q=m%C3%B9a+h%C3%A8+%26+%C3%A1o', options);
+    expect(apiGet).toHaveBeenCalledWith('/api/public/collections?page=2&size=8&q=m%C3%B9a+h%C3%A8+%26+%C3%A1o', {
+      revalidate: 0,
+    });
+  });
+
+  it('keeps the tagged cache when the keyword is empty', async () => {
+    await getPublicCollectionPage(1, 8, '');
+    expect(apiGet).toHaveBeenCalledWith('/api/public/collections?page=1&size=8', options);
   });
 
   it('lets API failures reach the caller', async () => {

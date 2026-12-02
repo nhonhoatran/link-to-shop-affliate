@@ -1,0 +1,18 @@
+.section + .section {
+  margin-top: var(--space-7);
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--page-title-size);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-height-tight);
+  color: var(--client-ink);
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-5);
+}

@@ -1,8 +1,6 @@
 export const COLLECTIONS_COPY = {
   search: {
     label: 'Tìm bộ sưu tập',
-    submit: 'Tìm kiếm',
-    clear: 'Xoá tìm kiếm',
     resultsLabel: 'Tìm trong bộ sưu tập',
     noResults: 'Không tìm thấy bộ sưu tập',
     tryAgain: 'Thử từ khoá khác hoặc xem tất cả bộ sưu tập.',

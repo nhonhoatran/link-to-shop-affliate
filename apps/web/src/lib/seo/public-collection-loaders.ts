@@ -16,8 +16,12 @@ const cacheOptions = () => ({ ...safetyRevalidate(), tags: [PUBLIC_CACHE_TAGS.co
 const pageQuery = (page: number, size?: number, q = ''): string =>
   new URLSearchParams({ page: String(page), ...(size === undefined ? {} : { size: String(size) }), ...(q ? { q } : {}) }).toString();
 
+// A keyword result is not cached: every distinct `q` would otherwise add its own Data Cache entry.
 export const getPublicCollectionPage = cache((page: number, size?: number, q = '') =>
-  apiGet<PublicCollectionListResponse>(`${API_PATHS.public.collections}?${pageQuery(page, size, q)}`, cacheOptions()),
+  apiGet<PublicCollectionListResponse>(
+    `${API_PATHS.public.collections}?${pageQuery(page, size, q)}`,
+    q ? { revalidate: 0 } : cacheOptions(),
+  ),
 );
 
 /** Null for an unknown or draft slug (API 404); other failures propagate. */

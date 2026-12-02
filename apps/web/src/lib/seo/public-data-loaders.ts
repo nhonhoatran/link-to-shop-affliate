@@ -45,6 +45,14 @@ export const getOutfitByNumber = cache((outfitNumber: number) =>
   nullOnNotFound(apiGet<PublicOutfitResponse>(apiUrl.publicOutfitByNumber(outfitNumber), safetyRevalidate())),
 );
 
+/**
+ * Not cached, for the search jump: revalidatePath('/15') does not expire the fetch entry when it is read
+ * from /search, so a cached lookup could send visitors to an outfit that no longer has that number.
+ */
+export const findOutfitByNumberFresh = cache((outfitNumber: number) =>
+  nullOnNotFound(apiGet<PublicOutfitResponse>(apiUrl.publicOutfitByNumber(outfitNumber), { revalidate: 0 })),
+);
+
 export const getFeaturedOutfit = cache(() =>
   nullOnNotFound(apiGet<FeaturedOutfitResponse>(API_PATHS.public.featuredOutfit, safetyRevalidate())),
 );
@@ -55,6 +63,15 @@ export const getOutfitSlugs = () => apiGet<OutfitSlugsResponse>(API_PATHS.public
 export const getPublicOutfitPage = cache((page: number, size?: number) => {
   const query = new URLSearchParams({ page: String(page), ...(size === undefined ? {} : { size: String(size) }) });
   return apiGet<PublicOutfitListResponse>(`${API_PATHS.public.outfits}?${query}`, safetyRevalidate());
+});
+
+/**
+ * Not cached: path revalidation cannot reach an arbitrary `?q=` URL, so a cached result would keep
+ * showing a just-hidden outfit until the safety window ends.
+ */
+export const searchPublicOutfits = cache((q: string, page: number, size: number) => {
+  const query = new URLSearchParams({ page: String(page), size: String(size), q });
+  return apiGet<PublicOutfitListResponse>(`${API_PATHS.public.outfits}?${query}`, { revalidate: 0 });
 });
 
 /** Newest outfits except the current one; asks for one extra so the exclusion never leaves the list short. */

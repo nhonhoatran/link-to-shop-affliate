@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_COLLECTION_SEARCH_LENGTH } from '@under30ss/shared';
-import { parseCollectionSearchParam } from '@/components/public/parse-collection-search-param';
+import { MAX_PUBLIC_SEARCH_LENGTH } from '@under30ss/shared';
+import { parseSearchQueryParam } from '@/components/public/parse-search-query-param';
 
-describe('parseCollectionSearchParam', () => {
+describe('parseSearchQueryParam', () => {
   it('trims one keyword and ignores repeated or missing values', () => {
-    expect(parseCollectionSearchParam('  mùa hè  ')).toBe('mùa hè');
-    expect(parseCollectionSearchParam(['summer', 'winter'])).toBe('');
-    expect(parseCollectionSearchParam(undefined)).toBe('');
+    expect(parseSearchQueryParam('  mùa hè  ')).toBe('mùa hè');
+    expect(parseSearchQueryParam(['summer', 'winter'])).toBe('');
+    expect(parseSearchQueryParam(undefined)).toBe('');
   });
 
   it('bounds manually entered URLs to the API limit', () => {
-    expect(parseCollectionSearchParam('x'.repeat(MAX_COLLECTION_SEARCH_LENGTH + 1))).toHaveLength(MAX_COLLECTION_SEARCH_LENGTH);
+    expect(parseSearchQueryParam('x'.repeat(MAX_PUBLIC_SEARCH_LENGTH + 1))).toHaveLength(MAX_PUBLIC_SEARCH_LENGTH);
   });
 });

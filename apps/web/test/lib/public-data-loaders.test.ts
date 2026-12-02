@@ -10,7 +10,15 @@ vi.mock('@/lib/api-client-server', async () => {
 });
 vi.mock('@/lib/web-env', () => ({ getWebEnv: () => ({ PUBLIC_REVALIDATE_SECONDS: 300 }) }));
 
-import { getPublicOutfitPage, getPublicSettings, getRelatedOutfits } from '@/lib/seo/public-data-loaders';
+import { ApiError } from '@/lib/api-client-error';
+import {
+  findOutfitByNumberFresh,
+  getOutfitByNumber,
+  getPublicOutfitPage,
+  getPublicSettings,
+  getRelatedOutfits,
+  searchPublicOutfits,
+} from '@/lib/seo/public-data-loaders';
 
 const card = (slug: string): PublicOutfitCardDto => ({
   slug,
@@ -42,6 +50,28 @@ describe('getPublicOutfitPage', () => {
     const failure = new Error('boom');
     apiGet.mockRejectedValue(failure);
     await expect(getPublicOutfitPage(1)).rejects.toBe(failure);
+  });
+});
+
+describe('searchPublicOutfits', () => {
+  it('encodes the keyword and skips the fetch cache', async () => {
+    apiGet.mockResolvedValue(page(['a']));
+    await searchPublicOutfits('summer & sun', 2, 12);
+    expect(apiGet).toHaveBeenCalledWith('/api/public/outfits?page=2&size=12&q=summer+%26+sun', { revalidate: 0 });
+  });
+});
+
+describe('outfit number lookups', () => {
+  it('keeps the safety cache for the /[number] page', async () => {
+    apiGet.mockResolvedValue(card('a'));
+    await getOutfitByNumber(15);
+    expect(apiGet).toHaveBeenCalledWith('/api/public/outfits/number/15', { revalidate: 300 });
+  });
+
+  it('skips the fetch cache for the search jump and returns null on 404', async () => {
+    apiGet.mockRejectedValue(new ApiError(404, { code: 'not_found', message: 'Not found' }));
+    await expect(findOutfitByNumberFresh(15)).resolves.toBeNull();
+    expect(apiGet).toHaveBeenCalledWith('/api/public/outfits/number/15', { revalidate: 0 });
   });
 });
 
