@@ -4,6 +4,7 @@ import type { CollectionInput } from './collection-schemas';
 import { objectIdSchema } from './object-id-schema';
 import { outfitStatusSchema, type ImageWithUrl, type OutfitStatus } from './outfit-schemas';
 import type { PublicOutfitCardDto } from './public-outfit-list-contract';
+import { publicSearchQuerySchema } from './search-text';
 
 // Default label; the `collectionsLabel` setting overrides it.
 export const DEFAULT_COLLECTIONS_LABEL = 'Bộ sưu tập';
@@ -28,12 +29,9 @@ export const collectionOutfitsRequestSchema = z.object({
 });
 export type CollectionOutfitsRequest = z.infer<typeof collectionOutfitsRequestSchema>;
 
-// Technical guard shared with the public search input.
-export const MAX_COLLECTION_SEARCH_LENGTH = 100;
-
 // Page size comes from the `looksPageSize` setting, like the outfit list.
 export const publicCollectionListQuerySchema = z.object({
-  q: z.string().trim().max(MAX_COLLECTION_SEARCH_LENGTH).optional(),
+  q: publicSearchQuerySchema.optional(),
   page: z.coerce.number().int().min(1).max(MAX_LIST_PAGE).default(1),
   size: z.coerce.number().int().min(1).optional(),
 });

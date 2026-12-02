@@ -3,6 +3,7 @@ import { MAX_LIST_PAGE, type Paginated } from './api-contract';
 import { collectionSlugSchema } from './collection-schemas';
 import type { ImageWithUrl } from './outfit-schemas';
 import type { PublicOutfitDto } from './public-outfit-dto';
+import { publicSearchQuerySchema } from './search-text';
 
 export const publicOutfitListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(MAX_LIST_PAGE).default(1),
@@ -10,6 +11,12 @@ export const publicOutfitListQuerySchema = z.object({
   size: z.coerce.number().int().min(1).optional(),
 });
 export type PublicOutfitListQuery = z.input<typeof publicOutfitListQuerySchema>;
+
+/** Only `GET /outfits` takes `q`; the feed and the collection page reuse the list schema without it. */
+export const publicOutfitCardsQuerySchema = publicOutfitListQuerySchema.extend({
+  q: publicSearchQuerySchema.optional(),
+});
+export type PublicOutfitCardsQuery = z.input<typeof publicOutfitCardsQuerySchema>;
 
 export interface PublicOutfitCardDto {
   slug: string;

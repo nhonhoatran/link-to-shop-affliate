@@ -12,6 +12,7 @@ export * from './public-outfit-list-contract';
 export * from './admin-stats-contract';
 export * from './revalidate-contract';
 export * from './slugify-vietnamese';
+export * from './search-text';
 export * from './object-id-schema';
 export * from './safe-href';
 export * from './collection-schemas';

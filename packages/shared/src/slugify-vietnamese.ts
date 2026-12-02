@@ -1,12 +1,15 @@
 const MAX_SLUG_LENGTH = 80;
 
-export const slugifyVietnamese = (input: string): string =>
+/** Lower-cases and strips Vietnamese diacritics; `đ` is a separate letter, not a mark, so it is mapped explicitly. */
+export const foldVietnamese = (input: string): string =>
   input
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
+    .replace(/[đĐ]/g, 'd')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+    .toLowerCase();
+
+export const slugifyVietnamese = (input: string): string =>
+  foldVietnamese(input)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, MAX_SLUG_LENGTH)

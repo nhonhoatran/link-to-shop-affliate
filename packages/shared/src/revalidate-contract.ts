@@ -7,6 +7,7 @@ export const REVALIDATE_SECRET_HEADER = 'x-revalidate-secret';
 
 export const LOOKS_PAGE_PATH = '/looks';
 export const COLLECTIONS_PAGE_PATH = '/collections';
+export const SEARCH_PAGE_PATH = '/search';
 
 // Fetch cache tags of the public API responses. `scope: 'all'` expires every tag because path
 // revalidation does not reach a response shared by several pages.

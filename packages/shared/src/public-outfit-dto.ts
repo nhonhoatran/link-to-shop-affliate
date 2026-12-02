@@ -56,10 +56,14 @@ const toPublicItem = (item: OutfitItem, anchor: Anchor, resolveUrl: (key: string
   ...(item.price !== undefined ? { price: item.price } : {}),
 });
 
-/** Hidden items and items without an anchor are dropped: they are not drawn on the lookbook. */
+/** Hidden items and items without an anchor are not drawn on the lookbook, so visitors never see them. */
+export const isPublicOutfitItem = <T extends Pick<OutfitItem, 'anchor' | 'hidden'>>(
+  item: T,
+): item is T & { anchor: Anchor } => Boolean(item.anchor) && !item.hidden;
+
 export const toPublicOutfitDto = (outfit: Outfit, resolveUrl: (key: string) => string): PublicOutfitDto => {
   const items = outfit.items.flatMap((item) =>
-    item.anchor && !item.hidden ? [toPublicItem(item, item.anchor, resolveUrl)] : [],
+    isPublicOutfitItem(item) ? [toPublicItem(item, item.anchor, resolveUrl)] : [],
   );
   items.sort(compareOutfitItems);
   return {
