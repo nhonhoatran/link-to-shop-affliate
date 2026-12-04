@@ -109,7 +109,7 @@ Số outfit mỗi lô feed, mỗi trang `/collections` và số outfit "Outfit k
 | `/admin/outfits/[id]/poster` | `outfits/[id]/poster/page.tsx` | Kiểm tra và xuất PNG 1080×1920 |
 | `/admin/products`, `/admin/products/new`, `/admin/products/[id]` | `products/page.tsx`, `products/new/page.tsx`, `products/[id]/page.tsx` | Danh mục sản phẩm: tìm, sửa, xoá, xem outfit đang dùng mã |
 | `/admin/products/import` | `products/import/page.tsx` | Nhập SP và món outfit từ Google Sheet (dán hoặc tệp, xem trước rồi áp dụng) |
-| `/admin/settings` | `settings/page.tsx` | Cài đặt site, liên hệ email/số điện thoại, SEO, upload, số outfit mỗi trang, link Bộ sưu tập, footer, dải thông báo |
+| `/admin/settings` | `settings/page.tsx` | Một form, 5 tab (`?tab=general\|display\|newsletter\|footer\|google`): Chung (site, SEO, upload, liên hệ), Hiển thị (dải thông báo, danh sách, Bộ sưu tập), Bản tin, Chân trang, Google Sheet. Một nút Lưu cho mọi tab; tab có lỗi hiện chấm đỏ và được mở khi lưu thất bại |
 | `/admin/collections`, `/admin/collections/new`, `/admin/collections/[id]` | `collections/page.tsx`, `collections/new/page.tsx`, `collections/[id]/page.tsx` | Danh sách, tạo và sửa bộ sưu tập (ảnh bìa, outfit trong bộ sưu tập, Lên/Xuống, xoá) |
 | `/admin/home` | `home/page.tsx` | Trình soạn trang chủ: thêm, sắp xếp, ẩn, sửa section; lưu nháp, đăng, hoàn tác |
 | `/admin/home-preview` | `home-preview/page.tsx` | Xem trước bản nháp (ngoài nhóm `(protected)`, có banner "Bản xem trước, chưa đăng"). Không đổi những gì khách thấy |

@@ -24,7 +24,7 @@ describe('Google Sheet settings', () => {
   it('sends the ID from a pasted link with the typed key, then clears the key field and shows its last characters', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({ ...base, googleSheet: { spreadsheetId: SHEET_ID, apiKeyHint: 'WXYZ' } }));
-    render(<SettingsForm initial={base} />);
+    render(<SettingsForm initial={base} initialTab="google" />);
 
     await user.type(screen.getByLabelText('Link Google Sheet'), `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=0`);
     await user.type(screen.getByLabelText('API key'), KEY);
@@ -41,7 +41,7 @@ describe('Google Sheet settings', () => {
     const user = userEvent.setup();
     const saved = { ...base, googleSheet: { spreadsheetId: SHEET_ID, apiKeyHint: 'WXYZ' } };
     fetchMock.mockImplementation(async () => jsonResponse(saved));
-    render(<SettingsForm initial={saved} />);
+    render(<SettingsForm initial={saved} initialTab="google" />);
 
     await user.click(screen.getByRole('button', { name: 'Xoá key đã lưu' }));
     expect(screen.getByLabelText('API key')).toBeDisabled();
@@ -59,7 +59,7 @@ describe('Google Sheet settings', () => {
 
   it('explains a text that is not a Sheet link without saving', async () => {
     const user = userEvent.setup();
-    render(<SettingsForm initial={base} />);
+    render(<SettingsForm initial={base} initialTab="google" />);
 
     await user.type(screen.getByLabelText('Link Google Sheet'), 'trang tính của tôi');
     await user.click(screen.getByRole('button', { name: 'Lưu' }));

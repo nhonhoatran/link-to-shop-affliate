@@ -1,34 +1,41 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { API_PATHS, settingsInputSchema, type AdminSettingsDto } from '@under30ss/shared';
 import { useAdminToast } from '@/components/admin/shell/use-admin-toast';
 import { useFormSubmit } from '@/hooks/admin/use-form-submit';
 import type { SaveStatus } from '@/hooks/admin/use-outfit-actions';
 import { apiFetch } from '@/lib/api-client-browser';
 import styles from './admin.module.css';
+import editorStyles from './admin-editor.module.css';
 import formStyles from './admin-form.module.css';
-import { AdminFormField } from './admin-form-field';
 import { AdminPanel } from './admin-panel';
+import { EditorTabs, type EditorTabPanel } from './editor-tabs';
 import { FormError } from './field-error';
-import { MediaDropzone } from './media-dropzone';
-import { MediaThumb } from './media-thumb';
 import { SaveStatusText } from './save-status-text';
 import { SettingsAnnouncementFields } from './settings/settings-announcement-fields';
 import { SettingsCollectionsNavFields } from './settings/settings-collections-nav-fields';
+import { SettingsContactFields } from './settings/settings-contact-fields';
 import { SettingsFooterColumnsEditor } from './settings/settings-footer-columns-editor';
 import { localizeSettingsErrors } from './settings/settings-form-errors';
 import { fromAdminSettings, fromGoogleSheet, toSettingsInput, type SettingsFormState } from './settings/settings-form-state';
 import { SettingsGoogleSheetFields } from './settings/settings-google-sheet-fields';
-import { SettingsSocialLinksEditor } from './settings/settings-social-links-editor';
-import { useFocusFirstInvalid } from './settings/use-focus-first-invalid';
-import { SettingsNewsletterConsentFields } from './settings/settings-newsletter-consent-fields';
-import { SettingsListingFields } from './settings-listing-fields';
 import { SettingsHomeModeField } from './settings/settings-home-mode-field';
-import { SettingsContactFields } from './settings/settings-contact-fields';
+import { SettingsNewsletterConsentFields } from './settings/settings-newsletter-consent-fields';
+import { SettingsSiteFields } from './settings/settings-site-fields';
+import { SettingsSocialLinksEditor } from './settings/settings-social-links-editor';
+import { DEFAULT_SETTINGS_TAB, SETTINGS_TABS, type SettingsTabId } from './settings/settings-tabs';
+import { useSettingsTabs } from './settings/use-settings-tabs';
+import { SettingsListingFields } from './settings-listing-fields';
 
-export function SettingsForm({ initial }: { initial: AdminSettingsDto }) {
+interface SettingsFormProps {
+  initial: AdminSettingsDto;
+  initialTab?: SettingsTabId;
+}
+
+/** One form split into tabs: every tab stays mounted, so edits on several tabs are kept and saved together. */
+export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: SettingsFormProps) {
   const [state, setState] = useState<SettingsFormState>(() => fromAdminSettings(initial));
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -36,8 +43,8 @@ export function SettingsForm({ initial }: { initial: AdminSettingsDto }) {
   const [saved, setSaved] = useState(false);
   const { pending, formError, fieldErrors, handle } = useFormSubmit();
   const toast = useAdminToast();
-  useFocusFirstInvalid(formRef, fieldErrors);
   const errors = useMemo(() => localizeSettingsErrors(fieldErrors, state), [fieldErrors, state]);
+  const tabs = useSettingsTabs(initialTab, formRef, fieldErrors);
 
   const change = (patch: Partial<SettingsFormState>) => {
     setDirty(true);
@@ -61,95 +68,38 @@ export function SettingsForm({ initial }: { initial: AdminSettingsDto }) {
   const failed = formError !== null || Object.keys(fieldErrors).length > 0;
   const saveStatus: SaveStatus = pending ? 'saving' : failed ? 'error' : saved ? 'saved' : 'idle';
 
-  return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate className={styles.stack}>
-      <FormError message={formError} />
-      <AdminPanel id="settings-site" title="Thông tin site">
-        <AdminFormField id="settings-site-name" label="Tên site" error={errors.siteName}>
-          {(control) => (
-            <input {...control} value={state.siteName} maxLength={80} onChange={(e) => change({ siteName: e.target.value })} />
-          )}
-        </AdminFormField>
-        <AdminFormField id="settings-seo-title" label="Tiêu đề SEO mặc định" error={errors.seoTitle}>
-          {(control) => (
-            <input {...control} value={state.seoTitle} maxLength={120} onChange={(e) => change({ seoTitle: e.target.value })} />
-          )}
-        </AdminFormField>
-        <AdminFormField id="settings-seo-description" label="Mô tả SEO mặc định" error={errors.seoDescription}>
-          {(control) => (
-            <textarea
-              {...control}
-              rows={3}
-              value={state.seoDescription}
-              maxLength={300}
-              onChange={(e) => change({ seoDescription: e.target.value })}
-            />
-          )}
-        </AdminFormField>
-        <AdminFormField
-          id="settings-upload-max"
-          label="Giới hạn dung lượng ảnh tải lên (MB)"
-          hint="Để trống để dùng giá trị mặc định của hệ thống"
-          error={errors.uploadMaxMb}
-        >
-          {(control) => (
-            <input
-              {...control}
-              type="number"
-              min={1}
-              step={1}
-              value={state.uploadMaxMb}
-              onChange={(e) => change({ uploadMaxMb: e.target.value })}
-            />
-          )}
-        </AdminFormField>
-        <MediaDropzone
-          id="settings-og-image"
-          kind="model"
-          label="Ảnh chia sẻ (Facebook, Zalo)"
-          error={errors.ogImage}
-          onUploaded={(media) => change({ ogImage: media })}
-        />
-        {state.ogImage ? (
-          <>
-            <MediaThumb image={state.ogImage} alt="Ảnh chia sẻ hiện tại" />
-            <div className={styles.btnGroup}>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnSecondary}`}
-                onClick={() => change({ ogImage: undefined })}
-              >
-                Bỏ ảnh chia sẻ
-              </button>
-            </div>
-          </>
-        ) : null}
-      </AdminPanel>
-      <SettingsContactFields values={state} errors={errors} onChange={change} />
-      <AdminPanel id="settings-announcement" title="Dải thông báo">
-        <SettingsAnnouncementFields
-          values={state.announcement}
-          errors={errors}
-          onChange={(patch) => change({ announcement: { ...state.announcement, ...patch } })}
-        />
-      </AdminPanel>
-      <AdminPanel id="settings-listing" title="Danh sách">
-        <SettingsHomeModeField value={state.homeMode} onChange={(homeMode) => change({ homeMode })} />
-        <SettingsListingFields
-          values={state}
-          errors={errors}
-          onChange={(name, value) => change({ [name]: value })}
-        />
-      </AdminPanel>
-      <AdminPanel id="settings-collections" title="Bộ sưu tập">
-        <SettingsCollectionsNavFields
-          enabled={state.collectionsNavEnabled}
-          label={state.collectionsLabel}
-          errors={errors}
-          onEnabledChange={(collectionsNavEnabled) => change({ collectionsNavEnabled })}
-          onLabelChange={(collectionsLabel) => change({ collectionsLabel })}
-        />
-      </AdminPanel>
+  const content: Record<SettingsTabId, ReactNode> = {
+    general: (
+      <>
+        <SettingsSiteFields values={state} errors={errors} onChange={change} />
+        <SettingsContactFields values={state} errors={errors} onChange={change} />
+      </>
+    ),
+    display: (
+      <>
+        <AdminPanel id="settings-announcement" title="Dải thông báo">
+          <SettingsAnnouncementFields
+            values={state.announcement}
+            errors={errors}
+            onChange={(patch) => change({ announcement: { ...state.announcement, ...patch } })}
+          />
+        </AdminPanel>
+        <AdminPanel id="settings-listing" title="Danh sách">
+          <SettingsHomeModeField value={state.homeMode} onChange={(homeMode) => change({ homeMode })} />
+          <SettingsListingFields values={state} errors={errors} onChange={(name, value) => change({ [name]: value })} />
+        </AdminPanel>
+        <AdminPanel id="settings-collections" title="Bộ sưu tập">
+          <SettingsCollectionsNavFields
+            enabled={state.collectionsNavEnabled}
+            label={state.collectionsLabel}
+            errors={errors}
+            onEnabledChange={(collectionsNavEnabled) => change({ collectionsNavEnabled })}
+            onLabelChange={(collectionsLabel) => change({ collectionsLabel })}
+          />
+        </AdminPanel>
+      </>
+    ),
+    newsletter: (
       <AdminPanel id="settings-newsletter" title="Bản tin">
         <SettingsNewsletterConsentFields
           values={state.newsletterConsent}
@@ -158,14 +108,39 @@ export function SettingsForm({ initial }: { initial: AdminSettingsDto }) {
           onChange={(patch) => change({ newsletterConsent: { ...state.newsletterConsent, ...patch } })}
         />
       </AdminPanel>
+    ),
+    footer: (
       <AdminPanel id="settings-footer" title="Chân trang">
         <SettingsFooterColumnsEditor columns={state.columns} errors={errors} onChange={(columns) => change({ columns })} />
         <SettingsSocialLinksEditor rows={state.social} errors={errors} onChange={(social) => change({ social })} />
       </AdminPanel>
+    ),
+    google: (
       <SettingsGoogleSheetFields
         values={state.googleSheet}
         errors={errors}
         onChange={(patch) => change({ googleSheet: { ...state.googleSheet, ...patch } })}
+      />
+    ),
+  };
+  // The stack goes on an inner div: its display rule would override the panel's `hidden` attribute.
+  const panels: EditorTabPanel<SettingsTabId>[] = SETTINGS_TABS.map((tab) => ({
+    id: tab.id,
+    label: tab.label,
+    content: <div className={styles.stack}>{content[tab.id]}</div>,
+  }));
+
+  return (
+    <form ref={formRef} onSubmit={onSubmit} noValidate className={`${styles.stack} ${editorStyles.root}`}>
+      <FormError message={formError} />
+      <EditorTabs
+        label="Nhóm cài đặt"
+        panels={panels}
+        active={tabs.active}
+        onActiveChange={tabs.select}
+        errorTabs={tabs.errorTabs}
+        wide={false}
+        persistent
       />
       <div className={formStyles.formActions}>
         <SaveStatusText status={saveStatus} dirty={dirty} />

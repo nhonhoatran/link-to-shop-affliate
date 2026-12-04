@@ -115,7 +115,7 @@ describe('SettingsForm', () => {
   it('sends the listing sizes as numbers and leaves blank ones out', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<SettingsForm initial={settings} />);
+    render(<SettingsForm initial={settings} initialTab="display" />);
     const pageSize = screen.getByLabelText('Số mục mỗi trang (Tất cả outfit và Bộ sưu tập)');
     expect(pageSize).toHaveAttribute('type', 'number');
     expect(pageSize).toHaveAttribute('min', '1');
@@ -163,7 +163,7 @@ describe('SettingsForm', () => {
   it('defaults the collections menu link to on and sends a custom label only when typed', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<SettingsForm initial={settings} />);
+    render(<SettingsForm initial={settings} initialTab="display" />);
     const toggle = screen.getByRole('checkbox', { name: 'Hiện link Bộ sưu tập trên menu' });
     expect(toggle).toBeChecked();
     expect(screen.getByLabelText('Tên hiển thị')).toHaveAttribute('placeholder', 'Bộ sưu tập');
@@ -181,7 +181,7 @@ describe('SettingsForm', () => {
   it('starts with the switch off when never saved and omits newsletterConsent from the PUT', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<SettingsForm initial={{ ...settings, newsletterConsentVersion: null }} />);
+    render(<SettingsForm initial={{ ...settings, newsletterConsentVersion: null }} initialTab="newsletter" />);
     expect(screen.getByLabelText('Hiện form đăng ký trên trang chủ')).not.toBeChecked();
     expect(screen.getByLabelText('Câu đồng ý')).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
@@ -193,7 +193,7 @@ describe('SettingsForm', () => {
   it('sends the prefilled default sentence once the switch is turned on', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<SettingsForm initial={{ ...settings, newsletterConsentVersion: null }} />);
+    render(<SettingsForm initial={{ ...settings, newsletterConsentVersion: null }} initialTab="newsletter" />);
     await user.click(screen.getByLabelText('Hiện form đăng ký trên trang chủ'));
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
 
@@ -205,7 +205,7 @@ describe('SettingsForm', () => {
   it('starts on when consent is saved, and turning it off omits it from the PUT', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<SettingsForm initial={{ ...settings, newsletterConsent: { text: 'Dong y' }, newsletterConsentVersion: 2 }} />);
+    render(<SettingsForm initial={{ ...settings, newsletterConsent: { text: 'Dong y' }, newsletterConsentVersion: 2 }} initialTab="newsletter" />);
     const toggle = screen.getByLabelText('Hiện form đăng ký trên trang chủ');
     expect(toggle).toBeChecked();
     await user.click(toggle);
@@ -217,16 +217,62 @@ describe('SettingsForm', () => {
 
   it('maps an empty consent sentence to its own field', async () => {
     const user = userEvent.setup();
-    render(<SettingsForm initial={{ ...settings, newsletterConsent: { text: 'Dong y' }, newsletterConsentVersion: 1 }} />);
+    render(<SettingsForm initial={{ ...settings, newsletterConsent: { text: 'Dong y' }, newsletterConsentVersion: 1 }} initialTab="newsletter" />);
     await user.clear(screen.getByLabelText('Câu đồng ý'));
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
     expect(await screen.findByText('Không được để trống')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('groups the fields into labelled sections', () => {
+  it('splits the settings into tabs and shows the sections of the open tab only', async () => {
+    const user = userEvent.setup();
     render(<SettingsForm initial={settings} />);
-    const names = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(names).toEqual(['Thông tin site', 'Liên hệ', 'Dải thông báo', 'Danh sách', 'Bộ sưu tập', 'Bản tin', 'Chân trang', 'Đồng bộ Google Sheet']);
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
+    expect(tabs).toEqual(['Chung', 'Hiển thị', 'Bản tin', 'Chân trang', 'Google Sheet']);
+    const sections = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(sections()).toEqual(['Thông tin site', 'Liên hệ']);
+
+    await user.click(screen.getByRole('tab', { name: 'Hiển thị' }));
+    expect(sections()).toEqual(['Dải thông báo', 'Danh sách', 'Bộ sưu tập']);
+    expect(screen.getByRole('tab', { name: 'Hiển thị' })).toHaveAttribute('aria-selected', 'true');
+    expect(window.location.search).toBe('?tab=display');
+  });
+
+  it('keeps edits made on another tab and saves them together', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue(jsonResponse({}));
+    render(<SettingsForm initial={settings} />);
+    await user.clear(screen.getByLabelText('Tên site'));
+    await user.type(screen.getByLabelText('Tên site'), 'Shop mới');
+    await user.click(screen.getByRole('tab', { name: 'Hiển thị' }));
+    await user.type(screen.getByLabelText('Số mục mỗi trang (Tất cả outfit và Bộ sưu tập)'), '12');
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toMatchObject({ siteName: 'Shop mới', looksPageSize: 12 });
+  });
+
+  it('opens the tab of the first error, marks it and focuses the field', async () => {
+    const user = userEvent.setup();
+    render(<SettingsForm initial={{ ...settings, newsletterConsent: { text: 'Dong y' }, newsletterConsentVersion: 1 }} initialTab="newsletter" />);
+    await user.clear(screen.getByLabelText('Câu đồng ý'));
+    await user.click(screen.getByRole('tab', { name: 'Chung' }));
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    const newsletterTab = await screen.findByRole('tab', { name: /Bản tin/ });
+    await waitFor(() => expect(newsletterTab).toHaveAttribute('aria-selected', 'true'));
+    expect(newsletterTab).toHaveTextContent('(có lỗi)');
+    await waitFor(() => expect(screen.getByLabelText('Câu đồng ý')).toHaveFocus());
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('settings tab param', () => {
+  it('reads ?tab= and falls back to the first tab for unknown values', async () => {
+    const { parseSettingsTab } = await import('@/components/admin/settings/settings-tabs');
+    expect(parseSettingsTab('google')).toBe('google');
+    expect(parseSettingsTab('nope')).toBe('general');
+    expect(parseSettingsTab(['google', 'display'])).toBe('general');
+    expect(parseSettingsTab(undefined)).toBe('general');
   });
 });

@@ -242,7 +242,7 @@ Tuỳ chọn. Khi đã cấu hình, API đọc Sheet đã chia sẻ "Bất kỳ 
 
 ### Cấu hình (trang Cài đặt)
 
-Cấu hình nằm ở **Cài đặt > Đồng bộ Google Sheet** (lưu trong tài liệu `settings`, trường `googleSheet`). Không có biến môi trường. Lưu xong có hiệu lực ngay, không cần khởi động lại API: mỗi lần đọc Sheet, API đọc lại cấu hình.
+Cấu hình nằm ở **Cài đặt**, tab **Google Sheet** (`/admin/settings?tab=google`) (lưu trong tài liệu `settings`, trường `googleSheet`). Không có biến môi trường. Lưu xong có hiệu lực ngay, không cần khởi động lại API: mỗi lần đọc Sheet, API đọc lại cấu hình.
 
 | Ô | Mặc định | Ghi chú |
 |---|----------|---------|

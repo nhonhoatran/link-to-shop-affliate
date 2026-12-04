@@ -4,6 +4,16 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Trang Cài đặt chia tab (2026-12-04)
+
+Phạm vi: `apps/web`. Chi tiết: [Kiến trúc, bảng route admin](./system-architecture.md).
+
+- `/admin/settings` chia 5 tab: Chung, Hiển thị, Bản tin, Chân trang, Google Sheet. Vẫn một form và một nút Lưu: sửa nhiều tab rồi lưu một lần, chuyển tab không mất phần đang sửa.
+- Tab đang mở nằm trên URL (`?tab=`), tải lại hoặc mở link vẫn đúng tab. Trang Nhập Sheet dẫn tới `?tab=google`.
+- Lưu lỗi: tab có lỗi hiện chấm đỏ, form mở tab lỗi đầu tiên và focus ô lỗi.
+- Dùng lại `EditorTabs` với chế độ `persistent` (tab hiện ở mọi chiều rộng, cuộn ngang trên màn hẹp, tự cuộn tới tab đang mở). Editor outfit và trang chủ không đổi.
+- Kiểm chứng: web 1031/1031 test, typecheck và eslint sạch. Mở thật trên Chromium 1280px và 375px: bắt và sửa lỗi panel ẩn vẫn hiện (class `stack` đè thuộc tính `hidden`).
+
 ## Đồng bộ Google Sheet: API key, cấu hình trên trang Cài đặt (2026-12-04)
 
 Phạm vi: `packages/shared`, `apps/api`, `apps/web`, `infra/docker-compose.yml`, `.env.example` và tài liệu. Chi tiết: [SOP, đồng bộ Google Sheet](./sop-ops-workflow.md#đồng-bộ-trực-tiếp-từ-google-sheet).

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import styles from './admin.module.css';
 import tabStyles from './editor-tabs.module.css';
 
@@ -20,6 +20,8 @@ interface EditorTabsProps<Id extends string> {
   wide: boolean;
   label: string;
   panelsClassName?: string;
+  /** Keep the tabs at every width (the editors switch to columns from 1024px; a settings page does not). */
+  persistent?: boolean;
 }
 
 const tabId = (id: string) => `editor-tab-${id}`;
@@ -27,8 +29,14 @@ const panelId = (id: string) => `editor-tabpanel-${id}`;
 
 /** Every panel stays mounted (hidden, not removed) so form state, drag and drop and the canvas survive tab changes. */
 export function EditorTabs<Id extends string>(props: EditorTabsProps<Id>) {
-  const { panels, active, onActiveChange, errorTabs, wide, label, panelsClassName } = props;
+  const { panels, active, onActiveChange, errorTabs, wide, label, panelsClassName, persistent = false } = props;
+  const persistentClass = persistent ? tabStyles.persistent : '';
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+
+  // A scrolling tab row on a narrow screen: keep the open tab in view (e.g. opened from a ?tab= link).
+  useEffect(() => {
+    if (persistent) buttons.current.get(active)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [active, persistent]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = panels.length - 1;
@@ -49,7 +57,7 @@ export function EditorTabs<Id extends string>(props: EditorTabsProps<Id>) {
   return (
     <div>
       {wide ? null : (
-        <div role="tablist" aria-label={label} className={tabStyles.tabList}>
+        <div role="tablist" aria-label={label} className={`${tabStyles.tabList} ${persistentClass}`}>
           {panels.map((panel, index) => {
             const selected = panel.id === active;
             return (
@@ -88,7 +96,7 @@ export function EditorTabs<Id extends string>(props: EditorTabsProps<Id>) {
             id={panelId(panel.id)}
             {...(wide ? {} : { role: 'tabpanel', 'aria-labelledby': tabId(panel.id) })}
             hidden={!wide && panel.id !== active}
-            className={`${tabStyles.panel} ${panel.className ?? ''}`}
+            className={`${tabStyles.panel} ${persistentClass} ${panel.className ?? ''}`}
           >
             {panel.content}
           </div>

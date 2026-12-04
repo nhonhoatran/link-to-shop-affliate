@@ -46,11 +46,27 @@
 
 /* 1024px = --bp-lg. Two columns: tabs disappear and every panel shows, even before the script has run. */
 @media (min-width: 1024px) {
-  .tabList {
+  .tabList:not(.persistent) {
     display: none;
   }
 
-  .panel[hidden] {
+  .panel:not(.persistent)[hidden] {
     display: block;
   }
+}
+
+/* Many short tabs (settings): keep their natural width and scroll sideways on narrow screens instead of wrapping. */
+.tabList.persistent {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabList.persistent::-webkit-scrollbar {
+  display: none;
+}
+
+.tabList.persistent .tab {
+  flex: 1 0 auto;
+  padding: 0 var(--space-3);
+  white-space: nowrap;
 }

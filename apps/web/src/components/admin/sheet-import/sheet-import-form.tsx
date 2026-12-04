@@ -74,7 +74,7 @@ export function SheetImportForm({ googleStatus }: SheetImportFormProps) {
               importGoogleRangeHint(googleRange)
             ) : (
               <>
-                {IMPORT_GOOGLE_UNCONFIGURED_HINT} <Link href={`${ADMIN_PATHS.settings}#settings-google-sheet-title`}>{IMPORT_GOOGLE_SETTINGS_LINK}</Link>.
+                {IMPORT_GOOGLE_UNCONFIGURED_HINT} <Link href={`${ADMIN_PATHS.settings}?tab=google`}>{IMPORT_GOOGLE_SETTINGS_LINK}</Link>.
               </>
             )}
           </p>

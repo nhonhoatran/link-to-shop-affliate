@@ -153,7 +153,7 @@ describe('SettingsForm footer', () => {
   it('sends every settings key including the footer, so PUT never wipes it', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<SettingsForm initial={withFooter} />);
+    render(<SettingsForm initial={withFooter} initialTab="footer" />);
 
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
 
@@ -167,7 +167,7 @@ describe('SettingsForm footer', () => {
 
   it('shows a javascript: footer link error on the exact input and sends nothing', async () => {
     const user = userEvent.setup();
-    render(<SettingsForm initial={withFooter} />);
+    render(<SettingsForm initial={withFooter} initialTab="footer" />);
     const hrefs = screen.getAllByLabelText('Đường dẫn');
     await user.clear(hrefs[2]!);
     await user.type(hrefs[2]!, 'javascript:alert(1)');
@@ -186,7 +186,7 @@ describe('SettingsForm footer', () => {
 
   it('rejects a non-https social link on its own input', async () => {
     const user = userEvent.setup();
-    render(<SettingsForm initial={withFooter} />);
+    render(<SettingsForm initial={withFooter} initialTab="footer" />);
     const link = screen.getByLabelText('Link (https://...)');
     await user.clear(link);
     await user.type(link, '/not-external');
@@ -201,7 +201,7 @@ describe('SettingsForm footer', () => {
   it('saves a new column with two links and a social link', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<SettingsForm initial={base} />);
+    render(<SettingsForm initial={base} initialTab="footer" />);
 
     await user.click(screen.getByRole('button', { name: 'Thêm cột' }));
     await user.type(screen.getByLabelText('Tiêu đề cột'), 'Cửa hàng');

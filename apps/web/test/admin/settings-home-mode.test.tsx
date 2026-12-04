@@ -37,7 +37,7 @@ describe('SettingsForm home mode radio group', () => {
   it('preselects the feed and PUTs the mode the person picks', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<SettingsForm initial={settings} />);
+    render(<SettingsForm initial={settings} initialTab="display" />);
 
     const feed = screen.getByRole('radio', { name: /Feed outfit/ });
     const sections = screen.getByRole('radio', { name: /Các khối tự sắp/ });
@@ -53,7 +53,7 @@ describe('SettingsForm home mode radio group', () => {
   });
 
   it('loads a saved sections mode', () => {
-    render(<SettingsForm initial={{ ...settings, homeMode: 'sections' }} />);
+    render(<SettingsForm initial={{ ...settings, homeMode: 'sections' }} initialTab="display" />);
     expect(screen.getByRole('radio', { name: /Các khối tự sắp/ })).toBeChecked();
   });
 });

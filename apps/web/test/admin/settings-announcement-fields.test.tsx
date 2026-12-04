@@ -61,7 +61,7 @@ describe('SettingsForm announcement', () => {
 
   it('flags the text field when the announcement is on but empty, without sending a request', async () => {
     const user = userEvent.setup();
-    render(<SettingsForm initial={settings} />);
+    render(<SettingsForm initial={settings} initialTab="display" />);
 
     await user.click(screen.getByRole('checkbox', { name: 'Hiện dải thông báo trên đầu trang' }));
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
@@ -74,7 +74,7 @@ describe('SettingsForm announcement', () => {
 
   it('flags a javascript: link on the path field', async () => {
     const user = userEvent.setup();
-    render(<SettingsForm initial={settings} />);
+    render(<SettingsForm initial={settings} initialTab="display" />);
 
     await user.type(screen.getByLabelText('Chữ trên link (tuỳ chọn)'), 'Bấm');
     await user.type(screen.getByLabelText('Đường dẫn (tuỳ chọn)'), 'javascript:alert(1)');
@@ -87,7 +87,7 @@ describe('SettingsForm announcement', () => {
 
   it('asks for a path when a link label has none', async () => {
     const user = userEvent.setup();
-    render(<SettingsForm initial={settings} />);
+    render(<SettingsForm initial={settings} initialTab="display" />);
 
     await user.type(screen.getByLabelText('Chữ trên link (tuỳ chọn)'), 'Bấm');
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
@@ -98,7 +98,7 @@ describe('SettingsForm announcement', () => {
   it('saves an enabled announcement with a link in one request', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
-    render(<SettingsForm initial={settings} />);
+    render(<SettingsForm initial={settings} initialTab="display" />);
 
     await user.click(screen.getByRole('checkbox', { name: 'Hiện dải thông báo trên đầu trang' }));
     await user.type(screen.getByLabelText('Nội dung'), '  Miễn phí vận chuyển  ');
