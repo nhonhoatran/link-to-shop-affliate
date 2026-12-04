@@ -1,4 +1,3 @@
-import type { Env } from '../../config/env-config';
 import { AppError } from '../../lib/app-error';
 import type { ExternalIo } from '../../lib/external-io';
 
@@ -9,7 +8,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export const MAX_SHEET_ROWS = 5_000;
 export const MAX_SHEET_COLUMNS = 60;
 export const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
-const TOO_BIG = 'Vùng đọc quá lớn (tối đa 5.000 hàng và 60 cột) — thu hẹp vùng GOOGLE_SHEETS_*_RANGE';
+const TOO_BIG = 'Vùng đọc quá lớn (tối đa 5.000 hàng và 60 cột) — thu hẹp tên tab/vùng đọc trong Cài đặt > Đồng bộ Google Sheet';
 
 /** The Sheet must be shared as "anyone with the link can view"; the API key only identifies the Cloud project. */
 export interface GoogleSheetsConfig {
@@ -24,18 +23,12 @@ export interface GoogleSheetsClient {
 
 const fail = (message: string): AppError => new AppError(502, 'INTERNAL_ERROR', message);
 
-/** Null when Google sync is not configured (the two variables are all-or-none, see env-config). */
-export const getGoogleSheetsConfig = (env: Env): GoogleSheetsConfig | null =>
-  env.GOOGLE_SHEETS_SPREADSHEET_ID && env.GOOGLE_API_KEY
-    ? { spreadsheetId: env.GOOGLE_SHEETS_SPREADSHEET_ID, apiKey: env.GOOGLE_API_KEY }
-    : null;
-
 // Google answers 400 both for a bad key and for a bad range; only the error reason tells them apart.
 const isInvalidKey = (body: unknown): boolean =>
   JSON.stringify((body as { error?: { details?: unknown } } | null)?.error?.details ?? []).includes('API_KEY_INVALID');
 
 const sheetErrorMessage = (status: number, range: string, body: unknown): string => {
-  if (status === 400 && isInvalidKey(body)) return 'Google từ chối API key — kiểm tra GOOGLE_API_KEY';
+  if (status === 400 && isInvalidKey(body)) return 'Google từ chối API key — kiểm tra lại key trong Cài đặt > Đồng bộ Google Sheet';
   if (status === 403) return 'Sheet chưa mở quyền "Bất kỳ ai có đường liên kết" (Người xem), hoặc API key chưa được phép dùng Google Sheets API';
   if (status === 404 || status === 400) return `Không tìm thấy Sheet hoặc tab "${range}" — kiểm tra ID Sheet và tên tab`;
   if (status === 429) return 'Google đang giới hạn tần suất truy cập, vui lòng thử lại sau ít phút';

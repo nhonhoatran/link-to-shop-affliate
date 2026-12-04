@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { GoogleSheetSyncStatus } from '@under30ss/shared';
+import { ADMIN_PATHS } from '@/lib/admin-paths';
 import styles from '../admin.module.css';
 import formStyles from '../admin-form.module.css';
 import { AdminFormField } from '../admin-form-field';
@@ -11,6 +13,7 @@ import {
   IMPORT_FILE_HINT,
   IMPORT_GOOGLE_LABEL,
   IMPORT_GOOGLE_PENDING_LABEL,
+  IMPORT_GOOGLE_SETTINGS_LINK,
   IMPORT_GOOGLE_SOURCE_NOTE,
   IMPORT_GOOGLE_UNCONFIGURED_HINT,
   IMPORT_KIND_OPTIONS,
@@ -66,7 +69,15 @@ export function SheetImportForm({ googleStatus }: SheetImportFormProps) {
           }}
         >
           <FormError message={formError} />
-          <p className={styles.hint}>{googleReady && googleRange ? importGoogleRangeHint(googleRange) : IMPORT_GOOGLE_UNCONFIGURED_HINT}</p>
+          <p className={styles.hint}>
+            {googleReady && googleRange ? (
+              importGoogleRangeHint(googleRange)
+            ) : (
+              <>
+                {IMPORT_GOOGLE_UNCONFIGURED_HINT} <Link href={`${ADMIN_PATHS.settings}#settings-google-sheet-title`}>{IMPORT_GOOGLE_SETTINGS_LINK}</Link>.
+              </>
+            )}
+          </p>
           <AdminFormField id="sheet-import-kind" label="Loại dữ liệu">
             {(control) => (
               <select {...control} value={kind} onChange={(event) => setKind(event.target.value as SheetImportKind)}>

@@ -1,5 +1,6 @@
 import {
   DEFAULT_HOME_MODE,
+  type AdminGoogleSheetSettingsDto,
   DEFAULT_NEWSLETTER_CONSENT,
   type AdminSettingsDto,
   type HomeMode,
@@ -34,6 +35,17 @@ export interface NewsletterConsentValues {
   privacyLabel: string;
 }
 
+export interface GoogleSheetValues {
+  spreadsheetId: string;
+  productRange: string;
+  mappingRange: string;
+  /** A new key typed by the admin; empty keeps the saved one. */
+  apiKey: string;
+  /** Last characters of the saved key, null when none is saved. */
+  apiKeyHint: string | null;
+  removeApiKey: boolean;
+}
+
 export interface SettingsFormState {
   siteName: string;
   contactEmail: string;
@@ -51,6 +63,7 @@ export interface SettingsFormState {
   newsletterConsent: NewsletterConsentValues;
   columns: FooterColumnRow[];
   social: LinkRow[];
+  googleSheet: GoogleSheetValues;
 }
 
 // React keys only: never rendered, so values need not match between server and client.
@@ -61,6 +74,15 @@ export const emptyLink = (): LinkRow => ({ key: newRowKey(), label: '', href: ''
 export const emptyColumn = (): FooterColumnRow => ({ key: newRowKey(), title: '', links: [emptyLink()] });
 
 const toRow = (link: { label: string; href: string }): LinkRow => ({ key: newRowKey(), ...link });
+
+export const fromGoogleSheet = (saved: AdminGoogleSheetSettingsDto | undefined): GoogleSheetValues => ({
+  spreadsheetId: saved?.spreadsheetId ?? '',
+  productRange: saved?.productRange ?? '',
+  mappingRange: saved?.mappingRange ?? '',
+  apiKey: '',
+  apiKeyHint: saved?.apiKeyHint ?? null,
+  removeApiKey: false,
+});
 
 export function fromAdminSettings(initial: AdminSettingsDto): SettingsFormState {
   return {
@@ -95,12 +117,24 @@ export function fromAdminSettings(initial: AdminSettingsDto): SettingsFormState 
       links: column.links.map(toRow),
     })),
     social: (initial.footer?.social ?? []).map(toRow),
+    googleSheet: fromGoogleSheet(initial.googleSheet),
   };
 }
 
 const parseOptional = (value: string): number | undefined => (value.trim() === '' ? undefined : Number(value));
 
 const link = ({ label, href }: LinkRow) => ({ label: label.trim(), href: href.trim() });
+
+const optionalText = <K extends string>(name: K, value: string): Partial<Record<K, string>> =>
+  (value.trim() === '' ? {} : { [name]: value.trim() }) as Partial<Record<K, string>>;
+
+// The key is write-only: sent only when typed (replace) or removed (null); otherwise the saved one is kept.
+const toGoogleSheetInput = (sheet: GoogleSheetValues) => ({
+  ...optionalText('spreadsheetId', sheet.spreadsheetId),
+  ...optionalText('productRange', sheet.productRange),
+  ...optionalText('mappingRange', sheet.mappingRange),
+  ...(sheet.removeApiKey ? { apiKey: null } : optionalText('apiKey', sheet.apiKey)),
+});
 
 /** Always sends every key: PUT replaces the whole document, so an omitted key would be wiped. */
 export function toSettingsInput(state: SettingsFormState): unknown {
@@ -148,6 +182,7 @@ export function toSettingsInput(state: SettingsFormState): unknown {
       ...(linkLabel === '' ? {} : { linkLabel }),
       ...(href === '' ? {} : { href }),
     },
+    googleSheet: toGoogleSheetInput(state.googleSheet),
   };
   return input;
 }

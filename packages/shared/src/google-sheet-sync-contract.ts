@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { outfitNumberSchema } from './outfit-schemas';
 
-/** Read-only sync straight from the Google Sheet (link-shared Sheet + API key); the pasted-text import stays available. */
+/** Read-only sync straight from the Google Sheet (link-shared Sheet + API key, set in site settings); the pasted-text import stays available. */
 export const GOOGLE_SHEET_SYNC_PATHS = {
   status: '/api/admin/sheet-import/google',
   productsPreview: '/api/admin/sheet-import/google/products/preview',

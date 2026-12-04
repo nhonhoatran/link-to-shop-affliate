@@ -15,7 +15,6 @@ const isTimeZone = (value: string): boolean => {
 const emptyToUndefined = (value: unknown): unknown => (typeof value === 'string' && value.trim() === '' ? undefined : value);
 // Compose passes unset optional variables as empty strings.
 const optionalText = z.preprocess(emptyToUndefined, z.string().optional());
-const GOOGLE_ALL_OR_NONE = ['GOOGLE_SHEETS_SPREADSHEET_ID', 'GOOGLE_API_KEY'] as const;
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -69,12 +68,6 @@ export const envSchema = z.object({
   // Downloading a shop picture from a link (catalogue import, "use shop image").
   REMOTE_IMAGE_FETCH_TIMEOUT_MS: positiveInt.default(10_000),
 
-  // Read-only sync from a link-shared Google Sheet: both together, or neither.
-  GOOGLE_SHEETS_SPREADSHEET_ID: optionalText,
-  GOOGLE_API_KEY: optionalText,
-  GOOGLE_SHEETS_PRODUCT_RANGE: z.preprocess(emptyToUndefined, z.string().min(1).default('0. product')),
-  GOOGLE_SHEETS_MAPPING_RANGE: z.preprocess(emptyToUndefined, z.string().min(1).default('2. outfit_product')),
-
   ALLOWED_ORIGIN: z.string().min(1),
 });
 
@@ -105,10 +98,6 @@ export const parseEnv = (source: NodeJS.ProcessEnv = process.env): Env => {
   }
   if (result.data.OPS_METRICS_REVIEW_OVERDUE_DAYS < result.data.OPS_METRICS_REVIEW_AFTER_DAYS) {
     throw new EnvConfigError(['OPS_METRICS_REVIEW_OVERDUE_DAYS: must not be lower than OPS_METRICS_REVIEW_AFTER_DAYS']);
-  }
-  const missing = GOOGLE_ALL_OR_NONE.filter((name) => !result.data[name]);
-  if (missing.length > 0 && missing.length < GOOGLE_ALL_OR_NONE.length) {
-    throw new EnvConfigError([`${missing.join(', ')}: Google Sheets sync needs ${GOOGLE_ALL_OR_NONE.join(', ')} together, or none of them`]);
   }
   return { ...result.data, SESSION_COOKIE_SECURE: result.data.SESSION_COOKIE_SECURE ?? result.data.NODE_ENV === 'production' };
 };

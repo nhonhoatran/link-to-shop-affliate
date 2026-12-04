@@ -19,7 +19,8 @@ import { SettingsAnnouncementFields } from './settings/settings-announcement-fie
 import { SettingsCollectionsNavFields } from './settings/settings-collections-nav-fields';
 import { SettingsFooterColumnsEditor } from './settings/settings-footer-columns-editor';
 import { localizeSettingsErrors } from './settings/settings-form-errors';
-import { fromAdminSettings, toSettingsInput, type SettingsFormState } from './settings/settings-form-state';
+import { fromAdminSettings, fromGoogleSheet, toSettingsInput, type SettingsFormState } from './settings/settings-form-state';
+import { SettingsGoogleSheetFields } from './settings/settings-google-sheet-fields';
 import { SettingsSocialLinksEditor } from './settings/settings-social-links-editor';
 import { useFocusFirstInvalid } from './settings/use-focus-first-invalid';
 import { SettingsNewsletterConsentFields } from './settings/settings-newsletter-consent-fields';
@@ -47,7 +48,9 @@ export function SettingsForm({ initial }: { initial: AdminSettingsDto }) {
     settingsInputSchema,
     () => toSettingsInput(state),
     async (data) => {
-      await apiFetch(API_PATHS.admin.settings, { method: 'PUT', json: data });
+      const saved = await apiFetch<AdminSettingsDto>(API_PATHS.admin.settings, { method: 'PUT', json: data });
+      // Clears the typed key (never shown again) and shows the Sheet ID taken out of a pasted link.
+      setState((current) => ({ ...current, googleSheet: fromGoogleSheet(saved.googleSheet) }));
       setDirty(false);
       setSaved(true);
       toast.success('Đã lưu cài đặt');
@@ -159,6 +162,11 @@ export function SettingsForm({ initial }: { initial: AdminSettingsDto }) {
         <SettingsFooterColumnsEditor columns={state.columns} errors={errors} onChange={(columns) => change({ columns })} />
         <SettingsSocialLinksEditor rows={state.social} errors={errors} onChange={(social) => change({ social })} />
       </AdminPanel>
+      <SettingsGoogleSheetFields
+        values={state.googleSheet}
+        errors={errors}
+        onChange={(patch) => change({ googleSheet: { ...state.googleSheet, ...patch } })}
+      />
       <div className={formStyles.formActions}>
         <SaveStatusText status={saveStatus} dirty={dirty} />
         <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={pending}>

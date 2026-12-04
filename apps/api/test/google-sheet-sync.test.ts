@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { parseEnv } from '../src/config/env-config';
+import { API_PATHS } from '@under30ss/shared';
 import { OutfitModel } from '../src/models/outfit-model';
 import { ProductModel } from '../src/models/product-model';
+import { SettingsModel } from '../src/models/settings-model';
 import { createGoogleSheetsClient, mergeSheetValues } from '../src/services/google-sheets/google-sheets-client';
 import { adminApiWithIo } from './helpers/app-with-io';
 import { seedOutfit } from './helpers/product-fixtures';
@@ -11,7 +12,6 @@ import supertest from 'supertest';
 const API_KEY = 'AIza-test-key';
 const SHEET_ID = 'sheet-id-123';
 const CONFIG = { spreadsheetId: SHEET_ID, apiKey: API_KEY };
-const GOOGLE_ENV = { GOOGLE_SHEETS_SPREADSHEET_ID: SHEET_ID, GOOGLE_API_KEY: API_KEY };
 
 interface FakeGoogle {
   fn: typeof fetch;
@@ -85,25 +85,67 @@ describe('google sheets client', () => {
   });
 });
 
-describe('google env validation', () => {
-  const base = {
-    NODE_ENV: 'test', MONGODB_URI: 'mongodb://x/y', SESSION_SECRET: 'test-session-secret-at-least-32-characters',
-    S3_ENDPOINT: 'http://127.0.0.1:9000', S3_BUCKET: 'b', S3_ACCESS_KEY: 'a', S3_SECRET_KEY: 's', MEDIA_PUBLIC_BASE_URL: 'http://cdn.test',
-    WEB_REVALIDATE_URL: 'http://web:3000/api/revalidate', REVALIDATE_SECRET: 'revalidate-secret-1234', ALLOWED_ORIGIN: 'http://localhost',
-  };
+const SITE = { siteName: 'Under30ss', seoTitle: 'Under30ss', seoDescription: '' };
+const SHEET_URL_ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd';
+const REAL_LOOKING_KEY = 'AIzaSyD-test-key-0123456789abcdefWXYZ';
 
-  it('accepts neither (empty strings count as unset) or both, with default tab names', () => {
-    const none = parseEnv({ ...base, GOOGLE_SHEETS_SPREADSHEET_ID: '', GOOGLE_API_KEY: '', GOOGLE_SHEETS_PRODUCT_RANGE: '' });
-    expect(none.GOOGLE_SHEETS_SPREADSHEET_ID).toBeUndefined();
-    expect(none.GOOGLE_SHEETS_PRODUCT_RANGE).toBe('0. product');
-    expect(none.GOOGLE_SHEETS_MAPPING_RANGE).toBe('2. outfit_product');
-    const both = parseEnv({ ...base, ...GOOGLE_ENV });
-    expect(both.GOOGLE_API_KEY).toBe(API_KEY);
+/** Writes the Google Sheet settings straight to the database (null clears them). */
+const storeSheetSettings = async (googleSheet: Record<string, string> | null) => {
+  await SettingsModel.findOneAndUpdate(
+    { singleton: 'site' },
+    { $setOnInsert: SITE, ...(googleSheet ? { $set: { googleSheet } } : { $unset: { googleSheet: 1 } }) },
+    { upsert: true },
+  );
+};
+
+describe('google sheet settings', () => {
+  let app: TestApp;
+
+  beforeAll(async () => {
+    app = await startTestApp();
+  });
+  afterAll(async () => {
+    await app.stop();
+  });
+  beforeEach(async () => {
+    await SettingsModel.deleteMany({});
   });
 
-  it('rejects a partial setup with a clear message', () => {
-    expect(() => parseEnv({ ...base, GOOGLE_SHEETS_SPREADSHEET_ID: 'x' })).toThrow(/GOOGLE_API_KEY: .*together/);
-    expect(() => parseEnv({ ...base, GOOGLE_API_KEY: 'k' })).toThrow(/GOOGLE_SHEETS_SPREADSHEET_ID: .*together/);
+  it('takes the ID out of a pasted link and never sends the key back', async () => {
+    const api = await adminApiWithIo(app, {});
+    const saved = await api.put(API_PATHS.admin.settings, {
+      ...SITE,
+      googleSheet: { spreadsheetId: `https://docs.google.com/spreadsheets/d/${SHEET_URL_ID}/edit#gid=0`, apiKey: REAL_LOOKING_KEY },
+    });
+    expect(saved.status).toBe(200);
+    expect(saved.body.googleSheet).toEqual({ spreadsheetId: SHEET_URL_ID, apiKeyHint: 'WXYZ' });
+    for (const body of [saved.body, (await api.get(API_PATHS.admin.settings)).body, (await supertest(app.app).get(API_PATHS.public.settings)).body]) {
+      expect(JSON.stringify(body)).not.toContain(REAL_LOOKING_KEY);
+    }
+    expect((await SettingsModel.findOne().lean())?.googleSheet?.apiKey).toBe(REAL_LOOKING_KEY);
+  });
+
+  it('keeps the key when the field is left out, clears it on null, and keeps everything when googleSheet is absent', async () => {
+    const api = await adminApiWithIo(app, {});
+    await api.put(API_PATHS.admin.settings, { ...SITE, googleSheet: { spreadsheetId: SHEET_URL_ID, apiKey: REAL_LOOKING_KEY, productRange: 'SP' } });
+
+    const kept = await api.put(API_PATHS.admin.settings, { ...SITE, googleSheet: { spreadsheetId: SHEET_URL_ID } });
+    expect(kept.body.googleSheet).toEqual({ spreadsheetId: SHEET_URL_ID, apiKeyHint: 'WXYZ' });
+
+    const untouched = await api.put(API_PATHS.admin.settings, SITE);
+    expect(untouched.body.googleSheet).toEqual({ spreadsheetId: SHEET_URL_ID, apiKeyHint: 'WXYZ' });
+
+    const cleared = await api.put(API_PATHS.admin.settings, { ...SITE, googleSheet: { spreadsheetId: SHEET_URL_ID, apiKey: null } });
+    expect(cleared.body.googleSheet).toEqual({ spreadsheetId: SHEET_URL_ID, apiKeyHint: null });
+    expect((await api.get('/api/admin/sheet-import/google')).body).toMatchObject({ configured: false });
+  });
+
+  it('rejects text that is neither a Sheet link nor an ID, and a malformed key', async () => {
+    const api = await adminApiWithIo(app, {});
+    const badId = await api.put(API_PATHS.admin.settings, { ...SITE, googleSheet: { spreadsheetId: 'not a sheet' } });
+    expect(badId.status).toBe(400);
+    const badKey = await api.put(API_PATHS.admin.settings, { ...SITE, googleSheet: { apiKey: 'short' } });
+    expect(badKey.status).toBe(400);
   });
 });
 
@@ -111,16 +153,17 @@ describe('google sheet sync routes', () => {
   let configured: TestApp;
 
   beforeAll(async () => {
-    configured = await startTestApp(GOOGLE_ENV);
+    configured = await startTestApp();
   });
   afterAll(async () => {
     await configured.stop();
   });
   beforeEach(async () => {
     await Promise.all([ProductModel.deleteMany({}), OutfitModel.deleteMany({})]);
+    await storeSheetSettings({ spreadsheetId: SHEET_ID, apiKey: API_KEY });
   });
 
-  it('requires a session and reports status without ids or keys', async () => {
+  it('requires a session and reports status (with default tabs) without ids or keys', async () => {
     expect((await supertest(configured.app).get('/api/admin/sheet-import/google')).status).toBe(401);
     const api = await adminApiWithIo(configured, { fetch: createFakeGoogle().fn });
     const status = await api.get('/api/admin/sheet-import/google');
@@ -130,14 +173,23 @@ describe('google sheet sync routes', () => {
   });
 
   it('answers 409 for every Google route when not configured, and old routes keep working', async () => {
-    const api = await adminApiWithIo(configured, { fetch: createFakeGoogle().fn }, { GOOGLE_SHEETS_SPREADSHEET_ID: undefined, GOOGLE_API_KEY: undefined }, 'plain-admin@example.com');
+    await storeSheetSettings(null);
+    const api = await adminApiWithIo(configured, { fetch: createFakeGoogle().fn }, {}, 'plain-admin@example.com');
     expect((await api.get('/api/admin/sheet-import/google')).body).toMatchObject({ configured: false });
     for (const [path, body] of [['products/preview', {}], ['products/apply', {}], ['mapping/preview', { outfitNumber: 1 }], ['mapping/apply', { outfitNumber: 1 }]] as const) {
       const response = await api.post(`/api/admin/sheet-import/google/${path}`, body);
       expect(response.status).toBe(409);
-      expect(response.body.error.message).toMatch(/Chưa cấu hình/);
+      expect(response.body.error.message).toMatch(/Chưa cấu hình.*Cài đặt/);
     }
     expect((await api.post('/api/admin/sheet-import/products/preview', { text: 'Mã SP\tTên\nP1\tÁo' })).status).toBe(200);
+  });
+
+  it('applies a settings change without a restart (tab name read on every call)', async () => {
+    const google = createFakeGoogle();
+    const api = await adminApiWithIo(configured, { fetch: google.fn });
+    await storeSheetSettings({ spreadsheetId: SHEET_ID, apiKey: API_KEY, productRange: 'Danh mục' });
+    await api.post('/api/admin/sheet-import/google/products/preview', {});
+    expect(google.calls.some((call) => call.url.includes(encodeURIComponent("'Danh mục'")))).toBe(true);
   });
 
   it('previews without writing, then applies the product tab like a paste (IMAGE link kept)', async () => {

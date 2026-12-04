@@ -20,6 +20,8 @@ export interface SettingsDoc {
   newsletterConsent?: NewsletterConsentInput;
   /** Bumped by the API when the sentence or link changes; never taken from the request. */
   newsletterConsentVersion?: number;
+  /** apiKey is write-only: admin DTOs carry only its last characters. */
+  googleSheet?: { spreadsheetId?: string; apiKey?: string; productRange?: string; mappingRange?: string };
   updatedAt: Date;
 }
 
@@ -46,6 +48,10 @@ const settingsSchema = new Schema<SettingsDoc>(
     announcement: Schema.Types.Mixed,
     newsletterConsent: Schema.Types.Mixed,
     newsletterConsentVersion: Number,
+    googleSheet: new Schema(
+      { spreadsheetId: String, apiKey: String, productRange: String, mappingRange: String },
+      { _id: false },
+    ),
   },
   { timestamps: { createdAt: false, updatedAt: true } },
 );

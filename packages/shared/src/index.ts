@@ -2,6 +2,7 @@ export * from './outfit-schemas';
 export * from './outfit-ops-contract';
 export * from './product-contract';
 export * from './sheet-import-contract';
+export * from './google-sheet-settings-schema';
 export * from './google-sheet-sync-contract';
 export * from './public-outfit-dto';
 export * from './settings-schemas';

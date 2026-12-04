@@ -240,18 +240,19 @@ Chưa kiểm chứng: tiêu đề cột trong Google Sheet thật. Drive chưa k
 
 Tuỳ chọn. Khi đã cấu hình, API đọc Sheet đã chia sẻ "Bất kỳ ai có đường liên kết" bằng API key (chỉ đọc) và chạy đúng preview/apply như dán tay. Khi chưa cấu hình, nút ẩn và luồng dán tay vẫn dùng được.
 
-### Biến môi trường
+### Cấu hình (trang Cài đặt)
 
-| Biến | Mặc định | Ghi chú |
-|------|----------|---------|
-| `GOOGLE_SHEETS_SPREADSHEET_ID` | — | ID trong URL Sheet (`docs.google.com/spreadsheets/d/<ID>/…`) |
-| `GOOGLE_API_KEY` | — | API key Google Cloud, chỉ cho phép Google Sheets API |
-| `GOOGLE_SHEETS_PRODUCT_RANGE` | `0. product` | Tên tab đọc danh mục SP |
-| `GOOGLE_SHEETS_MAPPING_RANGE` | `2. outfit_product` | Tên tab đọc món của outfit |
+Cấu hình nằm ở **Cài đặt > Đồng bộ Google Sheet** (lưu trong tài liệu `settings`, trường `googleSheet`). Không có biến môi trường. Lưu xong có hiệu lực ngay, không cần khởi động lại API: mỗi lần đọc Sheet, API đọc lại cấu hình.
 
-- Hai biến đầu đặt cả hai hoặc không đặt biến nào. Đặt thiếu một biến thì API không khởi động (`apps/api/src/config/env-config.ts`). Giá trị rỗng được coi là chưa đặt.
-- API key và ID không đi vào log và không trả qua API. `GET /api/admin/sheet-import/google` chỉ trả `configured` và hai tên tab.
-- Không commit `.env` hoặc `.env.prod`.
+| Ô | Mặc định | Ghi chú |
+|---|----------|---------|
+| Link Google Sheet | — | Dán nguyên link hoặc ID. API tự tách ID (đoạn giữa `/d/` và `/`). Để trống thì tắt đồng bộ trực tiếp |
+| API key | — | Chỉ ghi. Sau khi lưu, giao diện chỉ hiện 4 ký tự cuối. Để trống khi lưu thì giữ key cũ. Nút "Xoá key đã lưu" xoá key khi bấm Lưu |
+| Tên tab danh mục sản phẩm | `0. product` | Để trống thì dùng mặc định |
+| Tên tab món của outfit | `2. outfit_product` | Để trống thì dùng mặc định |
+
+- Đồng bộ bật khi có cả link Sheet và API key.
+- API key không đi vào log và không trả qua API (`GET /api/admin/settings` chỉ có `apiKeyHint`; settings public không có trường này). `GET /api/admin/sheet-import/google` chỉ trả `configured` và hai tên tab.
 - Ai có link Sheet đều xem được nội dung Sheet. Không để dữ liệu nhạy cảm trong Sheet này.
 
 ### Thiết lập (4 bước)
@@ -259,14 +260,14 @@ Tuỳ chọn. Khi đã cấu hình, API đọc Sheet đã chia sẻ "Bất kỳ 
 1. Vào Google Cloud Console, tạo hoặc chọn một project. Vào APIs & Services > Library, bật **Google Sheets API**.
 2. Vào APIs & Services > Credentials > Create credentials > **API key**. Ở *API restrictions* chỉ chọn **Google Sheets API**. Không gắn tài khoản dịch vụ.
 3. Mở Sheet > Chia sẻ > *Quyền truy cập chung*: **Bất kỳ ai có đường liên kết**, vai trò **Người xem**.
-4. Đặt vào `.env` (hoặc `.env.prod`): `GOOGLE_SHEETS_SPREADSHEET_ID` (đoạn giữa `/d/` và `/edit` trong URL Sheet) và `GOOGLE_API_KEY`. Kiểm tra tên tab khớp hai biến range, rồi khởi động lại API.
+4. Vào admin **Cài đặt > Đồng bộ Google Sheet**: dán link Sheet và API key, kiểm tra tên tab khớp với Sheet, bấm Lưu. Trang Nhập Sheet hiện nút "Lấy từ Google Sheet" ngay.
 
 ### Cách API đọc Sheet
 
 - API key gửi trong header `x-goog-api-key`, không nằm trên URL. Host cố định `sheets.googleapis.com`; địa chỉ không lấy từ request hay từ nội dung Sheet.
 - Mỗi lần đọc tab gọi `values.get` hai lần: `FORMATTED_VALUE` (giá trị hiển thị) và `FORMULA`. Ô nào trong bản FORMULA bắt đầu bằng `=IMAGE(` hoặc `=HYPERLINK(` thì lấy công thức, các ô khác lấy bản hiển thị. Lý do: FORMULA trả số và phần trăm dạng thô (10% thành 0.1).
 - Tên tab được gửi trong dấu nháy đơn (`'0. product'`), dấu nháy trong tên được nhân đôi. Range có `!` hoặc đã có nháy thì gửi nguyên.
-- Giới hạn vùng đọc: tối đa **5.000 hàng** và **60 cột**, và tối đa **8 MiB** phản hồi (kiểm theo `content-length` và theo số byte nhận được). Vượt thì 502 "Vùng đọc quá lớn… thu hẹp vùng GOOGLE_SHEETS_*_RANGE".
+- Giới hạn vùng đọc: tối đa **5.000 hàng** và **60 cột**, và tối đa **8 MiB** phản hồi (kiểm theo `content-length` và theo số byte nhận được). Vượt thì 502 "Vùng đọc quá lớn… thu hẹp tên tab/vùng đọc trong Cài đặt".
 - Lưới chuỗi thu được đi qua cùng bộ xử lý như dán tay ([Nhập từ Google Sheet](#nhập-từ-google-sheet)). Redirect bị tắt, mỗi request có timeout 15 giây.
 
 ### Endpoint
@@ -279,7 +280,7 @@ Tuỳ chọn. Khi đã cấu hình, API đọc Sheet đã chia sẻ "Bất kỳ 
 
 | Mã | Khi nào | Nội dung |
 |----|---------|----------|
-| 409 `CONFLICT` | Chưa cấu hình (mọi route POST) | "Chưa cấu hình đồng bộ Google Sheet…" |
+| 409 `CONFLICT` | Chưa cấu hình (mọi route POST) | "Chưa cấu hình đồng bộ Google Sheet — vào Cài đặt > Đồng bộ Google Sheet…" |
 | 502 `INTERNAL_ERROR` | Google báo lỗi | 403: Sheet chưa chia sẻ "Bất kỳ ai có đường liên kết", hoặc key chưa được phép dùng Sheets API. 400 lý do `API_KEY_INVALID`: key sai. 404/400 khác: sai ID hoặc sai tên tab. 429: bị giới hạn tần suất. Khác: "Google Sheets báo lỗi (HTTP …)". Lỗi mạng cũng trả 502 kèm câu tiếng Việt |
 
 ### Giao diện

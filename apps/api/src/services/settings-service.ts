@@ -4,6 +4,7 @@ import { badRequest } from '../lib/app-error';
 import { isPublicKey, PUBLIC_KEY_ERROR } from '../lib/public-key-prefix';
 import { getDefaultSettings } from '../lib/runtime-defaults';
 import { SettingsModel, type SettingsDoc } from '../models/settings-model';
+import { toAdminGoogleSheet, toGoogleSheetUpdate } from './google-sheets/google-sheet-settings-service';
 import { createMediaUrlResolver } from './outfit-mapper';
 import { toAdminChrome, toPublicChrome } from './settings-chrome-service';
 import { saveConsent } from './settings-newsletter-consent-service';
@@ -38,7 +39,7 @@ const assertWithinCeiling = (value: number | undefined, ceiling: number, field: 
 
 export const getAdminSettings = async (env: Env): Promise<AdminSettingsDto> => {
   const stored = await loadSettings();
-  if (!stored) return { ...getDefaultSettings(), ...toAdminChrome(null), newsletterConsentVersion: null };
+  if (!stored) return { ...getDefaultSettings(), ...toAdminChrome(null), newsletterConsentVersion: null, googleSheet: toAdminGoogleSheet(undefined) };
   const resolveUrl = createMediaUrlResolver(env);
   const { siteName, seoTitle, seoDescription, ogImage, uploadMaxMb, looksPageSize, relatedOutfitsCount, updatedAt } = stored;
   return {
@@ -53,6 +54,7 @@ export const getAdminSettings = async (env: Env): Promise<AdminSettingsDto> => {
     ...toAdminChrome(stored),
     ...(stored.newsletterConsent ? { newsletterConsent: stored.newsletterConsent } : {}),
     newsletterConsentVersion: stored.newsletterConsentVersion ?? null,
+    googleSheet: toAdminGoogleSheet(stored.googleSheet),
     updatedAt: updatedAt.toISOString(),
   };
 };
@@ -84,9 +86,10 @@ export const updateSettings = async (input: SettingsInput, env: Env): Promise<Ad
   assertWithinCeiling(input.relatedOutfitsCount, env.PUBLIC_PAGE_SIZE_MAX, 'relatedOutfitsCount', 'Số outfit gợi ý', 'outfit');
   // Handled apart from the generic loop: an absent key switches the form off (clears the sentence), and the version
   // is never reset so older subscriptions stay comparable. Re-enabling always bumps it.
-  const { ogImage, newsletterConsent, ...required } = input;
-  const set: Record<string, unknown> = { ...(ogImage ? { ogImage } : {}) };
-  const unset: Record<string, 1> = {};
+  const { ogImage, newsletterConsent, googleSheet, ...required } = input;
+  const sheet = googleSheet ? toGoogleSheetUpdate(googleSheet) : { set: {}, unset: {} };
+  const set: Record<string, unknown> = { ...(ogImage ? { ogImage } : {}), ...sheet.set };
+  const unset: Record<string, 1> = { ...sheet.unset };
   for (const [key, value] of Object.entries(required)) {
     if (value === undefined) unset[key] = 1;
     else set[key] = value;

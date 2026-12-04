@@ -757,7 +757,7 @@ Luồng: văn bản (dán TSV hoặc tệp CSV/TSV) → tách bảng (`sheet-tab
 
 ### Đồng bộ Google Sheet
 
-- Tuỳ chọn, chỉ đọc. Sheet chia sẻ "Bất kỳ ai có đường liên kết", API đọc bằng API key (`GOOGLE_API_KEY`, header `x-goog-api-key`). Mã: `apps/api/src/services/google-sheets/` (`google-sheets-client.ts`: hai lần `values.get`; `google-sheet-sync-service.ts`: nối vào `importProductSheet` và `importMappingSheet`).
+- Tuỳ chọn, chỉ đọc. Sheet chia sẻ "Bất kỳ ai có đường liên kết", API đọc bằng API key (header `x-goog-api-key`). Link Sheet, key và tên tab lưu ở `settings.googleSheet`, sửa trên **Cài đặt > Đồng bộ Google Sheet**; key chỉ ghi, DTO admin chỉ có `apiKeyHint`. Mã: `apps/api/src/services/google-sheets/` (`google-sheet-settings-service.ts`: đọc/ghi cấu hình; `google-sheets-client.ts`: hai lần `values.get`; `google-sheet-sync-service.ts`: nối vào `importProductSheet` và `importMappingSheet`, đọc lại cấu hình mỗi lần gọi).
 - Host cố định `sheets.googleapis.com`, redirect bị tắt, timeout 15 giây.
 - Ô `=IMAGE(` hoặc `=HYPERLINK(` lấy từ bản FORMULA, các ô khác lấy bản hiển thị. Hai bản được gộp theo ô. Tên tab gửi trong dấu nháy. Giới hạn: 5.000 hàng, 60 cột, 8 MiB.
 - Script cron: `apps/api/src/scripts/sync-sheet-products.ts` (tab SP, mã thoát `1` khi lỗi hoặc có hàng lỗi).

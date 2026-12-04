@@ -4,14 +4,16 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
-## Đồng bộ Google Sheet bằng API key (2026-12-04)
+## Đồng bộ Google Sheet: API key, cấu hình trên trang Cài đặt (2026-12-04)
 
-Phạm vi: `apps/api`, `packages/shared`, `infra/docker-compose.yml`, `.env.example` và tài liệu. Chi tiết: [SOP, đồng bộ Google Sheet](./sop-ops-workflow.md#đồng-bộ-trực-tiếp-từ-google-sheet).
+Phạm vi: `packages/shared`, `apps/api`, `apps/web`, `infra/docker-compose.yml`, `.env.example` và tài liệu. Chi tiết: [SOP, đồng bộ Google Sheet](./sop-ops-workflow.md#đồng-bộ-trực-tiếp-từ-google-sheet).
 
-- Bỏ tài khoản dịch vụ. Sheet chia sẻ "Bất kỳ ai có đường liên kết" (Người xem), API đọc bằng `GOOGLE_API_KEY` gửi trong header `x-goog-api-key`.
-- **Breaking:** xoá `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`. Cấu hình mới là `GOOGLE_SHEETS_SPREADSHEET_ID` + `GOOGLE_API_KEY`, đặt cả hai hoặc không. Môi trường đã đặt ID mà thiếu `GOOGLE_API_KEY` thì API không khởi động.
-- Key sai (400 `API_KEY_INVALID`) có câu báo lỗi riêng, không lẫn với sai tên tab.
-- Kiểm chứng: 24/24 test Google; đọc Sheet thật qua client mới (tab SP 24 hàng, 22 ô `=IMAGE`; tab món 13 hàng).
+- Bỏ tài khoản dịch vụ. Sheet chia sẻ "Bất kỳ ai có đường liên kết" (Người xem), API đọc bằng API key gửi trong header `x-goog-api-key`.
+- Cấu hình chuyển lên **Cài đặt > Đồng bộ Google Sheet**: link Sheet (tự tách ID), API key (chỉ ghi, chỉ hiện 4 ký tự cuối, có nút xoá), hai tên tab. Lưu xong có hiệu lực ngay, không cần khởi động lại.
+- **Breaking:** xoá mọi biến `GOOGLE_*` (`GOOGLE_SHEETS_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `GOOGLE_SHEETS_PRODUCT_RANGE`, `GOOGLE_SHEETS_MAPPING_RANGE`). API bỏ qua nếu còn trong env. Server production chưa đặt biến nào nên không phải chuyển.
+- `PUT /api/admin/settings` nhận thêm `googleSheet` (vắng thì giữ nguyên; `apiKey` vắng thì giữ key, `null` thì xoá). Script cron `sync-sheet-products` đọc cấu hình từ DB.
+- Key sai (400 `API_KEY_INVALID`) có câu báo lỗi riêng, không lẫn với sai tên tab. Trang Nhập Sheet khi chưa cấu hình có link sang Cài đặt.
+- Kiểm chứng: API 502/502, shared 276/276, web 1028/1028 test; typecheck và eslint sạch. Đọc Sheet thật bằng API key qua client mới (tab SP 24 hàng, 22 ô `=IMAGE`; tab món 13 hàng). Giao diện Cài đặt chưa mở trên trình duyệt thật.
 
 ## Tìm kiếm outfit và bộ sưu tập public (2026-12-02)
 

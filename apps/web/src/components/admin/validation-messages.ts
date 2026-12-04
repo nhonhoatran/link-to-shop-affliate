@@ -30,8 +30,15 @@ const CUSTOM_FIELD_MESSAGES: Record<string, string> = {
   id: 'Mã món bị trùng',
 };
 
+// Pattern-checked fields whose generic invalid_format text would mislead.
+const FORMAT_FIELD_MESSAGES: Record<string, string> = {
+  spreadsheetId: 'Dán link Google Sheet (docs.google.com/spreadsheets/d/…) hoặc ID của Sheet',
+  apiKey: 'API key không đúng dạng — copy lại key từ Google Cloud (thường bắt đầu bằng AIza)',
+};
+
 const translateIssue = (issue: Issue): string => {
   const last = String(issue.path[issue.path.length - 1] ?? '');
+  if (FORMAT_FIELD_MESSAGES[last]) return FORMAT_FIELD_MESSAGES[last];
   if (issue.code === 'custom' && CUSTOM_FIELD_MESSAGES[last]) return CUSTOM_FIELD_MESSAGES[last];
   if (last === 'commissionValue') return 'Nhập số từ 0 trở lên';
   if (NUMBER_FIELD_MESSAGES[last]) return NUMBER_FIELD_MESSAGES[last];

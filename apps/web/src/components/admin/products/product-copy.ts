@@ -97,7 +97,7 @@ export const fieldLabel = (field: string): string => SHEET_FIELD_LABELS[field] ?
 
 export const IMPORT_GOOGLE_LABEL = 'Lấy từ Google Sheet';
 export const IMPORT_GOOGLE_PENDING_LABEL = 'Đang lấy từ Sheet…';
-export const IMPORT_GOOGLE_UNCONFIGURED_HINT =
-  'Chưa nối trực tiếp với Google Sheet: dán dữ liệu hoặc chọn tệp bên dưới. Admin có thể bật kết nối này (xem tài liệu hướng dẫn).';
+export const IMPORT_GOOGLE_UNCONFIGURED_HINT = 'Chưa nối trực tiếp với Google Sheet: dán dữ liệu hoặc chọn tệp bên dưới.';
+export const IMPORT_GOOGLE_SETTINGS_LINK = 'Nhập link Sheet và API key trong Cài đặt';
 export const importGoogleRangeHint = (range: string): string => `Đọc trực tiếp tab "${range}" của Google Sheet, không cần dán.`;
 export const IMPORT_GOOGLE_SOURCE_NOTE = 'Kết quả đọc trực tiếp từ Google Sheet; "Áp dụng" sẽ đọc lại Sheet.';

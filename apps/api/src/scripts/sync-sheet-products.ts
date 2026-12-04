@@ -1,22 +1,20 @@
 import { getEnv } from '../config/env-config';
 import { connectMongo, disconnectMongo } from '../db/mongo-connection';
 import { loadDotenv } from '../lib/load-dotenv';
-import { createGoogleSheetsClient, getGoogleSheetsConfig } from '../services/google-sheets/google-sheets-client';
-import { syncProductsFromGoogle } from '../services/google-sheets/google-sheet-sync-service';
+import { getGoogleSyncStatus, syncProductsFromGoogle } from '../services/google-sheets/google-sheet-sync-service';
 import { createRevalidator } from '../services/revalidate-web-service';
 
-/** Cron entry: applies the product tab of the Google Sheet. Exit code 1 on any failure or row error. */
+/** Cron entry: applies the product tab of the Google Sheet set in site settings. Exit code 1 on any failure or row error. */
 const main = async (): Promise<number> => {
   loadDotenv();
   const env = getEnv();
-  const config = getGoogleSheetsConfig(env);
-  if (!config) throw new Error('Google Sheet sync is not configured (GOOGLE_SHEETS_SPREADSHEET_ID, GOOGLE_API_KEY)');
 
   await connectMongo(env.MONGODB_URI);
   try {
-    const result = await syncProductsFromGoogle(createGoogleSheetsClient(config), env, true, createRevalidator(env));
+    const { productRange } = await getGoogleSyncStatus();
+    const result = await syncProductsFromGoogle({ io: {}, revalidate: createRevalidator(env) }, true);
     const { create, update, unchanged, skip, error } = result.summary;
-    console.log(`Sheet "${env.GOOGLE_SHEETS_PRODUCT_RANGE}": ${create} created, ${update} updated, ${unchanged} unchanged, ${skip} skipped, ${error} errors; ${result.propagatedOutfits} outfits refreshed`);
+    console.log(`Sheet "${productRange}": ${create} created, ${update} updated, ${unchanged} unchanged, ${skip} skipped, ${error} errors; ${result.propagatedOutfits} outfits refreshed`);
     for (const message of result.messages) console.error(`! ${message}`);
     for (const row of result.rows.filter((entry) => entry.action === 'error')) console.error(`! row ${row.row} (${row.key || '-'}): ${row.messages.join('; ')}`);
     return result.applied && error === 0 ? 0 : 1;
