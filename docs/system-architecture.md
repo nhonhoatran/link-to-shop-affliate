@@ -757,9 +757,9 @@ Luồng: văn bản (dán TSV hoặc tệp CSV/TSV) → tách bảng (`sheet-tab
 
 ### Đồng bộ Google Sheet
 
-- Tuỳ chọn, bằng tài khoản dịch vụ chỉ đọc (scope `spreadsheets.readonly`). Mã: `apps/api/src/services/google-sheets/` (`google-sheets-client.ts`: JWT RS256, token cache, hai lần `values.get`; `google-sheet-sync-service.ts`: nối vào `importProductSheet` và `importMappingSheet`).
-- Host cố định `oauth2.googleapis.com` và `sheets.googleapis.com`, redirect bị tắt, timeout 15 giây.
-- Ô `=IMAGE(` hoặc `=HYPERLINK(` lấy từ bản FORMULA, các ô khác lấy bản hiển thị. Hai bản được gộp theo ô. Tên tab gửi trong dấu nháy. Giới hạn: 5.000 hàng, 60 cột, 8 MiB. Gặp 401 thì bỏ token cache và thử lại một lần.
+- Tuỳ chọn, chỉ đọc. Sheet chia sẻ "Bất kỳ ai có đường liên kết", API đọc bằng API key (`GOOGLE_API_KEY`, header `x-goog-api-key`). Mã: `apps/api/src/services/google-sheets/` (`google-sheets-client.ts`: hai lần `values.get`; `google-sheet-sync-service.ts`: nối vào `importProductSheet` và `importMappingSheet`).
+- Host cố định `sheets.googleapis.com`, redirect bị tắt, timeout 15 giây.
+- Ô `=IMAGE(` hoặc `=HYPERLINK(` lấy từ bản FORMULA, các ô khác lấy bản hiển thị. Hai bản được gộp theo ô. Tên tab gửi trong dấu nháy. Giới hạn: 5.000 hàng, 60 cột, 8 MiB.
 - Script cron: `apps/api/src/scripts/sync-sheet-products.ts` (tab SP, mã thoát `1` khi lỗi hoặc có hàng lỗi).
 - Chi tiết, cấu hình và cách thiết lập: [SOP, đồng bộ Google Sheet](./sop-ops-workflow.md#đồng-bộ-trực-tiếp-từ-google-sheet).
 

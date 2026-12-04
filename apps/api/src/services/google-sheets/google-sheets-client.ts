@@ -1,25 +1,20 @@
-import { createSign } from 'node:crypto';
 import type { Env } from '../../config/env-config';
 import { AppError } from '../../lib/app-error';
 import type { ExternalIo } from '../../lib/external-io';
 
-// Fixed hosts only: nothing from the request or the sheet content decides where these calls go.
-const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+// Fixed host only: nothing from the request or the sheet content decides where these calls go.
 const SHEETS_BASE = 'https://sheets.googleapis.com/v4/spreadsheets';
-const SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
 const REQUEST_TIMEOUT_MS = 15_000;
-const TOKEN_LIFETIME_S = 3600;
-const TOKEN_SAFETY_MS = 60_000;
 // A tab is a few hundred rows by a dozen columns; anything far beyond that is the wrong range or a hostile response.
 export const MAX_SHEET_ROWS = 5_000;
 export const MAX_SHEET_COLUMNS = 60;
 export const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const TOO_BIG = 'Vùng đọc quá lớn (tối đa 5.000 hàng và 60 cột) — thu hẹp vùng GOOGLE_SHEETS_*_RANGE';
 
+/** The Sheet must be shared as "anyone with the link can view"; the API key only identifies the Cloud project. */
 export interface GoogleSheetsConfig {
   spreadsheetId: string;
-  serviceAccountEmail: string;
-  privateKey: string;
+  apiKey: string;
 }
 
 export interface GoogleSheetsClient {
@@ -29,37 +24,20 @@ export interface GoogleSheetsClient {
 
 const fail = (message: string): AppError => new AppError(502, 'INTERNAL_ERROR', message);
 
-/** Null when Google sync is not configured (the three variables are all-or-none, see env-config). */
+/** Null when Google sync is not configured (the two variables are all-or-none, see env-config). */
 export const getGoogleSheetsConfig = (env: Env): GoogleSheetsConfig | null =>
-  env.GOOGLE_SHEETS_SPREADSHEET_ID && env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
-    ? {
-        spreadsheetId: env.GOOGLE_SHEETS_SPREADSHEET_ID,
-        serviceAccountEmail: env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-        privateKey: env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY,
-      }
+  env.GOOGLE_SHEETS_SPREADSHEET_ID && env.GOOGLE_API_KEY
+    ? { spreadsheetId: env.GOOGLE_SHEETS_SPREADSHEET_ID, apiKey: env.GOOGLE_API_KEY }
     : null;
 
-const base64Url = (value: string | Buffer): string => Buffer.from(value).toString('base64url');
+// Google answers 400 both for a bad key and for a bad range; only the error reason tells them apart.
+const isInvalidKey = (body: unknown): boolean =>
+  JSON.stringify((body as { error?: { details?: unknown } } | null)?.error?.details ?? []).includes('API_KEY_INVALID');
 
-/** Signed service-account assertion (RS256) for the token endpoint. */
-export const signServiceAccountJwt = (config: GoogleSheetsConfig, nowMs: number): string => {
-  const issuedAt = Math.floor(nowMs / 1000);
-  const unsigned = [
-    base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' })),
-    base64Url(JSON.stringify({ iss: config.serviceAccountEmail, scope: SCOPE, aud: TOKEN_URL, iat: issuedAt, exp: issuedAt + TOKEN_LIFETIME_S })),
-  ].join('.');
-  try {
-    return `${unsigned}.${base64Url(createSign('RSA-SHA256').update(unsigned).sign(config.privateKey))}`;
-  } catch {
-    // The underlying message can echo key details; keep it out of logs and responses.
-    throw fail('Khoá riêng của tài khoản dịch vụ Google không đọc được — kiểm tra GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY');
-  }
-};
-
-const sheetErrorMessage = (status: number, range: string): string => {
-  if (status === 403) return 'Tài khoản dịch vụ chưa được chia sẻ Sheet (quyền Xem) hoặc chưa bật Google Sheets API';
+const sheetErrorMessage = (status: number, range: string, body: unknown): string => {
+  if (status === 400 && isInvalidKey(body)) return 'Google từ chối API key — kiểm tra GOOGLE_API_KEY';
+  if (status === 403) return 'Sheet chưa mở quyền "Bất kỳ ai có đường liên kết" (Người xem), hoặc API key chưa được phép dùng Google Sheets API';
   if (status === 404 || status === 400) return `Không tìm thấy Sheet hoặc tab "${range}" — kiểm tra ID Sheet và tên tab`;
-  if (status === 401) return 'Google từ chối phiên đăng nhập của tài khoản dịch vụ';
   if (status === 429) return 'Google đang giới hạn tần suất truy cập, vui lòng thử lại sau ít phút';
   return `Google Sheets báo lỗi (HTTP ${status})`;
 };
@@ -92,41 +70,14 @@ export const mergeSheetValues = (formatted: unknown[][], formulas: unknown[][]):
 
 export const createGoogleSheetsClient = (config: GoogleSheetsConfig, io: ExternalIo = {}): GoogleSheetsClient => {
   const doFetch = io.fetch ?? fetch;
-  const now = io.now ?? Date.now;
-  let cached: { token: string; validUntil: number } | undefined;
 
-  const send = async (url: string, init: RequestInit): Promise<Response> => {
+  // The key goes in a header, not the query string, so it never lands in URL logs.
+  const send = async (url: string): Promise<Response> => {
     try {
-      return await doFetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      return await doFetch(url, { headers: { 'x-goog-api-key': config.apiKey }, redirect: 'error', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     } catch {
       throw fail('Không kết nối được Google Sheets — kiểm tra mạng của máy chủ');
     }
-  };
-
-  const accessToken = async (): Promise<string> => {
-    if (cached && cached.validUntil > now()) return cached.token;
-    const assertion = signServiceAccountJwt(config, now());
-    const response = await send(TOKEN_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
-    });
-    const body = (await response.json().catch(() => null)) as { access_token?: unknown; expires_in?: unknown } | null;
-    if (!response.ok || typeof body?.access_token !== 'string') {
-      throw fail('Google từ chối tài khoản dịch vụ — kiểm tra email và khoá riêng (hoặc tài khoản đã bị xoá)');
-    }
-    const lifetimeMs = (typeof body.expires_in === 'number' ? body.expires_in : TOKEN_LIFETIME_S) * 1000;
-    cached = { token: body.access_token, validUntil: now() + lifetimeMs - TOKEN_SAFETY_MS };
-    return cached.token;
-  };
-
-  /** Sends the sheets request; a 401 drops the cached token and retries once with a fresh one. */
-  const sendAuthorized = async (url: string): Promise<Response> => {
-    const token = await accessToken();
-    const response = await send(url, { headers: { authorization: `Bearer ${token}` } });
-    if (response.status !== 401) return response;
-    if (cached?.token === token) cached = undefined;
-    return send(url, { headers: { authorization: `Bearer ${await accessToken()}` } });
   };
 
   /** Body text, refusing anything over MAX_RESPONSE_BYTES (declared or streamed). */
@@ -156,8 +107,8 @@ export const createGoogleSheetsClient = (config: GoogleSheetsConfig, io: Externa
 
   const fetchGrid = async (range: string, render: 'FORMATTED_VALUE' | 'FORMULA'): Promise<unknown[][]> => {
     const url = `${SHEETS_BASE}/${encodeURIComponent(config.spreadsheetId)}/values/${encodeURIComponent(toSheetRange(range))}?valueRenderOption=${render}&majorDimension=ROWS`;
-    const response = await sendAuthorized(url);
-    if (!response.ok) throw fail(sheetErrorMessage(response.status, range));
+    const response = await send(url);
+    if (!response.ok) throw fail(sheetErrorMessage(response.status, range, await response.json().catch(() => null)));
     let body: { values?: unknown } | null = null;
     try {
       body = JSON.parse(await readCappedText(response)) as { values?: unknown } | null;
@@ -171,7 +122,6 @@ export const createGoogleSheetsClient = (config: GoogleSheetsConfig, io: Externa
 
   return {
     async readRange(range) {
-      await accessToken(); // one token request even though the two reads run together
       const [formatted, formulas] = await Promise.all([fetchGrid(range, 'FORMATTED_VALUE'), fetchGrid(range, 'FORMULA')]);
       return mergeSheetValues(formatted, formulas);
     },

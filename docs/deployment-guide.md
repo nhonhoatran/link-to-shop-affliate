@@ -374,9 +374,9 @@ Tên các thao tác và đường dẫn API: [Kiến trúc, mục Trang chủ v�
 
 Tuỳ chọn, dùng cho danh mục SP và món outfit. Chi tiết nghiệp vụ và giới hạn: [SOP vận hành](./sop-ops-workflow.md#đồng-bộ-trực-tiếp-từ-google-sheet).
 
-1. Tạo tài khoản dịch vụ trong Google Cloud, bật Google Sheets API, tải khoá JSON. Các bước chi tiết nằm trong SOP vận hành.
-2. Chia sẻ Sheet cho `GOOGLE_SERVICE_ACCOUNT_EMAIL` với quyền **Người xem**.
-3. Đặt ba biến `GOOGLE_*` trong `.env.prod` (bảng biến ở [Tham chiếu biến môi trường](#tham-chiếu-biến-môi-trường)), rồi khởi động lại API theo [Cập nhật phiên bản](#7-cập-nhật-phiên-bản).
+1. Bật Google Sheets API trong Google Cloud, tạo API key chỉ cho phép Google Sheets API. Các bước chi tiết nằm trong SOP vận hành.
+2. Chia sẻ Sheet: **Bất kỳ ai có đường liên kết**, quyền **Người xem**.
+3. Đặt `GOOGLE_SHEETS_SPREADSHEET_ID` và `GOOGLE_API_KEY` trong `.env.prod` (bảng biến ở [Tham chiếu biến môi trường](#tham-chiếu-biến-môi-trường)), rồi khởi động lại API theo [Cập nhật phiên bản](#7-cập-nhật-phiên-bản).
 4. Kiểm tra: `GET /api/admin/sheet-import/google` (đăng nhập admin) phải trả `configured: true`.
 
 Lưu ý khi chuẩn bị Sheet: tab món của outfit (`GOOGLE_SHEETS_MAPPING_RANGE`) phải có cột tiêu đề "Mã outfit", vì khi đọc từ Google cột này bắt buộc. Vùng đọc tối đa 5.000 hàng, 60 cột và 8 MiB. Vượt thì API báo lỗi và yêu cầu thu hẹp range. Tên tab không cần dấu nháy, API tự đặt.
@@ -452,9 +452,8 @@ Cột "Bắt buộc" theo code: **Có** nghĩa là schema hoặc compose báo l�
 | `OPS_METRICS_REVIEW_AFTER_DAYS` | 3 | Không | Số ngày sau ngày đăng TikTok thì cần xem số liệu (SOP). Số nguyên dương |
 | `OPS_METRICS_REVIEW_OVERDUE_DAYS` | 5 | Không | Ngưỡng quá hạn xem số liệu. Không được nhỏ hơn `OPS_METRICS_REVIEW_AFTER_DAYS`, nếu không API không khởi động |
 | `REMOTE_IMAGE_FETCH_TIMEOUT_MS` | 10000 | Không | Thời gian tối đa tải ảnh shop từ link (`POST /api/admin/media/from-url`), gồm cả redirect |
-| `GOOGLE_SHEETS_SPREADSHEET_ID` | — | Không | ID của Google Sheet. Ba biến `GOOGLE_*` đặt cả ba hoặc không đặt. Đặt thiếu thì API không khởi động. Chi tiết: [Đồng bộ Google Sheet](#đồng-bộ-google-sheet) |
-| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | — | Không | `client_email` của tài khoản dịch vụ (chỉ đọc) |
-| `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | — | Không | `private_key` của tài khoản dịch vụ. Khoá PEM trên một dòng, `\n` được đổi thành xuống dòng. Không commit |
+| `GOOGLE_SHEETS_SPREADSHEET_ID` | — | Không | ID của Google Sheet. Đặt cùng `GOOGLE_API_KEY` hoặc không đặt cả hai. Đặt thiếu thì API không khởi động. Chi tiết: [Đồng bộ Google Sheet](#đồng-bộ-google-sheet) |
+| `GOOGLE_API_KEY` | — | Không | API key Google Cloud, chỉ cho phép Google Sheets API. Sheet phải chia sẻ "Bất kỳ ai có đường liên kết". Không commit |
 | `GOOGLE_SHEETS_PRODUCT_RANGE` | `0. product` | Không | Tên tab danh mục SP. Đổi nếu tab trên Sheet đổi tên |
 | `GOOGLE_SHEETS_MAPPING_RANGE` | `2. outfit_product` | Không | Tên tab món của outfit. Đổi nếu tab trên Sheet đổi tên |
 | `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | 15 | Không | Cửa sổ của cả ba limiter đăng nhập |

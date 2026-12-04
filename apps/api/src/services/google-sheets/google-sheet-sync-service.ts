@@ -6,7 +6,7 @@ import { importMappingSheet } from '../sheet-import/mapping-sheet-import-service
 import { importProductSheet } from '../sheet-import/product-sheet-import-service';
 import { createGoogleSheetsClient, getGoogleSheetsConfig, type GoogleSheetsClient } from './google-sheets-client';
 
-const NOT_CONFIGURED = 'Chưa cấu hình đồng bộ Google Sheet (cần GOOGLE_SHEETS_SPREADSHEET_ID, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY)';
+const NOT_CONFIGURED = 'Chưa cấu hình đồng bộ Google Sheet (cần GOOGLE_SHEETS_SPREADSHEET_ID, GOOGLE_API_KEY)';
 
 export const getGoogleSyncStatus = (env: Env): GoogleSheetSyncStatus => ({
   configured: getGoogleSheetsConfig(env) !== null,
@@ -14,7 +14,7 @@ export const getGoogleSyncStatus = (env: Env): GoogleSheetSyncStatus => ({
   mappingRange: env.GOOGLE_SHEETS_MAPPING_RANGE,
 });
 
-/** One client (and its token cache) per app; throws a 409 when Google sync is not configured. */
+/** One client per app; throws a 409 when Google sync is not configured. */
 export const createGoogleSheetsProvider = (ctx: Pick<AppContext, 'env' | 'io'>): (() => GoogleSheetsClient) => {
   let client: GoogleSheetsClient | undefined;
   return () => {

@@ -1,4 +1,3 @@
-import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   MAX_RESPONSE_BYTES,
@@ -9,37 +8,20 @@ import {
   toSheetRange,
 } from '../src/services/google-sheets/google-sheets-client';
 
-const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
-const CONFIG = { spreadsheetId: 'sheet-id', serviceAccountEmail: 'sync@project.iam.gserviceaccount.com', privateKey };
+const CONFIG = { spreadsheetId: 'sheet-id', apiKey: 'test-key' };
 
-interface Call {
-  url: string;
-  auth?: string;
-}
-
-/** `sheets(call)` answers each Sheets request; tokens are numbered access-1, access-2, ... */
-const fakeGoogle = (sheets: (call: Call) => Response) => {
-  const calls: Call[] = [];
-  let tokens = 0;
-  const fn = (async (input: string | URL, init?: RequestInit) => {
+/** `sheets(url)` answers each Sheets request. */
+const fakeGoogle = (sheets: (url: string) => Response) => {
+  const calls: string[] = [];
+  const fn = (async (input: string | URL) => {
     const url = String(input);
-    const call: Call = { url, auth: (init?.headers as Record<string, string> | undefined)?.authorization };
-    calls.push(call);
-    if (url.startsWith('https://oauth2.googleapis.com/token')) {
-      tokens += 1;
-      return new Response(JSON.stringify({ access_token: `access-${tokens}`, expires_in: 3600 }), { status: 200 });
-    }
-    return sheets(call);
+    calls.push(url);
+    return sheets(url);
   }) as typeof fetch;
-  return {
-    fn,
-    calls,
-    tokenCalls: () => calls.filter((call) => call.url.includes('oauth2')).length,
-    sheetCalls: () => calls.filter((call) => call.url.includes('/values/')),
-  };
+  return { fn, calls };
 };
 const values = (rows: unknown[][]) => new Response(JSON.stringify({ values: rows }), { status: 200 });
-const clientFor = (fn: typeof fetch) => createGoogleSheetsClient(CONFIG, { fetch: fn, now: () => 1_700_000_000_000 });
+const clientFor = (fn: typeof fetch) => createGoogleSheetsClient(CONFIG, { fetch: fn });
 
 describe('google sheets range quoting', () => {
   it.each([
@@ -56,7 +38,7 @@ describe('google sheets range quoting', () => {
   it('requests the quoted range, URL-encoded', async () => {
     const google = fakeGoogle(() => values([]));
     await clientFor(google.fn).readRange('0. product');
-    expect(google.sheetCalls().map((call) => call.url.split('?')[0])).toEqual(
+    expect(google.calls.map((url) => url.split('?')[0])).toEqual(
       Array(2).fill("https://sheets.googleapis.com/v4/spreadsheets/sheet-id/values/'0.%20product'"),
     );
   });
@@ -86,25 +68,5 @@ describe('google sheets read caps', () => {
     await expect(clientFor(streamed.fn).readRange('t')).rejects.toMatchObject({ status: 502, message: expect.stringMatching(/quá lớn/) });
     const declared = fakeGoogle(() => new Response('{"values":[]}', { status: 200, headers: { 'content-length': String(MAX_RESPONSE_BYTES + 1) } }));
     await expect(clientFor(declared.fn).readRange('t')).rejects.toMatchObject({ status: 502, message: expect.stringMatching(/quá lớn/) });
-  });
-});
-
-describe('google sheets token refresh on 401', () => {
-  it('drops the cached token on a 401 and retries once with a fresh one', async () => {
-    const google = fakeGoogle((call) => (call.auth === 'Bearer access-1' ? new Response('{}', { status: 401 }) : values([['ok']])));
-    const client = clientFor(google.fn);
-    expect(await client.readRange('t')).toEqual([['ok']]);
-    expect(google.sheetCalls().some((call) => call.auth === 'Bearer access-2')).toBe(true);
-    expect(google.tokenCalls()).toBeGreaterThanOrEqual(2);
-    // The refreshed token is cached from now on.
-    const before = google.tokenCalls();
-    await client.readRange('t');
-    expect(google.tokenCalls()).toBe(before);
-  });
-
-  it('gives up with a clear 502 when the fresh token is refused too (no endless retry)', async () => {
-    const google = fakeGoogle(() => new Response('{}', { status: 401 }));
-    await expect(clientFor(google.fn).readRange('t')).rejects.toMatchObject({ status: 502, message: expect.stringMatching(/từ chối phiên đăng nhập/) });
-    expect(google.sheetCalls()).toHaveLength(4); // 2 grids x (first try + one retry)
   });
 });

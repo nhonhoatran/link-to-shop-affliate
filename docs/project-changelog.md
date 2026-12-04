@@ -4,6 +4,15 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Đồng bộ Google Sheet bằng API key (2026-12-04)
+
+Phạm vi: `apps/api`, `packages/shared`, `infra/docker-compose.yml`, `.env.example` và tài liệu. Chi tiết: [SOP, đồng bộ Google Sheet](./sop-ops-workflow.md#đồng-bộ-trực-tiếp-từ-google-sheet).
+
+- Bỏ tài khoản dịch vụ. Sheet chia sẻ "Bất kỳ ai có đường liên kết" (Người xem), API đọc bằng `GOOGLE_API_KEY` gửi trong header `x-goog-api-key`.
+- **Breaking:** xoá `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`. Cấu hình mới là `GOOGLE_SHEETS_SPREADSHEET_ID` + `GOOGLE_API_KEY`, đặt cả hai hoặc không. Môi trường đã đặt ID mà thiếu `GOOGLE_API_KEY` thì API không khởi động.
+- Key sai (400 `API_KEY_INVALID`) có câu báo lỗi riêng, không lẫn với sai tên tab.
+- Kiểm chứng: 24/24 test Google; đọc Sheet thật qua client mới (tab SP 24 hàng, 22 ô `=IMAGE`; tab món 13 hàng).
+
 ## Tìm kiếm outfit và bộ sưu tập public (2026-12-02)
 
 Phạm vi: `packages/shared`, `apps/api`, `apps/web` và tài liệu. Kế hoạch: `plans/261202-1736-public-outfit-search/plan.md`. Chi tiết: [Kiến trúc, Tìm kiếm public](./system-architecture.md#tìm-kiếm-public).

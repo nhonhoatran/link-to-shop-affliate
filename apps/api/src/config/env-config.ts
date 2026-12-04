@@ -15,12 +15,7 @@ const isTimeZone = (value: string): boolean => {
 const emptyToUndefined = (value: unknown): unknown => (typeof value === 'string' && value.trim() === '' ? undefined : value);
 // Compose passes unset optional variables as empty strings.
 const optionalText = z.preprocess(emptyToUndefined, z.string().optional());
-// Env files often keep the PEM on one line with "\n" escapes (and sometimes wrap it in quotes).
-const pemKey = z.preprocess(
-  (value) => (typeof value === 'string' ? emptyToUndefined(value.trim().replace(/^"|"$/g, '').replace(/\\n/g, '\n').trim()) : value),
-  z.string().includes('-----BEGIN', { error: 'must be a PEM private key' }).optional(),
-);
-const GOOGLE_ALL_OR_NONE = ['GOOGLE_SHEETS_SPREADSHEET_ID', 'GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY'] as const;
+const GOOGLE_ALL_OR_NONE = ['GOOGLE_SHEETS_SPREADSHEET_ID', 'GOOGLE_API_KEY'] as const;
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -74,10 +69,9 @@ export const envSchema = z.object({
   // Downloading a shop picture from a link (catalogue import, "use shop image").
   REMOTE_IMAGE_FETCH_TIMEOUT_MS: positiveInt.default(10_000),
 
-  // Read-only sync from Google Sheets: the first three together, or none of them.
+  // Read-only sync from a link-shared Google Sheet: both together, or neither.
   GOOGLE_SHEETS_SPREADSHEET_ID: optionalText,
-  GOOGLE_SERVICE_ACCOUNT_EMAIL: optionalText,
-  GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: pemKey,
+  GOOGLE_API_KEY: optionalText,
   GOOGLE_SHEETS_PRODUCT_RANGE: z.preprocess(emptyToUndefined, z.string().min(1).default('0. product')),
   GOOGLE_SHEETS_MAPPING_RANGE: z.preprocess(emptyToUndefined, z.string().min(1).default('2. outfit_product')),
 

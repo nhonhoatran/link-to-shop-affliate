@@ -238,39 +238,35 @@ Chưa kiểm chứng: tiêu đề cột trong Google Sheet thật. Drive chưa k
 
 ## Đồng bộ trực tiếp từ Google Sheet
 
-Tuỳ chọn. Khi đã cấu hình, API đọc Sheet bằng tài khoản dịch vụ (chỉ đọc) và chạy đúng preview/apply như dán tay. Khi chưa cấu hình, nút ẩn và luồng dán tay vẫn dùng được.
+Tuỳ chọn. Khi đã cấu hình, API đọc Sheet đã chia sẻ "Bất kỳ ai có đường liên kết" bằng API key (chỉ đọc) và chạy đúng preview/apply như dán tay. Khi chưa cấu hình, nút ẩn và luồng dán tay vẫn dùng được.
 
 ### Biến môi trường
 
 | Biến | Mặc định | Ghi chú |
 |------|----------|---------|
 | `GOOGLE_SHEETS_SPREADSHEET_ID` | — | ID trong URL Sheet (`docs.google.com/spreadsheets/d/<ID>/…`) |
-| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | — | `client_email` trong khoá JSON |
-| `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | — | `private_key` trong khoá JSON. Khoá PEM trên một dòng, `\n` được đổi thành xuống dòng |
+| `GOOGLE_API_KEY` | — | API key Google Cloud, chỉ cho phép Google Sheets API |
 | `GOOGLE_SHEETS_PRODUCT_RANGE` | `0. product` | Tên tab đọc danh mục SP |
 | `GOOGLE_SHEETS_MAPPING_RANGE` | `2. outfit_product` | Tên tab đọc món của outfit |
 
-- Ba biến đầu đặt cả ba hoặc không đặt biến nào. Đặt thiếu một phần thì API không khởi động (`apps/api/src/config/env-config.ts`). Giá trị rỗng được coi là chưa đặt.
-- Khoá riêng và ID không đi vào log và không trả qua API. `GET /api/admin/sheet-import/google` chỉ trả `configured` và hai tên tab.
-- Không commit `.env`, `.env.prod` hoặc file khoá JSON.
+- Hai biến đầu đặt cả hai hoặc không đặt biến nào. Đặt thiếu một biến thì API không khởi động (`apps/api/src/config/env-config.ts`). Giá trị rỗng được coi là chưa đặt.
+- API key và ID không đi vào log và không trả qua API. `GET /api/admin/sheet-import/google` chỉ trả `configured` và hai tên tab.
+- Không commit `.env` hoặc `.env.prod`.
+- Ai có link Sheet đều xem được nội dung Sheet. Không để dữ liệu nhạy cảm trong Sheet này.
 
-### Thiết lập tài khoản dịch vụ (5 bước)
+### Thiết lập (4 bước)
 
-1. Vào Google Cloud Console, tạo hoặc chọn một project, rồi bật **Google Sheets API**.
-2. Vào IAM & Admin > Service Accounts > Create. Không cần gán role.
-3. Mở tài khoản vừa tạo > Keys > Add key > JSON. Tải file về máy, không lưu vào repo.
-4. Đặt vào `.env` (hoặc `.env.prod`): `GOOGLE_SERVICE_ACCOUNT_EMAIL` lấy từ `client_email`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` lấy từ `private_key` (viết trên một dòng, xuống dòng thành `\n`), và `GOOGLE_SHEETS_SPREADSHEET_ID`.
-5. Mở Sheet > Chia sẻ > thêm email của tài khoản dịch vụ với quyền **Người xem** (Viewer). Kiểm tra tên tab khớp hai biến range, rồi khởi động lại API.
-
-Quyền chỉ đọc: scope `https://www.googleapis.com/auth/spreadsheets.readonly`.
+1. Vào Google Cloud Console, tạo hoặc chọn một project. Vào APIs & Services > Library, bật **Google Sheets API**.
+2. Vào APIs & Services > Credentials > Create credentials > **API key**. Ở *API restrictions* chỉ chọn **Google Sheets API**. Không gắn tài khoản dịch vụ.
+3. Mở Sheet > Chia sẻ > *Quyền truy cập chung*: **Bất kỳ ai có đường liên kết**, vai trò **Người xem**.
+4. Đặt vào `.env` (hoặc `.env.prod`): `GOOGLE_SHEETS_SPREADSHEET_ID` (đoạn giữa `/d/` và `/edit` trong URL Sheet) và `GOOGLE_API_KEY`. Kiểm tra tên tab khớp hai biến range, rồi khởi động lại API.
 
 ### Cách API đọc Sheet
 
-- Token: JWT RS256 ký bằng khoá riêng, đổi lấy access token tại `oauth2.googleapis.com`. Token được cache đến gần hết hạn (trừ 60 giây). Host cố định; địa chỉ không lấy từ request hay từ nội dung Sheet.
+- API key gửi trong header `x-goog-api-key`, không nằm trên URL. Host cố định `sheets.googleapis.com`; địa chỉ không lấy từ request hay từ nội dung Sheet.
 - Mỗi lần đọc tab gọi `values.get` hai lần: `FORMATTED_VALUE` (giá trị hiển thị) và `FORMULA`. Ô nào trong bản FORMULA bắt đầu bằng `=IMAGE(` hoặc `=HYPERLINK(` thì lấy công thức, các ô khác lấy bản hiển thị. Lý do: FORMULA trả số và phần trăm dạng thô (10% thành 0.1).
 - Tên tab được gửi trong dấu nháy đơn (`'0. product'`), dấu nháy trong tên được nhân đôi. Range có `!` hoặc đã có nháy thì gửi nguyên.
 - Giới hạn vùng đọc: tối đa **5.000 hàng** và **60 cột**, và tối đa **8 MiB** phản hồi (kiểm theo `content-length` và theo số byte nhận được). Vượt thì 502 "Vùng đọc quá lớn… thu hẹp vùng GOOGLE_SHEETS_*_RANGE".
-- Token: gặp 401 từ Sheets thì bỏ token đã cache và thử lại một lần với token mới. Vẫn 401 thì 502.
 - Lưới chuỗi thu được đi qua cùng bộ xử lý như dán tay ([Nhập từ Google Sheet](#nhập-từ-google-sheet)). Redirect bị tắt, mỗi request có timeout 15 giây.
 
 ### Endpoint
@@ -284,7 +280,7 @@ Quyền chỉ đọc: scope `https://www.googleapis.com/auth/spreadsheets.readon
 | Mã | Khi nào | Nội dung |
 |----|---------|----------|
 | 409 `CONFLICT` | Chưa cấu hình (mọi route POST) | "Chưa cấu hình đồng bộ Google Sheet…" |
-| 502 `INTERNAL_ERROR` | Google báo lỗi | 403: chưa chia sẻ Sheet cho tài khoản dịch vụ, hoặc chưa bật API. 404/400: sai ID hoặc sai tên tab. 401: phiên bị từ chối. 429: bị giới hạn tần suất. Khác: "Google Sheets báo lỗi (HTTP …)". Lỗi mạng và khoá không đọc được cũng trả 502 kèm câu tiếng Việt |
+| 502 `INTERNAL_ERROR` | Google báo lỗi | 403: Sheet chưa chia sẻ "Bất kỳ ai có đường liên kết", hoặc key chưa được phép dùng Sheets API. 400 lý do `API_KEY_INVALID`: key sai. 404/400 khác: sai ID hoặc sai tên tab. 429: bị giới hạn tần suất. Khác: "Google Sheets báo lỗi (HTTP …)". Lỗi mạng cũng trả 502 kèm câu tiếng Việt |
 
 ### Giao diện
 

@@ -1,4 +1,3 @@
-import { createPublicKey, createVerify, generateKeyPairSync } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { parseEnv } from '../src/config/env-config';
 import { OutfitModel } from '../src/models/outfit-model';
@@ -9,25 +8,17 @@ import { seedOutfit } from './helpers/product-fixtures';
 import { startTestApp, type TestApp } from './helpers/test-app';
 import supertest from 'supertest';
 
-const { privateKey, publicKey } = generateKeyPairSync('rsa', {
-  modulusLength: 2048,
-  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-  publicKeyEncoding: { type: 'spki', format: 'pem' },
-});
-const SERVICE_EMAIL = 'sync@project.iam.gserviceaccount.com';
+const API_KEY = 'AIza-test-key';
 const SHEET_ID = 'sheet-id-123';
-const GOOGLE_ENV = {
-  GOOGLE_SHEETS_SPREADSHEET_ID: SHEET_ID,
-  GOOGLE_SERVICE_ACCOUNT_EMAIL: SERVICE_EMAIL,
-  // "\n" escapes, as kept in a one-line env file
-  GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey.replace(/\n/g, '\\n'),
-};
+const CONFIG = { spreadsheetId: SHEET_ID, apiKey: API_KEY };
+const GOOGLE_ENV = { GOOGLE_SHEETS_SPREADSHEET_ID: SHEET_ID, GOOGLE_API_KEY: API_KEY };
 
 interface FakeGoogle {
   fn: typeof fetch;
-  calls: { url: string; auth?: string; body?: string }[];
-  /** Overrides by exact status for the sheets host. */
+  calls: { url: string; apiKey?: string }[];
+  /** Status (and optional error body) answered for every Sheets request. */
   sheetsStatus: number;
+  errorBody: unknown;
 }
 
 const HEADER = ['Mã SP', 'Tên', 'Link affiliate', 'Ảnh', 'Giá'];
@@ -38,13 +29,13 @@ const createFakeGoogle = (formatted: unknown[][] = FORMATTED, formulas: unknown[
   const state: FakeGoogle = {
     calls: [],
     sheetsStatus: 200,
+    errorBody: { error: { message: 'nope' } },
     fn: (async (input: string | URL, init?: RequestInit) => {
       const url = String(input);
       const headers = (init?.headers ?? {}) as Record<string, string>;
-      state.calls.push({ url, auth: headers.authorization, body: init?.body ? String(init.body) : undefined });
+      state.calls.push({ url, apiKey: headers['x-goog-api-key'] });
       const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-      if (url.startsWith('https://oauth2.googleapis.com/token')) return json(200, { access_token: 'access-token-1', expires_in: 3600 });
-      if (state.sheetsStatus !== 200) return json(state.sheetsStatus, { error: { message: 'nope' } });
+      if (state.sheetsStatus !== 200) return json(state.sheetsStatus, state.errorBody);
       return json(200, { values: url.includes('valueRenderOption=FORMULA') ? formulas : formatted });
     }) as typeof fetch,
   };
@@ -52,49 +43,16 @@ const createFakeGoogle = (formatted: unknown[][] = FORMATTED, formulas: unknown[
 };
 
 describe('google sheets client', () => {
-  it('signs a verifiable RS256 JWT with the readonly scope and merges only IMAGE formulas', async () => {
+  it('sends the API key as a header (never in the URL) and merges only IMAGE formulas', async () => {
     const google = createFakeGoogle();
-    const client = createGoogleSheetsClient(
-      { spreadsheetId: SHEET_ID, serviceAccountEmail: SERVICE_EMAIL, privateKey },
-      { fetch: google.fn, now: () => 1_700_000_000_000 },
-    );
-    const rows = await client.readRange('0. product');
+    const rows = await createGoogleSheetsClient(CONFIG, { fetch: google.fn }).readRange('0. product');
     expect(rows[1]).toEqual(['P1', 'Áo blazer', 'https://shop.example.com/p1', '=IMAGE("https://img.example.com/p1.jpg")', '289.000đ']);
 
-    const [tokenCall, ...sheetCalls] = google.calls;
-    expect(tokenCall!.url).toBe('https://oauth2.googleapis.com/token');
-    const params = new URLSearchParams(tokenCall!.body);
-    expect(params.get('grant_type')).toBe('urn:ietf:params:oauth:grant-type:jwt-bearer');
-    const [head, claims, signature] = params.get('assertion')!.split('.');
-    expect(JSON.parse(Buffer.from(head!, 'base64url').toString())).toEqual({ alg: 'RS256', typ: 'JWT' });
-    expect(JSON.parse(Buffer.from(claims!, 'base64url').toString())).toEqual({
-      iss: SERVICE_EMAIL,
-      scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
-      aud: 'https://oauth2.googleapis.com/token',
-      iat: 1_700_000_000,
-      exp: 1_700_003_600,
-    });
-    expect(createVerify('RSA-SHA256').update(`${head}.${claims}`).verify(createPublicKey(publicKey), Buffer.from(signature!, 'base64url'))).toBe(true);
-
-    expect(sheetCalls.map((call) => call.url).sort()).toEqual([
+    expect(google.calls.map((call) => call.url).sort()).toEqual([
       `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/'0.%20product'?valueRenderOption=FORMATTED_VALUE&majorDimension=ROWS`,
       `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/'0.%20product'?valueRenderOption=FORMULA&majorDimension=ROWS`,
     ]);
-    expect(sheetCalls.every((call) => call.auth === 'Bearer access-token-1')).toBe(true);
-  });
-
-  it('caches the token until expiry minus 60 s, then asks again', async () => {
-    const google = createFakeGoogle();
-    let now = 0;
-    const client = createGoogleSheetsClient({ spreadsheetId: SHEET_ID, serviceAccountEmail: SERVICE_EMAIL, privateKey }, { fetch: google.fn, now: () => now });
-    const tokenCalls = () => google.calls.filter((call) => call.url.includes('oauth2')).length;
-    await client.readRange('t');
-    now = 3_539_000;
-    await client.readRange('t');
-    expect(tokenCalls()).toBe(1);
-    now = 3_541_000;
-    await client.readRange('t');
-    expect(tokenCalls()).toBe(2);
+    expect(google.calls.every((call) => call.apiKey === API_KEY && !call.url.includes(API_KEY))).toBe(true);
   });
 
   it('merges ragged grids and keeps non-IMAGE/HYPERLINK formulas out', () => {
@@ -104,25 +62,26 @@ describe('google sheets client', () => {
     ]);
   });
 
+  const invalidKey = { error: { status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } };
   it.each([
-    [403, /chưa được chia sẻ/],
-    [404, /Không tìm thấy Sheet hoặc tab "0\. product"/],
-    [429, /giới hạn/],
-  ])('explains Google status %i in Vietnamese', async (status, message) => {
+    [403, undefined, /Bất kỳ ai có đường liên kết/],
+    [404, undefined, /Không tìm thấy Sheet hoặc tab "0\. product"/],
+    [400, undefined, /Không tìm thấy Sheet hoặc tab "0\. product"/],
+    [400, invalidKey, /Google từ chối API key/],
+    [429, undefined, /giới hạn/],
+  ])('explains Google status %i in Vietnamese', async (status, body, message) => {
     const google = createFakeGoogle();
     google.sheetsStatus = status;
-    const client = createGoogleSheetsClient({ spreadsheetId: SHEET_ID, serviceAccountEmail: SERVICE_EMAIL, privateKey }, { fetch: google.fn });
+    if (body) google.errorBody = body;
+    const client = createGoogleSheetsClient(CONFIG, { fetch: google.fn });
     await expect(client.readRange('0. product')).rejects.toMatchObject({ status: 502, message: expect.stringMatching(message) });
   });
 
-  it('reports an unreadable key and network failures without leaking secrets', async () => {
-    const bad = createGoogleSheetsClient({ spreadsheetId: SHEET_ID, serviceAccountEmail: SERVICE_EMAIL, privateKey: 'not a key' }, { fetch: createFakeGoogle().fn });
-    await expect(bad.readRange('t')).rejects.toMatchObject({ message: expect.stringMatching(/Khoá riêng/) });
-    const offline = createGoogleSheetsClient(
-      { spreadsheetId: SHEET_ID, serviceAccountEmail: SERVICE_EMAIL, privateKey },
-      { fetch: (async () => { throw new Error('ECONNREFUSED'); }) as typeof fetch },
-    );
-    await expect(offline.readRange('t')).rejects.toMatchObject({ message: expect.stringMatching(/Không kết nối được Google/) });
+  it('reports network failures without leaking the key', async () => {
+    const offline = createGoogleSheetsClient(CONFIG, { fetch: (async () => { throw new Error('ECONNREFUSED'); }) as typeof fetch });
+    const error = (await offline.readRange('t').catch((caught: unknown) => caught)) as Error;
+    expect(error.message).toMatch(/Không kết nối được Google/);
+    expect(error.message).not.toContain(API_KEY);
   });
 });
 
@@ -133,18 +92,18 @@ describe('google env validation', () => {
     WEB_REVALIDATE_URL: 'http://web:3000/api/revalidate', REVALIDATE_SECRET: 'revalidate-secret-1234', ALLOWED_ORIGIN: 'http://localhost',
   };
 
-  it('accepts none (empty strings count as unset) or all three, with defaults and unescaped key', () => {
-    const none = parseEnv({ ...base, GOOGLE_SHEETS_SPREADSHEET_ID: '', GOOGLE_SERVICE_ACCOUNT_EMAIL: '', GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: '', GOOGLE_SHEETS_PRODUCT_RANGE: '' });
+  it('accepts neither (empty strings count as unset) or both, with default tab names', () => {
+    const none = parseEnv({ ...base, GOOGLE_SHEETS_SPREADSHEET_ID: '', GOOGLE_API_KEY: '', GOOGLE_SHEETS_PRODUCT_RANGE: '' });
     expect(none.GOOGLE_SHEETS_SPREADSHEET_ID).toBeUndefined();
     expect(none.GOOGLE_SHEETS_PRODUCT_RANGE).toBe('0. product');
     expect(none.GOOGLE_SHEETS_MAPPING_RANGE).toBe('2. outfit_product');
-    const all = parseEnv({ ...base, ...GOOGLE_ENV });
-    expect(all.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY).toBe(privateKey.trim());
+    const both = parseEnv({ ...base, ...GOOGLE_ENV });
+    expect(both.GOOGLE_API_KEY).toBe(API_KEY);
   });
 
-  it('rejects a partial setup and a non-PEM key with a clear message', () => {
-    expect(() => parseEnv({ ...base, GOOGLE_SHEETS_SPREADSHEET_ID: 'x' })).toThrow(/GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY.*together/);
-    expect(() => parseEnv({ ...base, ...GOOGLE_ENV, GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: 'abc' })).toThrow(/PEM/);
+  it('rejects a partial setup with a clear message', () => {
+    expect(() => parseEnv({ ...base, GOOGLE_SHEETS_SPREADSHEET_ID: 'x' })).toThrow(/GOOGLE_API_KEY: .*together/);
+    expect(() => parseEnv({ ...base, GOOGLE_API_KEY: 'k' })).toThrow(/GOOGLE_SHEETS_SPREADSHEET_ID: .*together/);
   });
 });
 
@@ -167,10 +126,11 @@ describe('google sheet sync routes', () => {
     const status = await api.get('/api/admin/sheet-import/google');
     expect(status.body).toEqual({ configured: true, productRange: '0. product', mappingRange: '2. outfit_product' });
     expect(JSON.stringify(status.body)).not.toContain(SHEET_ID);
+    expect(JSON.stringify(status.body)).not.toContain(API_KEY);
   });
 
   it('answers 409 for every Google route when not configured, and old routes keep working', async () => {
-    const api = await adminApiWithIo(configured, { fetch: createFakeGoogle().fn }, { GOOGLE_SHEETS_SPREADSHEET_ID: undefined, GOOGLE_SERVICE_ACCOUNT_EMAIL: undefined, GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: undefined }, 'plain-admin@example.com');
+    const api = await adminApiWithIo(configured, { fetch: createFakeGoogle().fn }, { GOOGLE_SHEETS_SPREADSHEET_ID: undefined, GOOGLE_API_KEY: undefined }, 'plain-admin@example.com');
     expect((await api.get('/api/admin/sheet-import/google')).body).toMatchObject({ configured: false });
     for (const [path, body] of [['products/preview', {}], ['products/apply', {}], ['mapping/preview', { outfitNumber: 1 }], ['mapping/apply', { outfitNumber: 1 }]] as const) {
       const response = await api.post(`/api/admin/sheet-import/google/${path}`, body);
@@ -201,7 +161,7 @@ describe('google sheet sync routes', () => {
     google.sheetsStatus = 403;
     const denied = await api.post('/api/admin/sheet-import/google/products/preview', {});
     expect(denied.status).toBe(502);
-    expect(denied.body.error.message).toMatch(/chưa được chia sẻ/);
+    expect(denied.body.error.message).toMatch(/Bất kỳ ai có đường liên kết/);
 
     google.sheetsStatus = 200;
     expect((await api.post('/api/admin/sheet-import/google/mapping/preview', { outfitNumber: 99 })).status).toBe(404);

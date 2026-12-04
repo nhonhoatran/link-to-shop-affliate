@@ -212,7 +212,7 @@ Plan: `plans/261130-0921-sop-ops-workflow-support/`. Trạng thái: **xong** (20
 | Giá danh mục đổi trong lúc apply mapping tải ảnh | Ghi lan giá với `timestamps: false` nên guard `updatedAt` không thấy | Đọc lại SP ngay trước khi ghi |
 | Ô số outfit trống trong Sheet có ô gộp | Parser không kế thừa dòng trên | Xác nhận với Sheet thật |
 | E2E feed giả định `homeMode` = `feed`, DB dev đang `sections` | Lần chạy e2e đặt tạm `feed` bằng `$set`, rồi khôi phục `sections` | Đặt DB riêng cho e2e, hoặc đặt `homeMode` trước khi chạy và khôi phục sau |
-| Đồng bộ Google Sheet chưa chạy với Google thật | Test dùng fetch giả. Chưa có Sheet và tài khoản dịch vụ thật được kiểm | Làm theo [thiết lập 5 bước](./sop-ops-workflow.md#thiết-lập-tài-khoản-dịch-vụ-5-bước), chạy `GET …/google` và preview |
+| Đồng bộ Google Sheet chưa preview/apply qua admin với Google thật | Đã đọc được Sheet thật bằng API key (2026-12-04, tab SP 24 hàng, 22 ô `=IMAGE`). Chưa chạy preview/apply trên UI | Theo [thiết lập 4 bước](./sop-ops-workflow.md#thiết-lập-4-bước), chạy `GET …/google` và preview |
 | Cron đồng bộ trên VPS chưa chạy thử | Đường dẫn và lệnh trong [triển khai](./deployment-guide.md#đồng-bộ-google-sheet) là ví dụ | Chạy thử một lần, xem log và mã thoát |
 | Kết quả kiểm đích đến trên shop thật | Nhiều shop chặn bot cho `unverified` | Đo tỉ lệ trên dữ liệu thật, chốt cách xử lý |
 | Trạng thái trong file phase | `plan.md` đã ghi `completed`, nhưng header của phase 02–06 vẫn ghi "Pending" | Cập nhật header từng file phase |
