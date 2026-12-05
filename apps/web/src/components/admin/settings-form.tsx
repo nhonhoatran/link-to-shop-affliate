@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { API_PATHS, settingsInputSchema, type AdminSettingsDto } from '@under30ss/shared';
 import { useAdminToast } from '@/components/admin/shell/use-admin-toast';
 import { useFormSubmit } from '@/hooks/admin/use-form-submit';
@@ -14,6 +14,8 @@ import { AdminPanel } from './admin-panel';
 import { EditorTabs, type EditorTabPanel } from './editor-tabs';
 import { FormError } from './field-error';
 import { SaveStatusText } from './save-status-text';
+import { fromAdminAi } from './settings/settings-ai-form-state';
+import { SettingsAiTab } from './settings/settings-ai-tab';
 import { SettingsAnnouncementFields } from './settings/settings-announcement-fields';
 import { SettingsCollectionsNavFields } from './settings/settings-collections-nav-fields';
 import { SettingsContactFields } from './settings/settings-contact-fields';
@@ -51,13 +53,18 @@ export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: Set
     setState((current) => ({ ...current, ...patch }));
   };
 
+  const changeAi = useCallback((patch: Partial<SettingsFormState['ai']>) => {
+    setDirty(true);
+    setState((current) => ({ ...current, ai: { ...current.ai, ...patch } }));
+  }, []);
+
   const onSubmit = handle(
     settingsInputSchema,
     () => toSettingsInput(state),
     async (data) => {
       const saved = await apiFetch<AdminSettingsDto>(API_PATHS.admin.settings, { method: 'PUT', json: data });
-      // Clears the typed key (never shown again) and shows the Sheet ID taken out of a pasted link.
-      setState((current) => ({ ...current, googleSheet: fromGoogleSheet(saved.googleSheet) }));
+      // Clears the typed keys (never shown again) and shows the Sheet ID taken out of a pasted link.
+      setState((current) => ({ ...current, googleSheet: fromGoogleSheet(saved.googleSheet), ai: fromAdminAi(saved.ai) }));
       setDirty(false);
       setSaved(true);
       toast.success('Đã lưu cài đặt');
@@ -121,6 +128,9 @@ export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: Set
         errors={errors}
         onChange={(patch) => change({ googleSheet: { ...state.googleSheet, ...patch } })}
       />
+    ),
+    ai: (
+      <SettingsAiTab values={state.ai} errors={errors} onChange={changeAi} />
     ),
   };
   // The stack goes on an inner div: its display rule would override the panel's `hidden` attribute.

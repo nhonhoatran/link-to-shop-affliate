@@ -7,6 +7,7 @@ import {
   type ImageWithUrl,
   type SettingsInput,
 } from '@under30ss/shared';
+import { fromAdminAi, toAiInput, type AiValues } from './settings-ai-form-state';
 
 export interface LinkRow {
   key: number;
@@ -64,6 +65,7 @@ export interface SettingsFormState {
   columns: FooterColumnRow[];
   social: LinkRow[];
   googleSheet: GoogleSheetValues;
+  ai: AiValues;
 }
 
 // React keys only: never rendered, so values need not match between server and client.
@@ -118,6 +120,7 @@ export function fromAdminSettings(initial: AdminSettingsDto): SettingsFormState 
     })),
     social: (initial.footer?.social ?? []).map(toRow),
     googleSheet: fromGoogleSheet(initial.googleSheet),
+    ai: fromAdminAi(initial.ai),
   };
 }
 
@@ -183,6 +186,7 @@ export function toSettingsInput(state: SettingsFormState): unknown {
       ...(href === '' ? {} : { href }),
     },
     googleSheet: toGoogleSheetInput(state.googleSheet),
+    ai: toAiInput(state.ai),
   };
   return input;
 }

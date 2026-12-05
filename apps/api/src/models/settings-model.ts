@@ -22,6 +22,8 @@ export interface SettingsDoc {
   newsletterConsentVersion?: number;
   /** apiKey is write-only: admin DTOs carry only its last characters. */
   googleSheet?: { spreadsheetId?: string; apiKey?: string; productRange?: string; mappingRange?: string };
+  /** Raw stored value: re-parsed through aiSettingsInputSchema on every read. provider.apiKey is write-only. */
+  ai?: unknown;
   updatedAt: Date;
 }
 
@@ -48,6 +50,7 @@ const settingsSchema = new Schema<SettingsDoc>(
     announcement: Schema.Types.Mixed,
     newsletterConsent: Schema.Types.Mixed,
     newsletterConsentVersion: Number,
+    ai: Schema.Types.Mixed,
     googleSheet: new Schema(
       { spreadsheetId: String, apiKey: String, productRange: String, mappingRange: String },
       { _id: false },

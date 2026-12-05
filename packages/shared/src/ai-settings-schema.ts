@@ -14,7 +14,15 @@ export const DEFAULT_AI_LIMITS = {
   minFreeMemoryMb: 700, posterBatchMax: 10, attachmentRetentionDays: 7, jobRetentionDays: 180, jobsPageSize: 20,
 } as const;
 
+/** Technical ceilings of each limit, shared by the schema and the admin form. */
+export const AI_LIMIT_RANGES: { [K in keyof typeof DEFAULT_AI_LIMITS]: readonly [min: number, max: number] } = {
+  concurrency: [1, 4], maxQueued: [1, 200], timeoutSeconds: [30, 900], maxOutputKb: [64, 4096], imageMaxEdge: [512, 4096],
+  maxImagesPerJob: [1, 16], minFreeMemoryMb: [300, 2048], posterBatchMax: [1, 50], attachmentRetentionDays: [1, 90],
+  jobRetentionDays: [7, 3650], jobsPageSize: [5, 100],
+};
+
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
+const limit = (key: keyof typeof AI_LIMIT_RANGES) => int(...AI_LIMIT_RANGES[key]);
 // These values reach the worker's generated config.toml and the Codex argv/env, so only plain printable ASCII is accepted.
 const UNSAFE_URL_CHARS = /[^\x21-\x7E]|["'\\`<>{}|^]/;
 export const aiBaseUrlSchema = z.string().trim().max(2048).refine((value) => {
@@ -37,17 +45,17 @@ const providerInputSchema = z.object({
   apiKey: aiApiKeySchema.nullable().optional(),
 });
 const limitsInputSchema = z.object({
-  concurrency: int(1, 4).optional(),
-  maxQueued: int(1, 200).optional(),
-  timeoutSeconds: int(30, 900).optional(),
-  maxOutputKb: int(64, 4096).optional(),
-  imageMaxEdge: int(512, 4096).optional(),
-  maxImagesPerJob: int(1, 16).optional(),
-  minFreeMemoryMb: int(300, 2048).optional(),
-  posterBatchMax: int(1, 50).optional(),
-  attachmentRetentionDays: int(1, 90).optional(),
-  jobRetentionDays: int(7, 3650).optional(),
-  jobsPageSize: int(5, 100).optional(),
+  concurrency: limit('concurrency').optional(),
+  maxQueued: limit('maxQueued').optional(),
+  timeoutSeconds: limit('timeoutSeconds').optional(),
+  maxOutputKb: limit('maxOutputKb').optional(),
+  imageMaxEdge: limit('imageMaxEdge').optional(),
+  maxImagesPerJob: limit('maxImagesPerJob').optional(),
+  minFreeMemoryMb: limit('minFreeMemoryMb').optional(),
+  posterBatchMax: limit('posterBatchMax').optional(),
+  attachmentRetentionDays: limit('attachmentRetentionDays').optional(),
+  jobRetentionDays: limit('jobRetentionDays').optional(),
+  jobsPageSize: limit('jobsPageSize').optional(),
 });
 // Absent `enabled` = on; absent `prompt` = the default prompt of that feature.
 const featureInputSchema = z.object({ enabled: z.boolean().optional(), prompt: promptSchema.optional() });
