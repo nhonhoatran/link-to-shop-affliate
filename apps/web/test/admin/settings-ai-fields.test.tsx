@@ -161,4 +161,22 @@ describe('Settings › AI', () => {
     await waitFor(() => expect(document.getElementById('settings-ai-limit-minFreeMemoryMb')).toHaveFocus());
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('reads Vietnamese thousands separators and blocks text that is not a whole number', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue(jsonResponse(base));
+    render(<SettingsForm initial={base} initialTab="ai" />);
+
+    await user.type(document.getElementById('settings-ai-limit-imageMaxEdge')!, '1.600');
+    await user.type(document.getElementById('settings-ai-limit-jobsPageSize')!, '1,5');
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    expect(await screen.findByText('Nhập số nguyên')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await user.clear(document.getElementById('settings-ai-limit-jobsPageSize')!);
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentAi().limits).toEqual({ imageMaxEdge: 1600 });
+  });
 });

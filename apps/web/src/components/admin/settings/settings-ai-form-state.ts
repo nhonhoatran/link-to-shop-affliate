@@ -7,6 +7,7 @@ import {
   type AiSettingsInput,
 } from '@under30ss/shared';
 import type { AiLimitKey } from './settings-ai-copy';
+import { parseAdminIntegerInput } from '@/lib/parse-admin-integer-input';
 
 export interface AiFeatureValues {
   enabled: boolean;
@@ -67,7 +68,11 @@ export const toAiInput = (ai: AiValues): AiSettingsInput => ({
     ...optionalText('model', ai.model),
     ...(ai.removeApiKey ? { apiKey: null } : optionalText('apiKey', ai.apiKey)),
   },
-  limits: Object.fromEntries(AI_LIMIT_KEYS.filter((key) => ai.limits[key].trim() !== '').map((key) => [key, Number(ai.limits[key])])),
+  // Blank is left out (system default); 'invalid' becomes NaN so the schema flags the field and blocks the save.
+  limits: Object.fromEntries(AI_LIMIT_KEYS.flatMap((key) => {
+    const parsed = parseAdminIntegerInput(ai.limits[key]);
+    return parsed === null ? [] : [[key, parsed === 'invalid' ? Number.NaN : parsed]];
+  })),
   features: {
     content: toFeatureInput(ai.features.content, 'content'),
     imagePrompts: { ...toFeatureInput(ai.features.imagePrompts, 'imagePrompts'), includeItemImages: ai.includeItemImages },

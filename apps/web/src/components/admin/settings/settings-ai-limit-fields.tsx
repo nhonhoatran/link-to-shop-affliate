@@ -3,6 +3,7 @@ import { AdminFormField } from '../admin-form-field';
 import { AdminPanel } from '../admin-panel';
 import type { FieldErrors } from '../validation-messages';
 import { AI_DEFAULT_HINT, AI_LIMIT_FIELDS } from './settings-ai-copy';
+import { formatNumber } from './settings-automation-copy';
 import { AI_LIMIT_KEYS, type AiValues } from './settings-ai-form-state';
 
 interface SettingsAiLimitFieldsProps {
@@ -22,18 +23,16 @@ export function SettingsAiLimitFields({ values, errors, onChange }: SettingsAiLi
             key={key}
             id={`settings-ai-limit-${key}`}
             label={`${label} (${unit})`}
-            hint={`${AI_DEFAULT_HINT} (${DEFAULT_AI_LIMITS[key]} ${unit}). Cho phép từ ${min} đến ${max}.`}
+            hint={`${AI_DEFAULT_HINT} (${formatNumber(DEFAULT_AI_LIMITS[key])} ${unit}). Cho phép từ ${formatNumber(min)} đến ${formatNumber(max)}.`}
             error={errors[`ai.limits.${key}`]}
           >
             {(control) => (
               <input
                 {...control}
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={min}
-                max={max}
-                step={1}
-                placeholder={String(DEFAULT_AI_LIMITS[key])}
+                autoComplete="off"
+                placeholder={formatNumber(DEFAULT_AI_LIMITS[key])}
                 value={values.limits[key]}
                 onChange={(e) => onChange({ limits: { ...values.limits, [key]: e.target.value } })}
               />
