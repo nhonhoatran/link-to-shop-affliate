@@ -5,6 +5,7 @@ import { SheetSyncRunModel } from '../src/models/sheet-sync-run-model';
 import { drainActiveWork, errorTag, markStopping, resetStopping, trackWork } from '../src/services/automation/automation-lifecycle';
 import { acquireHeldLease, acquireLease, AUTOMATION_LEASE_NAME, LeaseLostError } from '../src/services/automation/job-lease-service';
 import { isAutomationRunning, startManualSheetSync } from '../src/services/automation/sheet-manual-sync';
+import { productSyncStep } from '../src/services/sheet-sync/sheet-sync-product-step';
 import { runSheetSync } from '../src/services/sheet-sync/sheet-sync-run-service';
 import type { SyncStep } from '../src/services/sheet-sync/sheet-sync-steps';
 import { createFakeGoogle, GOOD_ROW, PRODUCT_HEADER, storeSettings, type FakeGoogle } from './helpers/sheet-sync-test-kit';
@@ -28,7 +29,8 @@ beforeEach(async () => {
   resetStopping();
 });
 
-const deps = () => ({ ctx: { ...testApp.ctx, io: { fetch: google.fn } } });
+// The fake Sheet answers every tab with the product grid, so only the product step runs here.
+const deps = () => ({ ctx: { ...testApp.ctx, io: { fetch: google.fn } }, steps: [productSyncStep] });
 
 describe('manual sync start', () => {
   it('returns the run id at once, runs in the background and frees the lease at the end', async () => {

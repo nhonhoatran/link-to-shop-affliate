@@ -52,7 +52,7 @@ Sửa: `sheet-aliases.ts` (`COLLECTION_ALIASES`, `COLLECTION_OUTFIT_ALIASES`), `
 2. Luật + test fixture (C01 "Đang làm" → nháp).
 3. Kế hoạch BST: slug, bìa, thành viên, trạng thái (hàm thuần + test).
 4. Ghi: tạo qua `createCollection` (đã kiểm schema), cập nhật có điều kiện `updatedAt`; thành viên qua service membership sẵn có.
-5. Dòng biến mất + chốt gỡ đăng chung (đếm cộng dồn với P3 trong cùng lượt).
+5. Dòng biến mất + chốt gỡ đăng chung: dùng `env.unpublishBudget` (`createUnpublishBudget(maxUnpublishPerRun)` do run service tạo một lần mỗi lượt, `sheet-unpublish-budget.ts`). Bước gom mọi gỡ đăng muốn làm (BST đổi nháp + BST biến mất) rồi `reserve(tổng)` một lần, tất cả hoặc không; `reserve` trả false → không gỡ BST nào, giữ nội dung, phát issue `sheet-unpublish-blocked` critical (mẫu: `reserveUnpublishes` trong `sheet-outfit-missing.ts`). Outfit đã dùng phần của mình trước đó nên BST chỉ còn phần dư. Test cần ghim `steps` hoặc cấp `unpublishBudget` riêng.
 6. Đăng ký bước, test tích hợp đủ 5 tab bằng fixture.
 
 ## Todo List

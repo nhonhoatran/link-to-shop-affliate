@@ -6,7 +6,9 @@ import { applyFeatured, createOutfit, findOutfitById, upsertOutfitBySlug } from 
 import { replaceOutfitOpsContent } from '../src/services/outfit-ops-service';
 import { collectProductPropagation } from '../src/services/product-propagation-service';
 import { writeOutfitItemsIfUnchanged } from '../src/services/sheet-import/mapping-outfit-write';
+import { ProductModel } from '../src/models/product-model';
 import { adminApi, buildCollectionPayload } from './helpers/content-api';
+import { createOutfitKit, sampleGrids, seedProducts, setOutfitCells } from './helpers/sheet-outfit-test-kit';
 import { buildOutfitPayload } from './helpers/outfit-payloads';
 import { loggedInAgent, startTestApp, type TestApp } from './helpers/test-app';
 
@@ -78,6 +80,26 @@ describe('outfit write paths store searchText', () => {
     expect(stored).toBe(buildOutfitSearchText({ title: created.title, seoDescription: created.seoDescription, items }));
     expect(stored).toContain('ao khoac moi');
     expect(stored).not.toContain('dam den');
+  });
+
+  it('sheet auto-sync create and update store the builder value, keeping the manual seoDescription', async () => {
+    await ProductModel.deleteMany({});
+    await seedProducts();
+    const kit = await createOutfitKit(testApp);
+    const grids = sampleGrids();
+    await kit.run(grids);
+    const created = (await OutfitModel.findOne({ number: 14 }).lean())!;
+    const createdText = await outfitSearchText(String(created._id));
+    expect(createdText).toBe(buildOutfitSearchText({ title: 'Outfit đi làm công sở', items: created.items }));
+    expect(createdText).toContain('blazer');
+
+    await OutfitModel.updateOne({ _id: created._id }, { $set: { seoDescription: 'Mô tả tay' } });
+    setOutfitCells(grids, '#14', { 1: 'Đầm dạo phố' });
+    await kit.run(grids);
+    const updated = (await OutfitModel.findOne({ number: 14 }).lean())!;
+    expect(await outfitSearchText(String(updated._id))).toBe(buildOutfitSearchText({ title: 'Đầm dạo phố', seoDescription: 'Mô tả tay', items: updated.items }));
+    expect(await outfitSearchText(String(updated._id))).toContain('dam dao pho');
+    await ProductModel.deleteMany({});
   });
 
   it('featured, ops and catalogue propagation leave searchText alone', async () => {

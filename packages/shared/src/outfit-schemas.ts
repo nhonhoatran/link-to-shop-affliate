@@ -3,6 +3,7 @@ import { objectIdSchema } from './object-id-schema';
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const MAX_ITEMS_PER_OUTFIT = 30;
+export const OUTFIT_TITLE_MAX = 120;
 // Technical guard on collection memberships per outfit.
 export const MAX_COLLECTIONS_PER_OUTFIT = 24;
 
@@ -88,7 +89,7 @@ export const outfitStatusSchema = z.enum(['draft', 'published']);
 const outfitBaseSchema = z.object({
   slug: outfitSlugSchema,
   number: outfitNumberSchema.optional(),
-  title: z.string().min(1).max(120),
+  title: z.string().min(1).max(OUTFIT_TITLE_MAX),
   seoDescription: z.string().max(300).optional(),
   modelImage: imageRefSchema,
   status: outfitStatusSchema,

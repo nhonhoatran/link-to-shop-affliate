@@ -11,7 +11,7 @@ describe('sheet sync settings', () => {
     for (const raw of [undefined, null, 'x', 5, [], {}]) expect(resolveSheetSyncSettings(raw)).toEqual(DEFAULT_SHEET_SYNC_SETTINGS);
     expect(DEFAULT_SHEET_SYNC_SETTINGS).toMatchObject({
       autoSyncEnabled: false, syncIntervalMinutes: 30, publishStatusWords: ['Đã đăng'], removedRowAction: 'draft',
-      maxUnpublishPerRun: 3, maxImageFetchesPerRun: 20, dailyReportHour: 7, healthCheckEnabled: true,
+      maxUnpublishPerRun: 3, maxImageFetchesPerRun: 20, imageRetryHours: 6, dailyReportHour: 7, healthCheckEnabled: true,
       healthCheckDelayMs: 1500, deadAfterFailedDays: 2, lowStockThreshold: 10, virtualStockThreshold: 1_000_000,
       virtualStockKeywords: ['số ảo'], priceChangeAlertPercent: 10, snapshotRetentionDays: 180,
       resolvedAlertRetentionDays: 90, syncRunRetentionDays: 30,
@@ -29,7 +29,7 @@ describe('sheet sync settings', () => {
 
   it.each([
     ['syncIntervalMinutes', 4], ['syncIntervalMinutes', 1441], ['syncIntervalMinutes', 10.5],
-    ['maxUnpublishPerRun', -1], ['maxUnpublishPerRun', 101], ['maxImageFetchesPerRun', 0],
+    ['maxUnpublishPerRun', -1], ['maxUnpublishPerRun', 101], ['maxImageFetchesPerRun', 0], ['imageRetryHours', 0], ['imageRetryHours', 169],
     ['dailyReportHour', 24], ['healthCheckDelayMs', 199], ['deadAfterFailedDays', 8],
     ['lowStockThreshold', 1_000_001], ['virtualStockThreshold', 999], ['priceChangeAlertPercent', 0],
     ['snapshotRetentionDays', 6], ['resolvedAlertRetentionDays', 366], ['syncRunRetentionDays', 0],
@@ -40,7 +40,7 @@ describe('sheet sync settings', () => {
 
   it('accepts the range edges', () => {
     expect(sheetSyncSettingsInputSchema.safeParse({
-      syncIntervalMinutes: 5, maxUnpublishPerRun: 0, dailyReportHour: 23, lowStockThreshold: 1_000_000,
+      syncIntervalMinutes: 5, maxUnpublishPerRun: 0, imageRetryHours: 168, dailyReportHour: 23, lowStockThreshold: 1_000_000,
       virtualStockThreshold: 1_000_000_000, virtualStockKeywords: [],
     }).success).toBe(true);
   });

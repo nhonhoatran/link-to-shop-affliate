@@ -22,7 +22,7 @@
 Tab "Google Sheet": thêm "Tab outfit", "Tab bộ sưu tập", "Tab outfit của bộ sưu tập" (placeholder = tên mặc định).
 
 Tab "Tự động & cảnh báo" — 4 nhóm, từ trên xuống theo tần suất dùng:
-1. **Đồng bộ tự động**: công tắc "Tự động đồng bộ từ Sheet"; "Mỗi [30] phút"; "Chữ trong cột Trạng thái nghĩa là đã đăng" (danh sách, thêm/xoá từng dòng); "Khi một dòng bị xoá khỏi Sheet" (chọn: Chuyển về nháp / Giữ nguyên); "Gỡ đăng tối đa [3] outfit/BST mỗi lượt (vượt thì dừng gỡ và báo)"; "Tải tối đa [20] ảnh mỗi lượt".
+1. **Đồng bộ tự động**: công tắc "Tự động đồng bộ từ Sheet"; "Mỗi [30] phút"; "Chữ trong cột Trạng thái nghĩa là đã đăng" (danh sách, thêm/xoá từng dòng); "Khi một dòng bị xoá khỏi Sheet" (chọn: Chuyển về nháp / Giữ nguyên); "Gỡ đăng tối đa [3] outfit/BST mỗi lượt (vượt thì dừng gỡ và báo)"; "Tải tối đa [20] ảnh mỗi lượt"; "Ảnh lỗi: thử lại sau [6] giờ" (`imageRetryHours`, 1–168, mặc định 6).
 2. **Báo cáo hằng ngày**: "Chạy lúc [7] giờ"; công tắc "Kiểm link và ảnh"; "Nghỉ [1500] ms giữa 2 lần kiểm"; "Báo link chết sau [2] ngày lỗi liên tiếp".
 3. **Ngưỡng cảnh báo**: "Sắp hết hàng khi tồn ≤ [10]"; "Tồn kho ≥ [1.000.000] coi là số ảo"; "Ghi chú chứa chữ … coi là số ảo"; "Giá đổi từ [10] % thì báo".
 4. **Lưu trữ**: số ngày giữ snapshot / cảnh báo đã hết / lịch sử đồng bộ.

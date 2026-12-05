@@ -2,7 +2,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { OpsAlertModel } from '../src/models/ops-alert-model';
 import { ProductModel } from '../src/models/product-model';
 import { SheetSyncRunModel } from '../src/models/sheet-sync-run-model';
+import { LeaseLostError } from '../src/services/automation/job-lease-service';
 import { NOT_CONFIGURED_MESSAGE } from '../src/services/google-sheets/google-sheet-sync-service';
+import { productSyncStep } from '../src/services/sheet-sync/sheet-sync-product-step';
 import { failStaleSyncRuns, runSheetSync, RUN_ALERT_SCOPE } from '../src/services/sheet-sync/sheet-sync-run-service';
 import { BAD_ROW, createFakeGoogle, GOOD_ROW, PRODUCT_HEADER, storeSettings, type FakeGoogle } from './helpers/sheet-sync-test-kit';
 import { startTestApp, type TestApp } from './helpers/test-app';
@@ -23,7 +25,8 @@ beforeEach(async () => {
   google = createFakeGoogle([PRODUCT_HEADER, GOOD_ROW]);
 });
 
-const run = (apply = true) => runSheetSync({ trigger: 'manual', apply }, { ctx: { ...testApp.ctx, io: { fetch: google.fn } } });
+// The fake Sheet answers every tab with the product grid, so only the product step runs here.
+const run = (apply = true) => runSheetSync({ trigger: 'manual', apply }, { ctx: { ...testApp.ctx, io: { fetch: google.fn } }, steps: [productSyncStep] });
 const openAlerts = (scope: string) => OpsAlertModel.find({ scope, resolvedAt: null }).lean();
 
 describe('sheet sync run: product tab', () => {
@@ -105,6 +108,19 @@ describe('sheet sync run: product tab', () => {
     expect(status).toBe('failed');
     expect(ran).toEqual(['collection']);
     expect((await SheetSyncRunModel.findById(runId).lean())?.error).not.toContain('secret');
+  });
+
+  it('a step that loses its lease mid-way aborts the run: later steps skipped, no alert opened', async () => {
+    const ran: string[] = [];
+    const steps = [
+      { tab: 'outfit' as const, run: async () => Promise.reject(new LeaseLostError()) },
+      { tab: 'collection' as const, run: async () => (ran.push('collection'), { counts: { read: 0, create: 0, update: 0, unchanged: 0, skip: 0, error: 0 }, issues: [] }) },
+    ];
+    const { runId, status } = await runSheetSync({ trigger: 'manual', apply: true }, { ctx: testApp.ctx, steps });
+    expect(status).toBe('failed');
+    expect(ran).toEqual([]);
+    expect((await SheetSyncRunModel.findById(runId).lean())?.error).toContain('Mất quyền chạy');
+    expect(await openAlerts(RUN_ALERT_SCOPE)).toHaveLength(0);
   });
 
   it('marks runs left running by a crash as failed', async () => {

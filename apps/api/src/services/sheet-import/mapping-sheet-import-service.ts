@@ -1,10 +1,7 @@
 import {
   normalizeProductCode,
-  outfitUpdateSchema,
   productCodeSchema,
   type ImageRef,
-  type Outfit,
-  type OutfitItem,
   type ProductInput,
   type SheetImportResult,
   type SheetImportRowResult,
@@ -20,6 +17,7 @@ import { toProductInput } from '../product-mapper';
 import { outfitRevalidationFor } from '../revalidate-web-service';
 import { getUploadMaxMb } from '../settings-service';
 import { MAPPING_ALIASES, MAPPING_REQUIRED } from './sheet-aliases';
+import { outfitRuleMessages } from './outfit-rule-messages';
 import { writeOutfitItemsIfUnchanged } from './mapping-outfit-write';
 import { buildNewItem, changedFields, parseMappingRow, patchItem, type MappingRowInput } from './mapping-sheet-row';
 import { buildResult, isUnreadable, unreadableMessages } from './sheet-import-result';
@@ -41,30 +39,6 @@ interface NewItemPlan {
   imageUrl: string;
   result: SheetImportRowResult;
 }
-
-const ruleMessages = (outfit: Outfit, items: OutfitItem[]): string[] => {
-  const parsed = outfitUpdateSchema.safeParse(toUpdateBody(outfit, items));
-  if (parsed.success) return [];
-  return parsed.error.issues.map((issue) => {
-    const index = issue.path[0] === 'items' ? Number(issue.path[1]) : -1;
-    const label = index >= 0 ? `Món "${items[index]?.name ?? index + 1}"` : 'Outfit';
-    return issue.path.at(-1) === 'anchor'
-      ? `${label}: thiếu điểm neo (X/Y) — outfit đã đăng cần điểm neo cho mọi món hiển thị`
-      : `${label}: ${issue.path.slice(index >= 0 ? 2 : 0).join('.') || 'dữ liệu'} không hợp lệ (${issue.message})`;
-  });
-};
-
-/** The composed outfit, only used to run the update rules; the write itself persists just `items`. */
-const toUpdateBody = (outfit: Outfit, items: OutfitItem[]) => ({
-  slug: outfit.slug,
-  ...(outfit.number !== undefined ? { number: outfit.number } : {}),
-  title: outfit.title,
-  ...(outfit.seoDescription ? { seoDescription: outfit.seoDescription } : {}),
-  modelImage: outfit.modelImage,
-  status: outfit.status,
-  showArrows: outfit.showArrows,
-  items,
-});
 
 const fetchShopImage = async (ctx: Pick<AppContext, 'env' | 'storage'>, url: string): Promise<ImageRef> => {
   const buffer = await fetchRemoteImage(url, {
@@ -150,7 +124,7 @@ export const importMappingSheet = async (
   const messages = outfit.items
     .filter((item) => item.productCode && !mapped.has(item.productCode))
     .map((item) => `Món "${item.name}" (${item.productCode}) có trong outfit nhưng không có trong sheet — giữ nguyên`);
-  const blocking = ruleMessages(outfit, items);
+  const blocking = outfitRuleMessages(outfit, items);
   if (blocking.length > 0 || !apply) return buildResult(table, rows, { messages: [...blocking, ...messages] });
 
   const dropped = new Set<number>();

@@ -17,6 +17,7 @@ import { loadGoogleSheetSettings } from '../google-sheets/google-sheet-settings-
 import { createGoogleSheetsClient } from '../google-sheets/google-sheets-client';
 import { issueToCandidate } from './sheet-sync-issues';
 import { loadSheetSyncSettings } from './sheet-sync-settings-service';
+import { createUnpublishBudget } from './sheet-unpublish-budget';
 import { SHEET_SYNC_STEPS, type SyncStep, type SyncStepEnv } from './sheet-sync-steps';
 
 export const RUN_ALERT_SCOPE = 'sheet:run';
@@ -82,7 +83,7 @@ export const runSheetSync = async (input: { trigger: SyncRunTrigger; apply: bool
     if (!sheet.config) {
       failures.push(NOT_CONFIGURED_MESSAGE);
     } else {
-      const env: SyncStepEnv = { ctx: deps.ctx, settings, sheet, client: createGoogleSheetsClient(sheet.config, deps.ctx.io), apply: input.apply };
+      const env: SyncStepEnv = { ctx: deps.ctx, settings, sheet, client: createGoogleSheetsClient(sheet.config, deps.ctx.io), apply: input.apply, renew: deps.renew, unpublishBudget: createUnpublishBudget(settings.maxUnpublishPerRun) };
       for (const step of steps) {
         if (step.dependsOn?.some((tab) => failedTabs.has(tab))) continue;
         try {
@@ -108,6 +109,12 @@ export const runSheetSync = async (input: { trigger: SyncRunTrigger; apply: bool
           );
         } catch (error) {
           failedTabs.add(step.tab);
+          // Steps renew the lease between downloads too: losing it mid-step stops the run like between steps.
+          if (error instanceof RunAbortedError) {
+            failures.push(error.message);
+            aborted = true;
+            break;
+          }
           failures.push(failureReason(`tab ${step.tab}`, error));
         }
       }

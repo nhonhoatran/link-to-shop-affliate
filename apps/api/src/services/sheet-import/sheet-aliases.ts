@@ -31,3 +31,17 @@ export const MAPPING_ALIASES: AliasTable = {
   y: ['y'],
 };
 export const MAPPING_REQUIRED = ['productCode'] as const;
+
+/** Tab "1. outfit". Columns the Sheet fills by formula or the site does not use are listed so they are not reported as unknown. */
+export const OUTFIT_ALIASES: AliasTable = {
+  outfitNumber: ['ma outfit', 'so outfit', 'outfit', 'id outfit'],
+  title: ['ten outfit', 'ten', 'title'],
+  modelImage: ['anh mau', 'anh model', 'anh outfit'],
+  pagePath: ['link trang du kien', 'link trang'],
+  status: ['trang thai', 'status'],
+  postedAt: ['ngay dang'],
+  itemCount: ['so mon tu dem', 'so mon'],
+  htmlVersion: ['ban html'],
+  productList: ['danh sach san pham tu tra', 'danh sach san pham'],
+};
+export const OUTFIT_REQUIRED = ['outfitNumber', 'title', 'status'] as const;

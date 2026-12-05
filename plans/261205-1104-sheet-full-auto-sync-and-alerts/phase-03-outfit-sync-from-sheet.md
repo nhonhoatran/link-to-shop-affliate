@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Pending. Phụ thuộc: P2.
+- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P2.
 - Từ mỗi dòng tab outfit + các dòng món: tạo/cập nhật outfit, ảnh mẫu (Drive), món (ảnh shop, X/Y), trạng thái theo chữ trạng thái; sinh issue loại (a).
 
 ## Key Insights
@@ -64,13 +64,13 @@ Sửa: `apps/api/src/services/sheet-import/sheet-aliases.ts` (thêm `OUTFIT_ALIA
 
 ## Todo List
 
-- [ ] Alias + parse + Drive link
-- [ ] Luật dữ liệu + test
-- [ ] Kế hoạch outfit/món + test
-- [ ] Hàng đợi ảnh + quyền sở hữu ảnh
-- [ ] Ghi có điều kiện + searchText
-- [ ] Dòng biến mất + chốt gỡ đăng
-- [ ] Bước đăng ký + revalidate + test tích hợp
+- [x] Alias + parse + Drive link
+- [x] Luật dữ liệu + test
+- [x] Kế hoạch outfit/món + test
+- [x] Hàng đợi ảnh + quyền sở hữu ảnh
+- [x] Ghi có điều kiện + searchText
+- [x] Dòng biến mất + chốt gỡ đăng
+- [x] Bước đăng ký + revalidate + test tích hợp
 
 ## Success Criteria
 
@@ -99,3 +99,24 @@ Rollback: tắt `autoSyncEnabled`. Outfit do sync tạo nhận diện được q
 ## Next Steps
 
 P4 dùng outfit đã đồng bộ để ghép bộ sưu tập.
+
+## Kết quả triển khai (2026-12-05)
+
+- Một bước duy nhất `outfitSyncStep` (tab `outfit`) đọc cả tab outfit và tab món; lỗi/issue của tab món mang `tab: 'outfitProduct'` nhưng đối chiếu cảnh báo theo scope `sheet:outfit`; đếm `counts` chỉ có `outfit` (lỗi dòng món cộng vào `error`).
+- `SyncStepEnv.renew?` thêm mới (run service truyền `deps.renew`); bước gọi trước mỗi lần tải ảnh.
+- Cột bắt buộc tab outfit: Mã outfit, Tên outfit, Trạng thái (thiếu cột Trạng thái = đọc lỗi, tránh gỡ đăng hàng loạt do hiểu sai).
+- Ghi nhận ảnh: `sheetSource.modelImage {url, key}` và `sheetSource.items[] {productCode,itemId,imageUrl,imageKey}`; Drive lưu URL chuẩn `https://drive.google.com/file/d/<id>/view` (đổi `?usp=` không kích tải lại).
+- Gỡ đăng: outfit bị chặn gỡ (guard) hoặc muốn đăng nhưng bị chặn khi đang đăng được giữ nguyên nội dung lượt đó (chỉ cập nhật `lastSeenAt`).
+- Test P2 chỉ có lưới sản phẩm (`sheet-sync-run-product`, `sheet-manual-sync`) được ghim `steps: [productSyncStep]` vì giờ có thêm bước outfit.
+
+## Bổ sung sau review (2026-12-05)
+
+Reviewer đã sửa 6 lỗi (giữ nguyên): outfit nửa-sở-hữu khi liên kết, chặn đăng trang rỗng + `recheckPublish`, mất lease giữa bước, dừng ảnh sau khi ảnh chặn lỗi, `unreadableRows`/`missingMayUnpublish`, revalidate theo số hiện tại. Quyết định thêm:
+
+- **Luật dùng chung với form admin:** `ruleMessages` chuyển (không copy) sang `sheet-import/outfit-rule-messages.ts` (`outfitRuleMessages`), dùng cho trang nhập tay, `publishBlockers` và kiểm mọi lần ghi của sync (kể cả nháp). Dữ liệu không hợp lệ → issue `sheet-row-error` (warning) và lượt đó không ghi (outfit mới: không tạo; outfit có sẵn: `held='invalid'`, chỉ cập nhật `lastSeenAt`, tính vào `error`).
+- **Ảnh lỗi không thử lại mỗi lượt:** bảng `sheet_image_failures` (`_id` = SHA-256 URL tải, `lastFailedAt`, `failCount`), tra theo URL chứ không theo outfit vì một ảnh SP chết dùng chung cho nhiều outfit và outfit mới chưa có document để lưu `sheetSource`. Chờ `imageRetryHours` (setting mới, mặc định 6, 1–168) rồi mới thử lại; thành công thì xoá; bản ghi quá `syncRunRetentionDays` ngày bị dọn. Hàng đợi ảnh chạy chung cho mọi outfit: nguồn chưa thử trước, nguồn lỗi (đã hết chờ) sau; ảnh khác của outfit đi sau ảnh mẫu của nó. Đang chờ: issue info (riêng ảnh mẫu chặn tạo outfit mới vẫn là lỗi dòng cho nhất quán với lần lỗi đầu). Cảnh báo `link-*-image-dead` chỉ do kiểm link của P5.
+- **Chốt gỡ đăng cấp lượt chạy:** `SyncStepEnv.unpublishBudget` (tạo trong `runSheetSync` từ `maxUnpublishPerRun`); bước `reserve` tất cả-hoặc-không. P4 dùng cùng đối tượng (xem phase-04).
+- Cột Trạng thái trống ở mọi dòng của tab outfit (tab có dòng) = đọc lỗi (ném lỗi, không gỡ gì, run failed + cảnh báo critical).
+- Nhỏ: nhãn outfit biến mất lấy từ `sheetSource.key`; xung đột số outfit do outfit khác giữ là lỗi vĩnh viễn (thông báo riêng, không "thử lại"); kiểm "Link trang" chỉ khi đường dẫn là số trần; tên outfit dùng `OUTFIT_TITLE_MAX` của shared; chạy thử tính outfit có ảnh mẫu bị hoãn là `skip` + info, không tính `create`.
+- Giữ nguyên F5: ô Mã outfit đọc không được chặn gỡ đăng dòng biến mất trong lượt đó.
+- Để nguyên (ghi nhận): `parseRatio` ("1" không có % = 100%) và race giữa lan truyền giá SP (`timestamps:false`) với lần ghi `items` đang tải ảnh (lượt sau tự sửa).

@@ -2,6 +2,8 @@ import type { SheetSyncSettings, SyncRunIssueDto, SyncStatusValueDto, SyncTab, S
 import type { AppContext } from '../../lib/app-context';
 import type { GoogleSheetSettings } from '../google-sheets/google-sheet-settings-service';
 import type { GoogleSheetsClient } from '../google-sheets/google-sheets-client';
+import type { UnpublishBudget } from './sheet-unpublish-budget';
+import { outfitSyncStep } from './sheet-sync-outfit-step';
 import { productSyncStep } from './sheet-sync-product-step';
 
 export interface SyncStepEnv {
@@ -10,6 +12,10 @@ export interface SyncStepEnv {
   sheet: GoogleSheetSettings;
   client: GoogleSheetsClient;
   apply: boolean;
+  /** Shared by all steps: reserve before taking a page off the site; a refused reservation means "unpublish nothing this step". */
+  unpublishBudget: UnpublishBudget;
+  /** Extends the lease between heavy operations; throws RunAbortedError when the run must stop. */
+  renew?: () => Promise<void>;
 }
 
 export interface SyncStepOutcome {
@@ -29,4 +35,4 @@ export interface SyncStep {
 }
 
 /** Processing order of the Sheet tabs; each phase registers its step here. */
-export const SHEET_SYNC_STEPS: SyncStep[] = [productSyncStep];
+export const SHEET_SYNC_STEPS: SyncStep[] = [productSyncStep, outfitSyncStep];
