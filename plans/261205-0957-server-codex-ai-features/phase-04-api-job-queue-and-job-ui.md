@@ -80,11 +80,11 @@ Sửa: `apps/api/src/storage/s3-client.ts`, `apps/api/src/config/env-config.ts` 
 
 ## Todo List
 
-- [ ] Storage get/delete
-- [ ] Attachments (upload, stream, dọn)
-- [ ] Jobs (model, service, dispatcher, recovery, route)
-- [ ] Test bí mật không rò rỉ
-- [ ] Web: `useAiJob`, `AiRunButton`, `/admin/ai-jobs`, nav, kiểm tra kết nối
+- [x] Storage get/delete (API)
+- [x] Attachments (upload, stream, dọn) (API)
+- [x] Jobs (model, service, dispatcher, recovery, route) (API)
+- [x] Test bí mật không rò rỉ (API)
+- [x] Web: `useAiJob`, `AiRunButton`, `/admin/ai-jobs`, nav, kiểm tra kết nối
 
 ## Success Criteria
 
@@ -115,3 +115,27 @@ Rollback: tắt cả 4 tính năng trên Settings (không cần redeploy); rever
 ## Next Steps
 
 P5 smoke thật bằng nút "Kiểm tra kết nối"; P6–P9 đăng ký feature vào registry.
+
+
+## Kết quả (web)
+
+- Đã làm: `lib/ai/{ai-api-urls,use-ai-job}.ts`; `components/admin/ai/{ai-copy,ai-run-button,ai-jobs-query,ai-jobs-filters,ai-jobs-table,ai-job-row-actions,ai-jobs-auto-refresh}`; trang `/admin/ai-jobs` (+ loading) và `app/admin/_lib/admin-ai-api.ts`; mục "Lịch sử AI" trong nav, `ADMIN_PATHS.aiJobs`; khối "Kiểm tra kết nối" trong Settings › AI.
+- Kiểm tra kết nối: chỉ gọi API khi bấm nút (GET status + POST job `connectionTest`), không gọi lúc mở trang vì tab AI luôn được mount trong form Cài đặt.
+- Hook báo lỗi poll sau 3 lần liên tiếp thất bại; nút AI chưa gắn vào trang tính năng nào (P6-P9).
+- Câu chữ mới nằm trong `components/admin/ai/ai-copy.ts` và `ai-job-row-actions.tsx` để duyệt.
+- Test: `apps/web/test/admin/ai/*` (hook, nút, danh sách, kiểm tra kết nối) + nav; typecheck, eslint và toàn bộ test web đều qua.
+- Giữ nguyên có chủ đích: nút lọc ghi "Lọc" (trang không có ô gõ chữ nên "Tìm" dễ gây hiểu nhầm); nút Huỷ tại chỗ không hỏi lại (job của chính admin vừa bấm) còn trang Lịch sử AI có xác nhận (job của bất kỳ admin); link "Mở outfit" giữ nguyên cho tới khi P6 thêm nhãn outfit vào job DTO (việc theo dõi cho P6).
+- Sau kiểm UI: hộp xác nhận ở dòng lịch sử đóng kèm thông báo khi trạng thái đổi lúc đang mở; chữ "huỷ", "Chạy lại", "Mở Cài đặt › AI" thống nhất; `ai-job-progress.tsx` dùng chung cho nút AI và khối kiểm tra kết nối.
+
+## Kết quả (API)
+
+- Hoàn tất phần API (bước 1–7). Điểm khác với bản kế hoạch:
+  - Kiểm tra kết nối là một job thường (`POST /api/admin/ai/jobs {feature:'connectionTest'}`); endpoint `/ai/worker` được thay bằng `GET /api/admin/ai/status` (`aiStatusSchema`).
+  - `AI_WORKER_URL`, `AI_WORKER_TOKEN` (tùy chọn) và `AI_WORKER_MAX_REQUEST_MB` (mặc định 40) thêm vào env; thiếu URL hoặc token thì AI tắt, tạo job trả 409 kèm `fields.reason = worker_not_configured`.
+  - Lỗi từ chối tạo job: 409 `CONFLICT` với `fields.reason` là `worker_not_configured`, `no_api_key` hoặc `feature_disabled`; hàng chờ đầy 429 `RATE_LIMITED`; tính năng chưa đăng ký (content, imagePrompts, imageCheck, posterImport trước P6–P9) 400.
+  - Phản hồi: tạo job 201 `{ job }`; xem, hủy, chạy lại trả DTO trần (chạy lại trả job mới, 201).
+  - Registry `ai-feature-registry.ts`: mỗi feature thêm một dòng `AI_FEATURE_HANDLERS`, handler gồm `buildInput`, `imageKeys?`, `postProcess`.
+  - Dispatcher chạy trong tiến trình api, `server.ts` gọi `getAiRuntime(ctx).start()/stop()`; khởi động lại thì job `running` chuyển `failed`; dọn dữ liệu tối đa 1 lần/giờ.
+  - `@under30ss/codex-runner` được thêm làm dependency của api (dùng `redactRuntimeError`); `apps/api/Dockerfile` đã bổ sung bước build và copy gói này.
+  - Test: `ai-jobs.test.ts`, `ai-attachments.test.ts`, `ai-secrets-never-leak.test.ts` (worker giả là HTTP server thật).
+- Việc còn lại của phase: phần web (bước 8) và bước 9 phía web.
