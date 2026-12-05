@@ -78,20 +78,31 @@ export const STEP_BUTTON_LABELS = { saving: 'Đang lưu…', undo: 'Bỏ đánh 
 export const stepButtonName = (stepLabel: string, buttonLabel: string): string => `${buttonLabel} ${stepLabel}`;
 export const SUGGEST_PINNED_LABEL = 'Gợi ý';
 export const SUGGEST_PINNED_NEEDS_NUMBER = 'Đặt mã outfit để có gợi ý link';
+export const AI_DRAFT_REPLACE_LABELS = { confirm: 'Thay', cancel: 'Giữ lại' } as const;
+export const AI_DRAFT_KEPT_MESSAGE = 'Đã giữ nội dung hiện tại';
+export const AI_DRAFT_BAD_RESULT = 'Kết quả AI không đọc được, hãy chạy lại';
+export const aiReviewNote = (reason: string): string => `AI nhắc kiểm tra: ${reason}`;
+
 export const AI_CONTENT_LABEL = 'Viết nháp bằng AI';
 export const AI_CONTENT_APPLIED_MESSAGE = 'AI đã điền nháp, kiểm tra rồi bấm Lưu';
-export const AI_CONTENT_KEPT_MESSAGE = 'Đã giữ nội dung hiện tại';
 export const AI_CONTENT_CONFIRM = {
   title: 'Thay nội dung đang có?',
   message: 'Caption, hashtag và comment ghim đang có sẽ được thay bằng bản AI. Nội dung chỉ được lưu khi bấm Lưu.',
-  confirmLabel: 'Thay',
-  cancelLabel: 'Giữ lại',
 } as const;
 export const AI_CONTENT_NO_LINK = 'Comment ghim chưa có link vì outfit chưa có số';
 export const aiContentTooLongNote = (field: string, max: number): string => `${field} dài quá ${max} ký tự, hãy rút gọn trước khi Lưu`;
 export const AI_CONTENT_FIELD_NAMES = { caption: 'Caption', hashtags: 'Hashtag', pinnedComment: 'Comment ghim' } as const;
-export const AI_CONTENT_BAD_RESULT = 'Kết quả AI không đọc được, hãy chạy lại';
-export const aiContentReviewNote = (reason: string): string => `AI nhắc kiểm tra: ${reason}`;
+
+export const AI_PROMPTS_LABEL = 'Điền prompt bằng AI';
+export const AI_PROMPTS_APPLIED_MESSAGE = 'AI đã điền, kiểm tra rồi sao chép prompt';
+export const AI_PROMPTS_CONFIRM = {
+  title: 'Thay nội dung đang có?',
+  message: 'Bối cảnh, chi tiết, tiêu điểm và mô tả món đang có sẽ được thay bằng bản AI.',
+} as const;
+export const AI_PROMPT_LINES_TITLE = 'Mô tả món (tiếng Anh)';
+export const AI_PROMPT_LINES_HINT = 'Dùng trong mọi prompt trên trang. Để trống để dùng mô tả gốc.';
+export const AI_PROMPT_LINE_RESET_LABEL = 'Dùng mô tả gốc';
+export const aiPromptLineResetName = (item: string): string => `${AI_PROMPT_LINE_RESET_LABEL} ${item}`;
 export const MAPPING_COPY_LABEL = 'Sao chép mapping cho Sheet';
 export const MAPPING_COPIED_MESSAGE = 'Đã sao chép mapping, dán vào tab outfit_product của Sheet';
 

@@ -73,3 +73,21 @@ describe('buildAttachmentList', () => {
     ]);
   });
 });
+
+describe('per-item line overrides', () => {
+  const shirt: PromptItem = { id: 'a', name: 'Áo sơ mi', variant: 'Trắng' };
+  const shoes: PromptItem = { id: 'b', name: 'Giày', promptHint: 'white sneakers' };
+
+  it('uses a non-blank override in every prompt that names the item', () => {
+    const lines = { a: 'crisp white oxford shirt', b: '   ' };
+    expect(promptItemLine(shirt, lines)).toBe('crisp white oxford shirt');
+    expect(promptItemLine(shoes, lines)).toBe('white sneakers');
+    expect(buildFullBodyPrompt([shirt, shoes], 'street', lines)).toContain('- crisp white oxford shirt\n- white sneakers');
+    expect(buildFixItemPrompt(shirt, 'x', lines)).toContain('Change ONLY the crisp white oxford shirt');
+    expect(buildWhiteBackgroundPrompt(shirt, lines)).toContain('Extract only the crisp white oxford shirt');
+  });
+
+  it('gives the same text as before when no override is passed', () => {
+    expect(buildFullBodyPrompt([shirt, shoes], 'street', {})).toBe(buildFullBodyPrompt([shirt, shoes], 'street'));
+  });
+});

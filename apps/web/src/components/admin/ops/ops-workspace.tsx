@@ -91,7 +91,7 @@ export function OpsWorkspace({ outfit, initialOps, siteUrl, timeZone, today, aiS
         aiStatus={aiStatus}
         onSaved={setOps}
       />
-      <OpsPromptsPanel items={shotItems} />
+      <OpsPromptsPanel items={shotItems} outfitId={outfit.id} aiStatus={aiStatus} />
     </>
   );
 }
