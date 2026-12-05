@@ -2,6 +2,7 @@ import { DEFAULT_AI_BASE_URL, DEFAULT_AI_SETTINGS } from '@under30ss/shared';
 import styles from '../admin.module.css';
 import { AdminFormField } from '../admin-form-field';
 import { AdminPanel } from '../admin-panel';
+import { SettingsAiConnectionTest } from './settings-ai-connection-test';
 import type { FieldErrors } from '../validation-messages';
 import type { AiValues } from './settings-ai-form-state';
 
@@ -77,6 +78,7 @@ export function SettingsAiProviderFields({ values, errors, onChange }: SettingsA
           </button>
         </div>
       ) : null}
+      <SettingsAiConnectionTest />
     </AdminPanel>
   );
 }

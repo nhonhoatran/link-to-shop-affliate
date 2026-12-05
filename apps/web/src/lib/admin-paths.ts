@@ -18,6 +18,8 @@ export const ADMIN_PATHS = {
   collectionNew: '/admin/collections/new',
   collectionEdit: (id: string) => `/admin/collections/${id}`,
   newsletter: '/admin/newsletter',
+  /** History of AI runs with cancel and retry. */
+  aiJobs: '/admin/ai-jobs',
   home: '/admin/home',
   homePreview: '/admin/home-preview',
   settings: '/admin/settings',

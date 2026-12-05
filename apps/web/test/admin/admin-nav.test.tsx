@@ -81,3 +81,12 @@ describe('AdminNav', () => {
     expect(screen.getByRole('navigation', { name: 'Điều hướng quản trị' })).toBeInTheDocument();
   });
 });
+
+describe('AdminNav AI history', () => {
+  it('links the AI history page and marks it active', () => {
+    pathname.mockReturnValue('/admin/ai-jobs');
+    render(<AdminNav />);
+    expect(current().map((link) => link.textContent)).toEqual(['Lịch sử AI']);
+    expect(screen.getByRole('link', { name: 'Lịch sử AI' })).toHaveAttribute('href', '/admin/ai-jobs');
+  });
+});
