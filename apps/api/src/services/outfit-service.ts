@@ -61,6 +61,13 @@ export const findOutfitById = async (id: string): Promise<Outfit | null> => {
   return record ? toOutfit(record) : null;
 };
 
+/** Admin-only: the Sheet automation key of an outfit it owns. */
+export const findOutfitSheetKey = async (id: string): Promise<string | undefined> => {
+  if (!isObjectId(id)) return undefined;
+  const record = await OutfitModel.findById(id, { 'sheetSource.key': 1 }).lean<{ sheetSource?: { key?: string } }>();
+  return record?.sheetSource?.key;
+};
+
 const FEATURED_DRAFT_MESSAGE = 'Chỉ đặt nổi bật cho outfit đã đăng';
 const FEATURED_RACE_MESSAGE = 'Outfit nổi bật vừa được thay đổi ở nơi khác, vui lòng thử lại';
 

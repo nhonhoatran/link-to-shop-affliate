@@ -47,8 +47,9 @@ export const toOutfit = (record: OutfitRecord): Outfit => ({
   updatedAt: record.updatedAt.toISOString(),
 });
 
-export const toAdminOutfitDto = (outfit: Outfit, resolveUrl: (key: string) => string): AdminOutfitDto => ({
+export const toAdminOutfitDto = (outfit: Outfit, resolveUrl: (key: string) => string, sheetKey?: string): AdminOutfitDto => ({
   ...outfit,
+  ...(sheetKey ? { sheetKey } : {}),
   modelImage: { ...outfit.modelImage, url: resolveUrl(outfit.modelImage.key) },
   items: outfit.items.map((item) => ({ ...item, image: { ...item.image, url: resolveUrl(item.image.key) } })),
 });

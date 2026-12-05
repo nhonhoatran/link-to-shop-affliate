@@ -1,6 +1,7 @@
 import { Schema, model, type Types } from 'mongoose';
 import type { Anchor, ImageRef, OutfitStatus } from '@under30ss/shared';
 import { opsSchema, type OutfitOpsDoc } from './outfit-ops-schema';
+import { outfitSheetSourceSchema, type OutfitSheetSourceDoc } from './sheet-source-schema';
 
 export type { LinkCheckDoc, LinkCheckItemDoc, OpsContentDoc, OpsStepDoc, OutfitOpsDoc } from './outfit-ops-schema';
 
@@ -37,6 +38,8 @@ export interface OutfitDoc {
   items: OutfitItemDoc[];
   // Absent until the first milestone or content edit.
   ops?: OutfitOpsDoc;
+  // Present only on outfits owned by the Sheet automation.
+  sheetSource?: OutfitSheetSourceDoc;
   searchText?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -90,6 +93,7 @@ const outfitSchema = new Schema<OutfitDoc>(
     collectionIds: { type: [Schema.Types.ObjectId], default: [] },
     items: { type: [itemSchema], default: [] },
     ops: opsSchema,
+    sheetSource: outfitSheetSourceSchema,
     // Derived from title, seoDescription and visible items on every write; see buildOutfitSearchText.
     searchText: { type: String, select: false },
   },
@@ -109,6 +113,7 @@ outfitSchema.index({ collectionIds: 1, status: 1, updatedAt: -1, _id: -1 });
 outfitSchema.index({ importReference: 1 }, { unique: true, partialFilterExpression: { importReference: { $type: 'string' } } });
 // One outfit per short URL `/<number>`; outfits without a number are not indexed.
 outfitSchema.index({ number: 1 }, { unique: true, partialFilterExpression: { number: { $type: 'number' } } });
+outfitSchema.index({ 'sheetSource.key': 1 }, { unique: true, partialFilterExpression: { 'sheetSource.key': { $type: 'string' } } });
 // Catalogue propagation and "used by" lookups.
 outfitSchema.index({ 'items.productCode': 1 });
 

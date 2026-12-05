@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 export const DEFAULT_GOOGLE_SHEET_PRODUCT_RANGE = '0. product';
 export const DEFAULT_GOOGLE_SHEET_MAPPING_RANGE = '2. outfit_product';
+export const DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE = '1. outfit';
+export const DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE = '3. collection';
+export const DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE = '4. collection_outfit';
 export const MAX_GOOGLE_SHEET_RANGE_LENGTH = 100;
 export const GOOGLE_API_KEY_HINT_LENGTH = 4;
 
@@ -23,6 +26,9 @@ export const googleSheetSettingsInputSchema = z.object({
   // Absent = the DEFAULT_GOOGLE_SHEET_* tab names.
   productRange: rangeSchema.optional(),
   mappingRange: rangeSchema.optional(),
+  outfitRange: rangeSchema.optional(),
+  collectionRange: rangeSchema.optional(),
+  collectionOutfitRange: rangeSchema.optional(),
   // Write-only: absent keeps the saved key, null removes it. The API never sends a key back.
   apiKey: apiKeySchema.nullable().optional(),
 });

@@ -1,5 +1,8 @@
 import {
+  DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE,
+  DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE,
   DEFAULT_GOOGLE_SHEET_MAPPING_RANGE,
+  DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE,
   DEFAULT_GOOGLE_SHEET_PRODUCT_RANGE,
   GOOGLE_API_KEY_HINT_LENGTH,
   type AdminGoogleSheetSettingsDto,
@@ -15,12 +18,16 @@ export interface GoogleSheetSettings {
   config: GoogleSheetsConfig | null;
   productRange: string;
   mappingRange: string;
+  outfitRange: string;
+  collectionRange: string;
+  collectionOutfitRange: string;
 }
+
+const OPTIONAL_RANGE_FIELDS = ['productRange', 'mappingRange', 'outfitRange', 'collectionRange', 'collectionOutfitRange'] as const;
 
 export const toAdminGoogleSheet = (stored: StoredGoogleSheet): AdminGoogleSheetSettingsDto => ({
   ...(stored?.spreadsheetId ? { spreadsheetId: stored.spreadsheetId } : {}),
-  ...(stored?.productRange ? { productRange: stored.productRange } : {}),
-  ...(stored?.mappingRange ? { mappingRange: stored.mappingRange } : {}),
+  ...Object.fromEntries(OPTIONAL_RANGE_FIELDS.flatMap((field) => (stored?.[field] ? [[field, stored[field]]] : []))),
   apiKeyHint: stored?.apiKey ? stored.apiKey.slice(-GOOGLE_API_KEY_HINT_LENGTH) : null,
 });
 
@@ -28,7 +35,7 @@ export const toAdminGoogleSheet = (stored: StoredGoogleSheet): AdminGoogleSheetS
 export const toGoogleSheetUpdate = (input: GoogleSheetSettingsInput): { set: Record<string, string>; unset: Record<string, 1> } => {
   const set: Record<string, string> = {};
   const unset: Record<string, 1> = {};
-  for (const field of ['spreadsheetId', 'productRange', 'mappingRange'] as const) {
+  for (const field of ['spreadsheetId', ...OPTIONAL_RANGE_FIELDS] as const) {
     const value = input[field];
     if (value === undefined) unset[`googleSheet.${field}`] = 1;
     else set[`googleSheet.${field}`] = value;
@@ -44,5 +51,8 @@ export const loadGoogleSheetSettings = async (): Promise<GoogleSheetSettings> =>
     config: stored?.spreadsheetId && stored.apiKey ? { spreadsheetId: stored.spreadsheetId, apiKey: stored.apiKey } : null,
     productRange: stored?.productRange || DEFAULT_GOOGLE_SHEET_PRODUCT_RANGE,
     mappingRange: stored?.mappingRange || DEFAULT_GOOGLE_SHEET_MAPPING_RANGE,
+    outfitRange: stored?.outfitRange || DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE,
+    collectionRange: stored?.collectionRange || DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE,
+    collectionOutfitRange: stored?.collectionOutfitRange || DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE,
   };
 };

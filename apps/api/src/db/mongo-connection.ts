@@ -10,6 +10,9 @@ import { ImportTokenModel } from '../models/import-token-model';
 import { ImportSessionModel } from '../models/import-session-model';
 import { ImportMediaModel } from '../models/import-media-model';
 import { ImportOperationModel } from '../models/import-operation-model';
+import { DailyReportModel } from '../models/daily-report-model';
+import { OpsAlertModel } from '../models/ops-alert-model';
+import { ProductSnapshotModel } from '../models/product-snapshot-model';
 
 export const connectMongo = async (uri: string): Promise<void> => {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
@@ -38,7 +41,8 @@ export const ensureContentIndexes = async (): Promise<void> => {
     await Promise.all([
       OutfitModel.createIndexes(), CollectionModel.createIndexes(), PageLayoutModel.createIndexes(), ProductModel.createIndexes(),
       ImportTokenModel.createIndexes(), ImportSessionModel.createIndexes(), ImportMediaModel.createIndexes(),
-      ImportOperationModel.createIndexes(),
+      ImportOperationModel.createIndexes(), OpsAlertModel.createIndexes(), ProductSnapshotModel.createIndexes(),
+      DailyReportModel.createIndexes(),
     ]);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

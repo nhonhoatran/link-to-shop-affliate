@@ -49,7 +49,7 @@ Sửa: `settings-tabs.ts` (tab `automation`, ánh xạ lỗi), `settings-form.ts
 1. Chạy `ui-consistency:finding-patterns` + `ui-consistency:planning`; ghi kết quả vào `reports/`.
 2. State + chuyển đổi DTO ↔ form (số, danh sách chữ).
 3. 4 nhóm field + ô chữ trạng thái có xem trước phân loại.
-4. 3 ô tên tab Google.
+4. 3 ô tên tab Google. **Bắt buộc:** form phải gửi đủ cả 5 trường (`productRange`, `mappingRange`, `outfitRange`, `collectionRange`, `collectionOutfitRange`) khi lưu; API xoá trường vắng mặt nên thiếu trường = mất tên tab đã đặt.
 5. Nối tab, ánh xạ lỗi, test (lưu, lỗi mở tab, xem trước "chưa đăng" → Nháp).
 6. `ui-consistency:verifying`.
 

@@ -46,6 +46,7 @@ export const toAdminCollectionDto = (
   status: record.status,
   ...(record.seoDescription ? { seoDescription: record.seoDescription } : {}),
   order: record.order,
+  ...(record.sheetSource?.key ? { sheetKey: record.sheetSource.key } : {}),
   usage,
 });
 

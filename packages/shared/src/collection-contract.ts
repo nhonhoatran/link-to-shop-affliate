@@ -58,6 +58,8 @@ export interface CollectionUsage {
 export type AdminCollectionDto = Omit<CollectionInput, 'coverImage'> & {
   id: string;
   order: number;
+  /** Present when the Sheet automation owns this collection (`sheet:collection:<code>`). */
+  sheetKey?: string;
   coverImage?: ImageWithUrl;
   usage: CollectionUsage;
 };

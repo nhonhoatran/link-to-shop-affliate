@@ -6,6 +6,7 @@ import { getDefaultSettings } from '../lib/runtime-defaults';
 import { SettingsModel, type SettingsDoc } from '../models/settings-model';
 import { toAdminGoogleSheet, toGoogleSheetUpdate } from './google-sheets/google-sheet-settings-service';
 import { assertNoKeyInPrompts, repairStoredAi, toAdminAi, toAiUpdate } from './ai/ai-settings-service';
+import { toAdminSheetSync, toSheetSyncUpdate } from './sheet-sync/sheet-sync-settings-service';
 import { createMediaUrlResolver } from './outfit-mapper';
 import { toAdminChrome, toPublicChrome } from './settings-chrome-service';
 import { saveConsent } from './settings-newsletter-consent-service';
@@ -47,6 +48,7 @@ export const getAdminSettings = async (env: Env): Promise<AdminSettingsDto> => {
       newsletterConsentVersion: null,
       googleSheet: toAdminGoogleSheet(undefined),
       ai: toAdminAi(undefined),
+      sheetSync: toAdminSheetSync(undefined),
     };
   }
   const resolveUrl = createMediaUrlResolver(env);
@@ -66,6 +68,7 @@ export const getAdminSettings = async (env: Env): Promise<AdminSettingsDto> => {
     googleSheet: toAdminGoogleSheet(stored.googleSheet),
     // toAdminAi parses only the AI block and drops the key; legacy data elsewhere must not fail the whole read.
     ai: toAdminAi(stored.ai),
+    sheetSync: toAdminSheetSync(stored.sheetSync),
     updatedAt: updatedAt.toISOString(),
   };
 };
@@ -97,14 +100,20 @@ export const updateSettings = async (input: SettingsInput, env: Env): Promise<Ad
   assertWithinCeiling(input.relatedOutfitsCount, env.PUBLIC_PAGE_SIZE_MAX, 'relatedOutfitsCount', 'Số outfit gợi ý', 'outfit');
   // Handled apart from the generic loop: an absent key switches the form off (clears the sentence), and the version
   // is never reset so older subscriptions stay comparable. Re-enabling always bumps it.
-  const { ogImage, newsletterConsent, googleSheet, ai, ...required } = input;
+  const { ogImage, newsletterConsent, googleSheet, ai, sheetSync, ...required } = input;
   if (ai) {
     await assertNoKeyInPrompts(ai);
     await repairStoredAi();
   }
   const sheet = googleSheet ? toGoogleSheetUpdate(googleSheet) : { set: {}, unset: {} };
   const aiUpdate = ai ? toAiUpdate(ai) : { set: {}, unset: {} };
-  const set: Record<string, unknown> = { ...(ogImage ? { ogImage } : {}), ...sheet.set, ...aiUpdate.set };
+  // An absent sheetSync keeps the saved values (like googleSheet.apiKey), so it never reaches the clear-if-absent loop.
+  const set: Record<string, unknown> = {
+    ...(ogImage ? { ogImage } : {}),
+    ...sheet.set,
+    ...aiUpdate.set,
+    ...(sheetSync ? toSheetSyncUpdate(sheetSync).set : {}),
+  };
   const unset: Record<string, 1> = { ...sheet.unset, ...aiUpdate.unset };
   for (const [key, value] of Object.entries(required)) {
     if (value === undefined) unset[key] = 1;

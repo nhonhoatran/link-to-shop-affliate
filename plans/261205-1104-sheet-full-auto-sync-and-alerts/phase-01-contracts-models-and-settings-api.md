@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Pending. Phụ thuộc: phase 2 của plan AI đã commit (cùng sửa settings hub).
+- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: phase 2 của plan AI đã commit (cùng sửa settings hub).
 - Đóng băng mọi contract + schema Mongo của tính năng ở một phase, toàn bộ là trường optional/thêm mới → repo luôn xanh, các phase sau chỉ đọc.
 
 ## Key Insights
@@ -39,7 +39,7 @@ Chức năng:
 | `deadAfterFailedDays` | 2 | 1–7 |
 | `lowStockThreshold` | 10 | 0–1.000.000 |
 | `virtualStockThreshold` | 1.000.000 | 1.000–1.000.000.000 |
-| `virtualStockKeywords` | ["ảo"] | 0–10 mục |
+| `virtualStockKeywords` | ["số ảo"] | 0–10 mục, không trùng sau khi chuẩn hoá; khớp theo từ/cụm nguyên (`noteMarksVirtualStock`) |
 | `priceChangeAlertPercent` | 10 | 1–100 |
 | `snapshotRetentionDays` | 180 | 7–730 |
 | `resolvedAlertRetentionDays` | 90 | 7–365 |
@@ -50,6 +50,13 @@ Chức năng:
 - DTO admin outfit/BST thêm `sheetKey?: string` (để editor hiện banner "đồng bộ từ Sheet").
 
 Phi chức năng: không đổi hành vi hiện có; file < 200 dòng; comment tiếng Anh, tối thiểu.
+
+Bổ sung sau review (2026-12-05):
+- `ops_alerts.severityRank` (0 critical, 1 warning, 2 info; `alertSeverityRank`) + index `{resolvedAt, severityRank, lastSeenAt:-1}`; `ops_alerts.searchText` (`select:false`) do writer P2 ghi bằng `buildAlertSearchText` (shared).
+- `noteMarksVirtualStock(note, keywords)` (shared): bỏ dấu, khớp từ/cụm nguyên theo ranh giới từ.
+- `DailyReportTotalsDto.unverifiedLinks`; `collection.sheetSource.pagePath`; `syncRunListQuerySchema` {kind?, page, size?}.
+- `sheetKey` không còn gắn trong `toOutfit`: `toAdminOutfitDto(outfit, resolveUrl, sheetKey?)`, route admin gọi `findOutfitSheetKey`; BST truyền qua record như cũ.
+- Không thêm retention cho `daily_reports` (1 doc/ngày, YAGNI). Form settings web phải gửi đủ 5 tên tab (xem P7).
 
 ## Architecture
 
@@ -90,13 +97,13 @@ Sửa: `packages/shared/src/{index,settings-schemas,google-sheet-settings-schema
 
 ## Todo List
 
-- [ ] Schema settings + mặc định + test
-- [ ] Chuẩn hoá chữ trạng thái + test
-- [ ] Contract run/alert/report/status
-- [ ] Model + index + sheet-source subdoc
-- [ ] Nối settings API + 3 tab mới
-- [ ] `sheetKey` trong DTO admin, public không lộ
-- [ ] Fixture Sheet thật
+- [x] Schema settings + mặc định + test
+- [x] Chuẩn hoá chữ trạng thái + test
+- [x] Contract run/alert/report/status
+- [x] Model + index + sheet-source subdoc
+- [x] Nối settings API + 3 tab mới
+- [x] `sheetKey` trong DTO admin, public không lộ
+- [x] Fixture Sheet thật
 
 ## Success Criteria
 

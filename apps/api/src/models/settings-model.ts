@@ -1,5 +1,5 @@
 import { Schema, model } from 'mongoose';
-import { HOME_MODES, type AnnouncementInput, type FooterInput, type HomeMode, type ImageRef, type NewsletterConsentInput } from '@under30ss/shared';
+import { HOME_MODES, type AnnouncementInput, type FooterInput, type HomeMode, type ImageRef, type NewsletterConsentInput, type SheetSyncSettingsInput } from '@under30ss/shared';
 
 export interface SettingsDoc {
   singleton: 'site';
@@ -21,9 +21,19 @@ export interface SettingsDoc {
   /** Bumped by the API when the sentence or link changes; never taken from the request. */
   newsletterConsentVersion?: number;
   /** apiKey is write-only: admin DTOs carry only its last characters. */
-  googleSheet?: { spreadsheetId?: string; apiKey?: string; productRange?: string; mappingRange?: string };
+  googleSheet?: {
+    spreadsheetId?: string;
+    apiKey?: string;
+    productRange?: string;
+    mappingRange?: string;
+    outfitRange?: string;
+    collectionRange?: string;
+    collectionOutfitRange?: string;
+  };
   /** Raw stored value: re-parsed through aiSettingsInputSchema on every read. provider.apiKey is write-only. */
   ai?: unknown;
+  /** Partial values as saved; parsed with defaults on every read (resolveSheetSyncSettings). */
+  sheetSync?: SheetSyncSettingsInput;
   updatedAt: Date;
 }
 
@@ -52,9 +62,19 @@ const settingsSchema = new Schema<SettingsDoc>(
     newsletterConsentVersion: Number,
     ai: Schema.Types.Mixed,
     googleSheet: new Schema(
-      { spreadsheetId: String, apiKey: String, productRange: String, mappingRange: String },
+      {
+        spreadsheetId: String,
+        apiKey: String,
+        productRange: String,
+        mappingRange: String,
+        outfitRange: String,
+        collectionRange: String,
+        collectionOutfitRange: String,
+      },
       { _id: false },
     ),
+    // Validated by the shared zod schema before every write.
+    sheetSync: Schema.Types.Mixed,
   },
   { timestamps: { createdAt: false, updatedAt: true } },
 );
