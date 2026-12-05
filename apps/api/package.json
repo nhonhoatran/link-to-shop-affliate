@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1162.0",
+    "@under30ss/codex-runner": "workspace:*",
     "@under30ss/shared": "workspace:*",
     "argon2": "^0.45.2",
     "connect-mongo": "^6.0.0",

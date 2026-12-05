@@ -1,12 +1,13 @@
 import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
-import { API_PATHS } from '@under30ss/shared';
+import { AI_API_PATHS, API_PATHS } from '@under30ss/shared';
 import type { AppContext } from './lib/app-context';
 import { createJsonOnly } from './middleware/json-only-middleware';
 import { createOriginCheck } from './middleware/origin-check-middleware';
 import { errorHandler, notFoundHandler } from './middleware/error-handler-middleware';
 import { requireAdmin } from './middleware/require-admin-middleware';
 import { createSessionMiddleware } from './middleware/session-middleware';
+import { createAdminAiRoutes } from './routes/admin-ai-routes';
 import { createAdminAlertsRoutes, createAdminDailyReportRoutes } from './routes/admin-alerts-routes';
 import { createAdminAutomationRoutes } from './routes/admin-automation-routes';
 import { createAdminCollectionRoutes } from './routes/admin-collection-routes';
@@ -43,7 +44,7 @@ export const createApp = (ctx: AppContext): Express => {
   app.use(helmet());
   app.use(createOriginCheck(ctx.env.ALLOWED_ORIGIN));
   const importUploadPath = /^\/api\/import\/sessions\/[A-Za-z0-9][A-Za-z0-9_-]{0,95}\/media\/[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
-  app.use(createJsonOnly(API_PATHS.admin.media, importUploadPath));
+  app.use(createJsonOnly([API_PATHS.admin.media, AI_API_PATHS.attachments], importUploadPath));
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
   app.use(createSessionMiddleware(ctx.env));
 
@@ -66,6 +67,7 @@ export const createApp = (ctx: AppContext): Express => {
   admin.use('/automation', createAdminAutomationRoutes(ctx));
   admin.use('/alerts', createAdminAlertsRoutes(ctx));
   admin.use('/daily-reports', createAdminDailyReportRoutes(ctx));
+  admin.use('/ai', createAdminAiRoutes(ctx));
 
   const api = Router();
   api.use('/health', createHealthRoutes());

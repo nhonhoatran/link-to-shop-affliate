@@ -68,6 +68,12 @@ export const envSchema = z.object({
   // Downloading a shop picture from a link (catalogue import, "use shop image").
   REMOTE_IMAGE_FETCH_TIMEOUT_MS: positiveInt.default(10_000),
 
+  // Both unset = AI features off. The token is a secret: never log it or put it in an error.
+  AI_WORKER_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+  AI_WORKER_TOKEN: optionalText,
+  // Safety ceiling for the request body; keep equal to the worker's own limit of the same name.
+  AI_WORKER_MAX_REQUEST_MB: positiveInt.default(40),
+
   ALLOWED_ORIGIN: z.string().min(1),
 });
 

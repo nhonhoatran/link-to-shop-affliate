@@ -37,7 +37,7 @@ export const startTokenBrowserHost = async (repoRoot: string) => {
     WEB_REVALIDATE_URL: `${origin}/api/revalidate`, REVALIDATE_SECRET: 'isolated-test-revalidate-secret', ALLOWED_ORIGIN: origin });
   await connectMongo(env.MONGODB_URI);
   await createAdmin('import-smoke@example.test', 'test-only-smoke-password-26');
-  const api = createServer(createApp({ env, storage: { putObject: async () => undefined }, revalidate: async () => undefined }));
+  const api = createServer(createApp({ env, storage: { putObject: async () => undefined, getObject: async () => Buffer.alloc(0), deleteObject: async () => undefined }, revalidate: async () => undefined }));
   apiPort = await listen(api);
   const reservation = createServer();
   nextPort = await listen(reservation);

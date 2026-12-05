@@ -13,7 +13,7 @@ import { releaseImportSlot, reserveImportSlot } from './import-session-service';
 
 interface ImportUpload { clientMediaId: string; sha256: string; kind: MediaKind; buffer: Buffer; mimeType: string }
 
-const validateImageType = async ({ buffer, mimeType }: ImportUpload): Promise<void> => {
+export const validateImageType = async ({ buffer, mimeType }: Pick<ImportUpload, 'buffer' | 'mimeType'>): Promise<void> => {
   const expected: Record<string, string> = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heif: 'image/avif' };
   try {
     const meta = await sharp(buffer, { limitInputPixels: 100_000_000, failOn: 'error' }).metadata();

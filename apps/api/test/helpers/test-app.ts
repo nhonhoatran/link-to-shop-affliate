@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { PutObjectCommandInput } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, type PutObjectCommandInput } from '@aws-sdk/client-s3';
 import type { Express } from 'express';
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
@@ -32,6 +32,9 @@ export interface TestApp {
   ctx: AppContext;
   env: Env;
   s3Puts: PutObjectCommandInput[];
+  /** In-memory bucket behind the recorder: put/get/delete all act on it. */
+  s3Objects: Map<string, Buffer>;
+  s3Deletes: string[];
   revalidateHits: RevalidateHit[];
   setWebStatus(status: number): void;
   stop(): Promise<void>;
@@ -81,9 +84,26 @@ export const startTestApp = async (envOverrides: Record<string, string> = {}): P
   await connectMongo(env.MONGODB_URI);
 
   const s3Puts: PutObjectCommandInput[] = [];
+  const s3Objects = new Map<string, Buffer>();
+  const s3Deletes: string[] = [];
   const storage = createS3Storage(env, {
     send: async (command) => {
-      s3Puts.push(command.input);
+      if (command instanceof PutObjectCommand) {
+        s3Puts.push(command.input);
+        s3Objects.set(String(command.input.Key), Buffer.from(command.input.Body as Buffer));
+        return {};
+      }
+      if (command instanceof DeleteObjectCommand) {
+        s3Deletes.push(String(command.input.Key));
+        s3Objects.delete(String(command.input.Key));
+        return {};
+      }
+      if (command instanceof GetObjectCommand) {
+        const object = s3Objects.get(String(command.input.Key));
+        if (!object) throw Object.assign(new Error('missing'), { name: 'NoSuchKey' });
+        return { ContentLength: object.length, Body: { transformToByteArray: async () => new Uint8Array(object) } };
+      }
+      return {};
     },
   });
   const ctx: AppContext = { env, storage, revalidate: createRevalidator(env) };
@@ -93,6 +113,8 @@ export const startTestApp = async (envOverrides: Record<string, string> = {}): P
     ctx,
     env,
     s3Puts,
+    s3Objects,
+    s3Deletes,
     revalidateHits: hits,
     setWebStatus: (status) => {
       statusRef.value = status;

@@ -6,13 +6,13 @@ const hasBody = (headers: Record<string, string | string[] | undefined>): boolea
 
 /** Rejects non-JSON bodies, except multipart uploads on the explicitly allowed path. */
 export const createJsonOnly =
-  (multipartPath: string, importMultipartPath?: RegExp): RequestHandler =>
+  (multipartPath: string | readonly string[], importMultipartPath?: RegExp): RequestHandler =>
   (req, _res, next) => {
     if (!hasBody(req.headers) || req.is('json')) {
       next();
       return;
     }
-    const allowedUpload = req.path === multipartPath || (req.method === 'PUT' && importMultipartPath?.test(req.path));
+    const allowedUpload = [multipartPath].flat().includes(req.path) || (req.method === 'PUT' && importMultipartPath?.test(req.path));
     if (allowedUpload && req.is('multipart/form-data')) {
       next();
       return;

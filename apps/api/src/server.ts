@@ -2,6 +2,7 @@ import { createApp } from './create-app';
 import { getEnv } from './config/env-config';
 import { connectMongo, disconnectMongo } from './db/mongo-connection';
 import { loadDotenv } from './lib/load-dotenv';
+import { getAiRuntime } from './services/ai/ai-job-runtime';
 import { startSheetAutomation, stopSheetAutomation } from './services/automation/sheet-automation-scheduler';
 import { createDailyJob } from './services/daily/daily-job-service';
 import { warmUpDummyHash } from './services/password-service';
@@ -27,10 +28,13 @@ const main = async (): Promise<void> => {
 
   startSheetAutomation(ctx, [createDailyJob(ctx.env)]);
 
+  const ai = getAiRuntime(ctx);
+  ai.start().catch((error: unknown) => console.error('[api] AI queue failed to start:', error instanceof Error ? error.name : 'unknown error'));
+
   const shutdown = (signal: string): void => {
     console.log(`[api] ${signal} received, shutting down`);
     // Let a running sync finish before the database goes away.
-    void stopSheetAutomation().then(() =>
+    void Promise.all([stopSheetAutomation(), ai.stop()]).then(() =>
       server.close(() => {
         disconnectMongo().finally(() => process.exit(0));
       }),
