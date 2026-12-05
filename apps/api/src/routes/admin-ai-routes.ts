@@ -42,8 +42,8 @@ export const createAdminAiRoutes = (ctx: AppContext): Router => {
     next();
   });
 
-  router.get('/status', async (_req, res) => {
-    res.json(aiStatusSchema.parse(await getAiStatus(runtime)));
+  router.get('/status', async (req, res) => {
+    res.json(aiStatusSchema.parse(await getAiStatus(runtime, { withHealth: req.query.health !== '0' })));
   });
 
   router.post('/attachments', async (req, res) => {

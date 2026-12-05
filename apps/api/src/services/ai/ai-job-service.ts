@@ -6,7 +6,7 @@ import { AiJobModel, type AiJobRecord } from '../../models/ai-job-model';
 import { findAiAttachments } from './ai-attachment-service';
 import { AI_FEATURE_HANDLERS } from './ai-feature-registry';
 import { snapshotOf } from './ai-job-request-builder';
-import { toAiJobDto } from './ai-job-mapper';
+import { toAiJobDto, toAiJobDtos } from './ai-job-mapper';
 import type { AiRuntime } from './ai-job-runtime';
 import { loadAiRuntimeSettings, type AiRuntimeSettings } from './ai-settings-service';
 
@@ -87,7 +87,7 @@ export const listAiJobs = async (query: AiJobListQuery): Promise<AiJobListDto> =
     AiJobModel.countDocuments(filter),
   ]);
   const now = Date.now();
-  return { items: await Promise.all(rows.map((row) => toAiJobDto(row, now))), total, page: query.page, pageSize };
+  return { items: await toAiJobDtos(rows, now), total, page: query.page, pageSize };
 };
 
 const CANCEL_ATTEMPTS = 3;

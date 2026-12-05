@@ -32,6 +32,8 @@ export const aiJobDtoSchema = z.object({
   feature: aiFeatureSchema,
   status: aiJobStatusSchema,
   outfitId: objectIdSchema.nullable(),
+  /** Current title of the linked outfit; null without one or after it was deleted. */
+  outfitTitle: z.string().nullable(),
   model: z.string(),
   promptVersion: z.string(),
   attachmentCount: z.number().int().min(0),
@@ -44,6 +46,8 @@ export const aiJobDtoSchema = z.object({
   result: z.unknown().nullable(),
   // Already redacted; never contains the provider key.
   error: z.string().nullable(),
+  /** Notes from post-processing the output (e.g. a stray link removed), shown next to the draft. */
+  warnings: z.array(z.string()),
   retryOf: objectIdSchema.nullable(),
   /** 1-based place among pending jobs; null unless pending. */
   queuePosition: z.number().int().min(1).nullable(),

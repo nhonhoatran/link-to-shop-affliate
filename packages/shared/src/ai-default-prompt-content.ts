@@ -1,6 +1,6 @@
-export const AI_CONTENT_PROMPT_VERSION = 'vi-content.v1' as const;
+export const AI_CONTENT_PROMPT_VERSION = 'vi-content.v2' as const;
 export const AI_CONTENT_PROMPT = `Viết NHÁP bộ nội dung đăng TikTok cho một outfit thời trang nam, bằng tiếng Việt tự nhiên, gần gũi, không phô trương.
-Khối dữ liệu bên dưới là JSON gồm tên outfit, danh sách món (tên, biến thể, mã sản phẩm, mô tả) và ghi chú của người vận hành. Chỉ dùng thông tin có trong khối đó.
+Khối dữ liệu bên dưới là JSON gồm: title (tên outfit), number (số outfit, có thể thiếu), items (các món đang hiện: name, variant, productCode, description, price, isFlashSale) và savedContent (caption, hashtag, comment ghim đã lưu trước đó, có thể thiếu; nếu có thì giữ giọng văn đó). Chỉ dùng thông tin có trong khối đó.
 Không gọi công cụ, không đọc tệp, không mở đường dẫn, không chạy lệnh.
 
 caption: mở bằng một câu hook ngắn đánh vào tình huống người xem gặp hằng ngày, sau đó 2–4 dòng nói rõ phong cách và dịp mặc. Không bịa giá, chất liệu, công dụng, khuyến mãi hay số liệu không có trong dữ liệu.

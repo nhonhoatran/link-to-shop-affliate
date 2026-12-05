@@ -2,9 +2,10 @@ import type { AiStatusDto } from '@under30ss/shared';
 import type { AiRuntime } from './ai-job-runtime';
 import { loadAiRuntimeSettings } from './ai-settings-service';
 
-export const getAiStatus = async (rt: AiRuntime): Promise<AiStatusDto> => {
+/** `withHealth: false` skips the worker round trip (up to its timeout) for callers that only need the switches. */
+export const getAiStatus = async (rt: AiRuntime, { withHealth = true }: { withHealth?: boolean } = {}): Promise<AiStatusDto> => {
   const { settings, apiKey } = await loadAiRuntimeSettings();
-  const health = await rt.client?.health();
+  const health = withHealth ? await rt.client?.health() : undefined;
   const { features } = settings;
   return {
     hasApiKey: Boolean(apiKey),

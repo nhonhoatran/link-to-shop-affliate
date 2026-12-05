@@ -2,6 +2,7 @@ import type { AiFeature, CreateAiJobInput } from '@under30ss/shared';
 import type { AppContext } from '../../lib/app-context';
 import type { AiJobRecord } from '../../models/ai-job-model';
 import { connectionTestHandler } from './ai-input-connection-test';
+import { contentHandler } from './ai-input-content';
 
 export interface AiFeatureHandler {
   /** Validates the request against the database and returns the non-secret data placed inside the prompt's data fence. */
@@ -15,4 +16,5 @@ export interface AiFeatureHandler {
 // One line per feature; later phases add theirs here. A feature without a handler cannot be queued yet.
 export const AI_FEATURE_HANDLERS: Partial<Record<AiFeature, AiFeatureHandler>> = {
   connectionTest: connectionTestHandler,
+  content: contentHandler,
 };

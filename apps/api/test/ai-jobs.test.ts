@@ -13,12 +13,16 @@ import { TEST_ORIGIN } from './helpers/test-app';
 let kit: AiTestKit;
 const ping = { feature: 'connectionTest' };
 const OUTFIT_ID = String(new Types.ObjectId());
+const REAL_CONTENT_HANDLER = AI_FEATURE_HANDLERS.content;
+const restoreContentHandler = () => {
+  AI_FEATURE_HANDLERS.content = REAL_CONTENT_HANDLER;
+};
 
 beforeAll(async () => {
   kit = await startAiTestKit({ AI_WORKER_MAX_REQUEST_MB: '2' });
 });
 afterAll(async () => {
-  delete AI_FEATURE_HANDLERS.content;
+  restoreContentHandler();
   await kit.stop();
 });
 afterEach(async () => {
@@ -69,9 +73,14 @@ describe('job lifecycle', () => {
   });
 
   it('refuses features that are not registered yet', async () => {
-    const response = await kit.api.post('/api/admin/ai/jobs', { feature: 'content', outfitId: OUTFIT_ID });
-    expect(response.status).toBe(400);
-    expect(response.body.error.message).toContain('chưa sẵn sàng');
+    delete AI_FEATURE_HANDLERS.content;
+    try {
+      const response = await kit.api.post('/api/admin/ai/jobs', { feature: 'content', outfitId: OUTFIT_ID });
+      expect(response.status).toBe(400);
+      expect(response.body.error.message).toContain('chưa sẵn sàng');
+    } finally {
+      restoreContentHandler();
+    }
   });
 
   it('validates the request body', async () => {
@@ -203,7 +212,7 @@ describe('hardening', () => {
     });
     expect(waiting).toMatchObject({ status: 'pending', waitReason: expect.stringMatching(/busy|low_memory/) });
     await kit.api.post(`/api/admin/ai/jobs/${created.id}/cancel`);
-    delete AI_FEATURE_HANDLERS.content;
+    restoreContentHandler();
   });
 
   it('fails a job the worker has turned away for longer than maxWaitMinutes', async () => {
@@ -256,7 +265,7 @@ describe('hardening', () => {
     kit.app.s3Objects.set(doc!.key, Buffer.from('corrupted bytes'));
     const created = await kit.createJob({ feature: 'content', outfitId: OUTFIT_ID, attachmentIds: [attachment] });
     expect((await kit.waitStatus(created.id, 'failed')).error).toBe('Ảnh đính kèm bị hỏng, hãy tải lại');
-    delete AI_FEATURE_HANDLERS.content;
+    restoreContentHandler();
   });
 });
 
