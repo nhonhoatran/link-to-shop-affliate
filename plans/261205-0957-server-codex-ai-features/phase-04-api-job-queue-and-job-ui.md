@@ -10,7 +10,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Pending. Phụ thuộc: P2, P3.
+- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P2, P3.
 - Xây xương sống dùng chung cho 4 tính năng: model job + ảnh đính kèm, dispatcher có giới hạn đồng thời, client gọi worker, route admin, nút AI + tiến độ dùng chung ở web, trang "Lịch sử AI", nút "Kiểm tra kết nối" trên Settings.
 
 ## Key Insights
@@ -139,3 +139,17 @@ P5 smoke thật bằng nút "Kiểm tra kết nối"; P6–P9 đăng ký feature
   - `@under30ss/codex-runner` được thêm làm dependency của api (dùng `redactRuntimeError`); `apps/api/Dockerfile` đã bổ sung bước build và copy gói này.
   - Test: `ai-jobs.test.ts`, `ai-attachments.test.ts`, `ai-secrets-never-leak.test.ts` (worker giả là HTTP server thật).
 - Việc còn lại của phase: phần web (bước 8) và bước 9 phía web.
+
+### Sửa sau review (API)
+
+- Bắt lỗi ở tác vụ job (không còn unhandled rejection khi ghi trạng thái lỗi); dispatcher luôn khởi động dù recovery/dọn dữ liệu lỗi; có nhịp tick lại khi tick lỗi hoặc còn job pending.
+- Hai giới hạn mới trong Settings › AI: `maxWaitMinutes` (mặc định 30, 5–240; job bị worker từ chối quá lâu thì `failed`) và `maxImageMegapixels` (mặc định 40, 4–100; từ chối ảnh tải lên vượt trần và dùng làm `limitInputPixels`).
+- Body gửi worker dựng trong chuỗi tuần tự rồi buông tham chiếu ảnh; client lấy body ra khỏi payload khi gửi.
+- Huỷ thua race thì đọc lại và chuyển nhánh (đang chạy thì abort, đã xong thì 409); chạy lại bấm đúp trả cùng một job; `ECONNRESET`/`EPIPE` trước khi worker trả lời coi là `busy`; thêm dọn S3 khi tạo bản ghi ảnh lỗi, che token worker, ảnh hỏng báo rõ.
+- Lỗi Windows 3221226505: `agent: false` chưa làm hết lỗi; `ai-jobs.test.ts` chạy riêng 10 lần vẫn sập khoảng 3/10 lần (trước đó 3/10), bỏ nhóm huỷ thì còn 1/10 (mẫu nhỏ).
+
+### Kiểm thêm (2026-12-05)
+
+- Đầu-cuối trên Docker local: api build từ Dockerfile mới; `GET /api/admin/ai/status` đúng; job `connectionTest` đi trọn api → ai-worker → Codex → HTTPS thật (host thử trả 404 → `failed`, 10 s, lỗi đã che); tính năng chưa đăng ký → 400; key thử không có trong response, `ai_jobs`, log api/worker.
+- Crash `3221226505` của tiến trình vitest chỉ xảy ra trên Windows: `ai-jobs.test.ts` chạy riêng 10 lần trên Windows chết 3/10 (không có assertion nào sai), còn trong container Linux `node:24-bookworm` đạt 10/10 và toàn bộ test api 89/89 file, 758/758 test. Không chặn deploy (server chạy Linux); nguyên nhân gốc trên Windows chưa xác định.
+- Review: `reports/code-reviewer-261205-1510-phase-04-review.md`; kiểm UI: `reports/ui-verify-261205-1500-phase-04-web.md`.
