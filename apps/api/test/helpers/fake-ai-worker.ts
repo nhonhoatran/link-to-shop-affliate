@@ -22,6 +22,9 @@ export interface FakeWorker {
   /** Replaces the default answer; receives the parsed request. */
   reply: ((request: AiWorkerRunRequest) => Promise<WorkerReply> | WorkerReply) | null;
   delayMs: number;
+  /** Answers as soon as the headers arrive, without reading the body, then drops the socket (a worker that is busy or low on RAM). */
+  earlyReject: WorkerReply | null;
+  earlyRejects: number;
   health: { maxConcurrent: number; running: number };
   stop(): Promise<void>;
 }
@@ -37,13 +40,19 @@ const outputFor = (request: AiWorkerRunRequest): unknown => {
 export const startFakeWorker = async (): Promise<FakeWorker> => {
   let active = 0;
   const worker: FakeWorker = {
-    url: '', requests: [], headers: [], maxActive: 0, closedEarly: [], reply: null, delayMs: 0,
+    url: '', requests: [], headers: [], maxActive: 0, closedEarly: [], reply: null, delayMs: 0, earlyReject: null, earlyRejects: 0,
     health: { maxConcurrent: 4, running: 0 }, stop: async () => undefined,
   };
   const server: Server = createServer((req, res) => {
     if (req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, codexVersion: 'codex-fake 1.0', freeMemoryMb: 1500, ...worker.health }));
+      return;
+    }
+    if (worker.earlyReject) {
+      worker.earlyRejects += 1;
+      res.writeHead(worker.earlyReject.status, { 'Content-Type': 'application/json', Connection: 'close' });
+      res.end(JSON.stringify(worker.earlyReject.body), () => req.socket.destroy());
       return;
     }
     const chunks: Buffer[] = [];

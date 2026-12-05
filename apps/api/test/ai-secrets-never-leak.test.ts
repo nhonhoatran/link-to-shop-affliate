@@ -36,9 +36,9 @@ describe('secrets never leave the API', () => {
     const leaky = await kit.waitStatus((await kit.createJob({ feature: 'connectionTest' })).id, 'failed');
     expect(leaky.error).toContain('[REDACTED]');
 
-    kit.worker.reply = () => ({ status: 200, drop: true, body: null });
+    kit.worker.reply = () => ({ status: 502, body: 'bad gateway' });
     const dropped = await kit.waitStatus((await kit.createJob({ feature: 'connectionTest' })).id, 'failed');
-    expect(dropped.error).toContain('Không kết nối được worker AI');
+    expect(dropped.error).toContain('Worker AI trả mã lỗi 502');
 
     kit.worker.reply = null;
     const ok = await kit.waitStatus((await kit.createJob({ feature: 'connectionTest' })).id, 'done');

@@ -90,23 +90,31 @@ export const listAiJobs = async (query: AiJobListQuery): Promise<AiJobListDto> =
   return { items: await Promise.all(rows.map((row) => toAiJobDto(row, now))), total, page: query.page, pageSize };
 };
 
+const CANCEL_ATTEMPTS = 3;
+
 export const cancelAiJob = async (rt: AiRuntime, id: string): Promise<AiJobDto> => {
-  const job = await findJob(id);
-  if (job.status !== 'pending' && job.status !== 'running') throw conflict('Job đã kết thúc, không thể hủy');
-  const cancelled = await AiJobModel.findOneAndUpdate(
-    { _id: job._id, status: job.status },
-    { $set: { status: 'cancelled', finishedAt: new Date() }, $unset: { leaseUntil: 1, waitReason: 1 } },
-    { returnDocument: 'after' },
-  ).lean<AiJobRecord>();
-  // Lost a race with the job finishing or the dispatcher claiming it: report whatever it became.
-  if (!cancelled) return getAiJob(id);
-  if (job.status === 'running') rt.dispatcher.abort(id);
-  return toAiJobDto(cancelled);
+  // Re-reads after losing a race: a pending job may have just been claimed (abort it) or just finished (409).
+  for (let attempt = 0; attempt < CANCEL_ATTEMPTS; attempt += 1) {
+    const job = await findJob(id);
+    if (job.status !== 'pending' && job.status !== 'running') throw conflict('Job đã kết thúc, không thể hủy');
+    const cancelled = await AiJobModel.findOneAndUpdate(
+      { _id: job._id, status: job.status },
+      { $set: { status: 'cancelled', finishedAt: new Date() }, $unset: { leaseUntil: 1, waitReason: 1, waitingSince: 1 } },
+      { returnDocument: 'after' },
+    ).lean<AiJobRecord>();
+    if (!cancelled) continue;
+    if (job.status === 'running') rt.dispatcher.abort(id);
+    return toAiJobDto(cancelled);
+  }
+  throw conflict('Job đang đổi trạng thái, vui lòng thử lại');
 };
 
 export const retryAiJob = async (rt: AiRuntime, actor: AiActor, id: string): Promise<AiJobDto> => {
   const source = await findJob(id);
   if (source.status !== 'failed' && source.status !== 'cancelled') throw conflict('Chỉ chạy lại được job đã lỗi hoặc đã hủy');
+  // A double click must not queue the same work twice.
+  const existing = await AiJobModel.findOne({ retryOf: source._id, status: { $in: ['pending', 'running'] } }).lean<AiJobRecord>();
+  if (existing) return toAiJobDto(existing);
   const runtime = await assertCanQueue(rt, source.feature, source.attachmentIds.length);
   if ((await findAiAttachments(source.attachmentIds.map(String))).length !== source.attachmentIds.length) {
     throw conflict('Ảnh đính kèm đã bị dọn, hãy tạo job mới và tải lại ảnh', { attachmentIds: 'Attachments expired' });

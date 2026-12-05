@@ -12,6 +12,7 @@ import { findAiAttachments } from './ai-attachment-service';
 import { AI_FEATURE_HANDLERS } from './ai-feature-registry';
 import { normalizeImageForAi } from './ai-image-normalize';
 import type { AiRuntimeSettings } from './ai-settings-service';
+import type { RunPayload } from './ai-worker-client';
 
 const BYTES_PER_MB = 1024 * 1024;
 // JSON envelope, provider block and limits around the prompt and images.
@@ -19,6 +20,8 @@ const REQUEST_OVERHEAD_BYTES = 64 * 1024;
 const NONCE_ATTEMPTS = 3;
 // Raw ceiling on one stored image before it is decoded; the upload limit already bounds attachments.
 const MAX_SOURCE_IMAGE_BYTES = 64 * BYTES_PER_MB;
+const CORRUPT_IMAGE_MESSAGE = 'Ảnh đính kèm bị hỏng, hãy tải lại';
+const HUGE_IMAGE_MESSAGE = 'Ảnh đính kèm quá lớn, hãy tải ảnh nhỏ hơn';
 
 export class AiRequestError extends Error {}
 
@@ -42,7 +45,15 @@ const assemblePrompt = (template: string, data: unknown): string => {
   }
 };
 
-const loadImages = async (job: AiJobRecord, ctx: AppContext, maxEdge: number, budgetBase64Chars: number) => {
+const normalizeOrExplain = async (source: Buffer, maxEdge: number, maxMegapixels: number) => {
+  try {
+    return await normalizeImageForAi(source, maxEdge, maxMegapixels);
+  } catch (error) {
+    throw new AiRequestError(/pixel limit/i.test(error instanceof Error ? error.message : '') ? HUGE_IMAGE_MESSAGE : CORRUPT_IMAGE_MESSAGE);
+  }
+};
+
+const loadImages = async (job: AiJobRecord, ctx: AppContext, limits: { maxEdge: number; maxMegapixels: number }, budgetBase64Chars: number) => {
   const handler = AI_FEATURE_HANDLERS[job.feature];
   const keys = handler?.imageKeys
     ? await handler.imageKeys(job, ctx)
@@ -52,7 +63,7 @@ const loadImages = async (job: AiJobRecord, ctx: AppContext, maxEdge: number, bu
   let used = 0;
   // One image at a time keeps peak memory at a single decoded picture.
   for (const key of keys) {
-    const normalized = await normalizeImageForAi(await ctx.storage.getObject(key, MAX_SOURCE_IMAGE_BYTES), maxEdge);
+    const normalized = await normalizeOrExplain(await ctx.storage.getObject(key, MAX_SOURCE_IMAGE_BYTES), limits.maxEdge, limits.maxMegapixels);
     const dataBase64 = normalized.data.toString('base64');
     used += dataBase64.length;
     if (used > budgetBase64Chars) throw new AiRequestError('Tổng dung lượng ảnh quá lớn, hãy giảm số ảnh hoặc kích thước ảnh');
@@ -61,19 +72,21 @@ const loadImages = async (job: AiJobRecord, ctx: AppContext, maxEdge: number, bu
   return images;
 };
 
-/** Builds the worker request. Callers must run it one job at a time so only one set of images is in memory. */
-export const buildWorkerRequest = async (
+/** Builds the serialized worker request. Callers must run it one job at a time so only one set of images is in memory;
+ * only the final body buffer outlives this call, the images and base64 strings are released. */
+export const buildWorkerPayload = async (
   job: AiJobRecord,
   runtime: AiRuntimeSettings,
   apiKey: string,
   ctx: AppContext,
-): Promise<AiWorkerRunRequest> => {
+): Promise<RunPayload> => {
   const { settings } = runtime;
   const { template } = snapshotOf(job, runtime);
   const prompt = assemblePrompt(template.text, job.input);
-  const budget = ctx.env.AI_WORKER_MAX_REQUEST_MB * BYTES_PER_MB - REQUEST_OVERHEAD_BYTES - prompt.length;
-  const images = await loadImages(job, ctx, settings.limits.imageMaxEdge, budget);
-  return {
+  const maxBytes = ctx.env.AI_WORKER_MAX_REQUEST_MB * BYTES_PER_MB;
+  const budget = maxBytes - REQUEST_OVERHEAD_BYTES - Buffer.byteLength(JSON.stringify(prompt));
+  const images = await loadImages(job, ctx, { maxEdge: settings.limits.imageMaxEdge, maxMegapixels: settings.limits.maxImageMegapixels }, budget);
+  const body = Buffer.from(JSON.stringify({
     jobId: String(job._id),
     feature: job.feature,
     prompt,
@@ -84,5 +97,7 @@ export const buildWorkerRequest = async (
       maxOutputKb: settings.limits.maxOutputKb,
       minFreeMemoryMb: settings.limits.minFreeMemoryMb,
     },
-  };
+  } satisfies AiWorkerRunRequest), 'utf8');
+  if (body.length > maxBytes) throw new AiRequestError('Yêu cầu gửi tới AI quá lớn, hãy giảm số ảnh hoặc kích thước ảnh');
+  return { body };
 };

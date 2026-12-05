@@ -32,9 +32,13 @@ export const getAiRuntime = (ctx: AppContext): AiRuntime => {
     dispatcher,
     maybeCleanup,
     async start() {
-      await failInterruptedJobs();
-      await maybeCleanup();
-      dispatcher.start();
+      try {
+        await failInterruptedJobs();
+        await maybeCleanup();
+      } finally {
+        // Queued jobs must still run when recovery fails.
+        dispatcher.start();
+      }
     },
     stop: () => dispatcher.stop(),
   };

@@ -17,6 +17,8 @@ export interface AiJobDoc {
   error?: string;
   retryOf?: Types.ObjectId;
   waitReason?: AiJobWaitReason;
+  /** First time the worker turned this job away; cleared when the job finishes. */
+  waitingSince?: Date;
   attempt: number;
   startedAt?: Date;
   finishedAt?: Date;
@@ -44,6 +46,7 @@ const schema = new Schema<AiJobDoc>(
     error: String,
     retryOf: Schema.Types.ObjectId,
     waitReason: String,
+    waitingSince: Date,
     attempt: { type: Number, default: 0 },
     startedAt: Date,
     finishedAt: Date,

@@ -10,14 +10,14 @@ export const MAX_AI_PROMPT_LENGTH = 30_000;
 
 // The numbers are defaults and the schema ranges are technical ceilings; every value is editable in Settings › AI.
 export const DEFAULT_AI_LIMITS = {
-  concurrency: 1, maxQueued: 20, timeoutSeconds: 180, maxOutputKb: 1024, imageMaxEdge: 1600, maxImagesPerJob: 8,
-  minFreeMemoryMb: 700, posterBatchMax: 10, attachmentRetentionDays: 7, jobRetentionDays: 180, jobsPageSize: 20,
+  concurrency: 1, maxQueued: 20, timeoutSeconds: 180, maxOutputKb: 1024, imageMaxEdge: 1600, maxImageMegapixels: 40, maxImagesPerJob: 8,
+  minFreeMemoryMb: 700, maxWaitMinutes: 30, posterBatchMax: 10, attachmentRetentionDays: 7, jobRetentionDays: 180, jobsPageSize: 20,
 } as const;
 
 /** Technical ceilings of each limit, shared by the schema and the admin form. */
 export const AI_LIMIT_RANGES: { [K in keyof typeof DEFAULT_AI_LIMITS]: readonly [min: number, max: number] } = {
   concurrency: [1, 4], maxQueued: [1, 200], timeoutSeconds: [30, 900], maxOutputKb: [64, 4096], imageMaxEdge: [512, 4096],
-  maxImagesPerJob: [1, 16], minFreeMemoryMb: [300, 2048], posterBatchMax: [1, 50], attachmentRetentionDays: [1, 90],
+  maxImageMegapixels: [4, 100], maxImagesPerJob: [1, 16], minFreeMemoryMb: [300, 2048], maxWaitMinutes: [5, 240], posterBatchMax: [1, 50], attachmentRetentionDays: [1, 90],
   jobRetentionDays: [7, 3650], jobsPageSize: [5, 100],
 };
 
@@ -50,8 +50,10 @@ const limitsInputSchema = z.object({
   timeoutSeconds: limit('timeoutSeconds').optional(),
   maxOutputKb: limit('maxOutputKb').optional(),
   imageMaxEdge: limit('imageMaxEdge').optional(),
+  maxImageMegapixels: limit('maxImageMegapixels').optional(),
   maxImagesPerJob: limit('maxImagesPerJob').optional(),
   minFreeMemoryMb: limit('minFreeMemoryMb').optional(),
+  maxWaitMinutes: limit('maxWaitMinutes').optional(),
   posterBatchMax: limit('posterBatchMax').optional(),
   attachmentRetentionDays: limit('attachmentRetentionDays').optional(),
   jobRetentionDays: limit('jobRetentionDays').optional(),

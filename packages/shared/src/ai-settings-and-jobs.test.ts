@@ -33,6 +33,12 @@ describe('AI settings contract', () => {
     expect(bad({ limits: { concurrency: 5 } })).toBe(false);
     expect(bad({ limits: { timeoutSeconds: 29 } })).toBe(false);
     expect(bad({ limits: { jobRetentionDays: 3651 } })).toBe(false);
+    expect(bad({ limits: { maxWaitMinutes: 4 } })).toBe(false);
+    expect(bad({ limits: { maxWaitMinutes: 241 } })).toBe(false);
+    expect(bad({ limits: { maxImageMegapixels: 3 } })).toBe(false);
+    expect(bad({ limits: { maxImageMegapixels: 101 } })).toBe(false);
+    expect(bad({ limits: { maxImageMegapixels: 40, maxWaitMinutes: 30 } })).toBe(true);
+    expect(DEFAULT_AI_SETTINGS.limits).toMatchObject({ maxImageMegapixels: 40, maxWaitMinutes: 30 });
     expect(bad({ features: { content: { prompt: 'x'.repeat(30_001) } } })).toBe(false);
     expect(bad({ features: { imagePrompts: { includeItemImages: false, enabled: false } } })).toBe(true);
     expect(bad({ limits: { jobsPageSize: 4 } })).toBe(false);

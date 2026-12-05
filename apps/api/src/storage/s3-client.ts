@@ -22,7 +22,7 @@ export interface S3Sender {
 }
 
 interface ObjectOutput {
-  Body?: { transformToByteArray(): Promise<Uint8Array> };
+  Body?: { transformToByteArray(): Promise<Uint8Array>; destroy?: () => void };
   ContentLength?: number;
 }
 
@@ -55,7 +55,11 @@ export const createS3Storage = (env: Env, sender?: S3Sender): ObjectStorage => {
     async getObject(key, maxBytes) {
       const output = (await client.send(new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }))) as ObjectOutput;
       if (!output.Body) throw new Error('Object has no body');
-      if (output.ContentLength !== undefined && output.ContentLength > maxBytes) throw new Error('Object is larger than the allowed size');
+      if (output.ContentLength !== undefined && output.ContentLength > maxBytes) {
+        // An unread body keeps its socket busy, which can exhaust the connection pool.
+        output.Body.destroy?.();
+        throw new Error('Object is larger than the allowed size');
+      }
       const bytes = Buffer.from(await output.Body.transformToByteArray());
       if (bytes.length > maxBytes) throw new Error('Object is larger than the allowed size');
       return bytes;

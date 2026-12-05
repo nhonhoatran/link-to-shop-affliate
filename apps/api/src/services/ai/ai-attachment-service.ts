@@ -8,6 +8,7 @@ import { isObjectId } from '../../lib/object-id';
 import { AiAttachmentModel, type AiAttachmentRecord } from '../../models/ai-attachment-model';
 import { isMissingObject } from '../../storage/s3-client';
 import { validateImageType } from '../import-media-service';
+import { loadAiRuntimeSettings } from './ai-settings-service';
 
 const EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' };
 const ACCEPTED_MIMES = Object.keys(EXTENSIONS);
@@ -30,14 +31,24 @@ export const storeAiAttachment = async (
   const width = (rotated ? meta.height : meta.width) ?? 0;
   const height = (rotated ? meta.width : meta.height) ?? 0;
   if (width < 1 || height < 1) throw badRequest('Không đọc được kích thước ảnh', { file: 'Unreadable image size' });
+  const { maxImageMegapixels } = (await loadAiRuntimeSettings()).settings.limits;
+  if (width * height > maxImageMegapixels * 1_000_000) {
+    throw badRequest(`Ảnh quá lớn, tối đa ${maxImageMegapixels} megapixel`, { file: 'Image has too many pixels' });
+  }
 
   const _id = new Types.ObjectId();
   const key = attachmentKey(_id, file.mimetype);
   await ctx.storage.putObject({ key, body: file.buffer, contentType: file.mimetype, cacheControl: 'private, no-store' });
-  await AiAttachmentModel.create({
-    _id, ownerAdminId, key, mime: file.mimetype, width, height, bytes: file.buffer.length,
-    sha256: createHash('sha256').update(file.buffer).digest('hex'),
-  });
+  try {
+    await AiAttachmentModel.create({
+      _id, ownerAdminId, key, mime: file.mimetype, width, height, bytes: file.buffer.length,
+      sha256: createHash('sha256').update(file.buffer).digest('hex'),
+    });
+  } catch (error) {
+    // No document would ever point at the stored file, so remove it now.
+    await ctx.storage.deleteObject(key).catch(() => undefined);
+    throw error;
+  }
   return { id: String(_id), width, height };
 };
 

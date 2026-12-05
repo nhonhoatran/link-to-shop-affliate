@@ -1,7 +1,8 @@
 import { Types } from 'mongoose';
 import sharp from 'sharp';
 import supertest from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { API_PATHS } from '@under30ss/shared';
 import { AiAttachmentModel } from '../src/models/ai-attachment-model';
 import { AiJobModel } from '../src/models/ai-job-model';
 import { cleanupAiData } from '../src/services/ai/ai-job-cleanup';
@@ -57,6 +58,25 @@ describe('AI attachments', () => {
     expect((await supertest(app.app).get(`/api/admin/ai/attachments/${id}/content`)).status).toBe(401);
     expect((await agent.get(`/api/admin/ai/attachments/${id}/content`)).status).toBe(404);
     expect((await agent.get('/api/admin/ai/attachments/bad/content')).status).toBe(404);
+  });
+
+  it('rejects images above the megapixel limit from Settings and removes the file when saving fails', async () => {
+    const api = adminApi(agent);
+    const site = { siteName: 'Under30ss', seoTitle: 'Under30ss', seoDescription: '' };
+    expect((await api.put(API_PATHS.admin.settings, { ...site, ai: { limits: { maxImageMegapixels: 4 } } })).status).toBe(200);
+    const big = await upload(await makePng(2500, 2000), 'big.png', 'image/png');
+    expect(big.status).toBe(400);
+    expect(big.body.error.message).toContain('4 megapixel');
+    expect((await upload(await makePng(1500, 1500), 'ok.png', 'image/png')).status).toBe(201);
+    await api.put(API_PATHS.admin.settings, { ...site });
+
+    const before = app.s3Objects.size;
+    const spy = vi.spyOn(AiAttachmentModel, 'create').mockRejectedValueOnce(new Error('mongo down') as never);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect((await upload(await makePng(20, 20), 'x.png', 'image/png')).status).toBe(500);
+    spy.mockRestore();
+    vi.restoreAllMocks();
+    expect(app.s3Objects.size).toBe(before);
   });
 
   it('reports AI as unconfigured when no worker is set, and refuses new jobs', async () => {

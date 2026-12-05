@@ -3,7 +3,7 @@ import { AI_OUTPUT_SCHEMAS, type AiWorkerRunResponse } from '@under30ss/shared';
 import type { AppContext } from '../../lib/app-context';
 import { AiJobModel, type AiJobRecord } from '../../models/ai-job-model';
 import { AI_FEATURE_HANDLERS } from './ai-feature-registry';
-import { AiRequestError, buildWorkerRequest, snapshotOf } from './ai-job-request-builder';
+import { AiRequestError, buildWorkerPayload, snapshotOf } from './ai-job-request-builder';
 import { INTERRUPTED_MESSAGE, failInterruptedJobs } from './ai-job-recovery';
 import { loadAiRuntimeSettings } from './ai-settings-service';
 import type { AiWorkerClient } from './ai-worker-client';
@@ -17,6 +17,11 @@ const REQUEST_GRACE_MS = 30_000;
 const LEASE_GRACE_MS = 120_000;
 
 const NO_KEY_MESSAGE = 'Chưa có API key AI trong Settings › AI';
+const NO_WORKER_MESSAGE = 'Chưa cấu hình worker AI trên máy chủ';
+const WAITED_TOO_LONG_MESSAGE = 'Máy chủ AI bận hoặc thiếu RAM quá lâu, bấm Chạy lại';
+// While jobs are waiting, look again at least this often even if no event wakes the dispatcher.
+const POLL_MS = 5_000;
+const MS_PER_MINUTE = 60_000;
 const BAD_OUTPUT_MESSAGE = 'Kết quả AI không đúng cấu trúc, bấm Chạy lại';
 
 type AbortReason = 'cancel' | 'shutdown';
@@ -59,16 +64,18 @@ export const createAiDispatcher = (ctx: AppContext, client: AiWorkerClient | nul
     const finishedAt = new Date();
     await AiJobModel.updateOne(
       { _id: job._id, status: 'running' },
-      { $set: { ...set, finishedAt, durationMs: job.startedAt ? finishedAt.getTime() - job.startedAt.getTime() : 0 }, $unset: { leaseUntil: 1, waitReason: 1 } },
+      { $set: { ...set, finishedAt, durationMs: job.startedAt ? finishedAt.getTime() - job.startedAt.getTime() : 0 }, $unset: { leaseUntil: 1, waitReason: 1, waitingSince: 1 } },
     );
   };
   const fail = (job: AiJobRecord, message: string, apiKey: string | null) =>
-    finish(job, { status: 'failed', error: redactRuntimeError(message, apiKey ? [apiKey] : []) });
+    finish(job, { status: 'failed', error: redactRuntimeError(message, [apiKey, ctx.env.AI_WORKER_TOKEN].filter((secret): secret is string => Boolean(secret))) });
 
-  const requeue = async (job: AiJobRecord, reason: 'low_memory' | 'busy'): Promise<void> => {
+  const requeue = async (job: AiJobRecord, reason: 'low_memory' | 'busy', maxWaitMinutes: number, apiKey: string): Promise<void> => {
+    const waitingSince = job.waitingSince ?? new Date();
+    if (Date.now() - waitingSince.getTime() > maxWaitMinutes * MS_PER_MINUTE) return fail(job, WAITED_TOO_LONG_MESSAGE, apiKey);
     await AiJobModel.updateOne(
       { _id: job._id, status: 'running' },
-      { $set: { status: 'pending', waitReason: reason }, $unset: { startedAt: 1, leaseUntil: 1 } },
+      { $set: { status: 'pending', waitReason: reason, waitingSince }, $unset: { startedAt: 1, leaseUntil: 1 } },
     );
     blockedUntil = Date.now() + backoffMs;
     arm(backoffMs);
@@ -84,12 +91,12 @@ export const createAiDispatcher = (ctx: AppContext, client: AiWorkerClient | nul
     await finish(job, { status: 'done', result, warnings: warnings ?? [] });
   };
 
-  const handleResponse = async (job: AiJobRecord, response: AiWorkerRunResponse, apiKey: string): Promise<void> => {
+  const handleResponse = async (job: AiJobRecord, response: AiWorkerRunResponse, apiKey: string, maxWaitMinutes: number): Promise<void> => {
     if (response.ok) {
       backoffMs = BACKOFF_START_MS;
       return complete(job, response, apiKey);
     }
-    if (response.retryable && (response.code === 'low_memory' || response.code === 'busy')) return requeue(job, response.code);
+    if (response.retryable && (response.code === 'low_memory' || response.code === 'busy')) return requeue(job, response.code, maxWaitMinutes, apiKey);
     if (response.code === 'cancelled') return finish(job, { status: 'cancelled' });
     return fail(job, response.message, apiKey);
   };
@@ -105,23 +112,35 @@ export const createAiDispatcher = (ctx: AppContext, client: AiWorkerClient | nul
     try {
       const runtime = await loadAiRuntimeSettings();
       apiKey = runtime.apiKey;
-      if (!apiKey || !client) return await fail(job, NO_KEY_MESSAGE, apiKey);
+      if (!client) return await fail(job, NO_WORKER_MESSAGE, apiKey);
+      if (!apiKey) return await fail(job, NO_KEY_MESSAGE, apiKey);
       const { promptVersion, model, providerHost } = snapshotOf(job, runtime);
       await AiJobModel.updateOne({ _id: job._id, status: 'running' }, { $set: { promptVersion, model, providerHost } });
       // Only one request is assembled at a time so images never pile up in memory.
-      const built = buildChain.then(() => buildWorkerRequest(job, runtime, apiKey!, ctx));
+      const built = buildChain.then(() => {
+        if (controller.signal.aborted) throw new Error('aborted');
+        return buildWorkerPayload(job, runtime, apiKey!, ctx);
+      });
       buildChain = built.catch(() => undefined);
-      const request = await built;
+      const payload = await built;
       const timeoutMs = runtime.settings.limits.timeoutSeconds * 1000 + REQUEST_GRACE_MS;
-      const response = await client.run(request, { signal: controller.signal, timeoutMs });
+      const response = await client.run(payload, { signal: controller.signal, timeoutMs });
       if (await closeIfAborted()) return;
-      await handleResponse(job, response, apiKey);
+      await handleResponse(job, response, apiKey, runtime.settings.limits.maxWaitMinutes);
     } catch (error) {
       if (await closeIfAborted()) return;
       const known = error instanceof AiRequestError;
       if (!known) console.error('[ai] job crashed:', error instanceof Error ? error.name : 'unknown error');
       await fail(job, known ? error.message : 'Lỗi nội bộ khi chạy job AI', apiKey);
     }
+  };
+
+  /** Puts a job claimed during shutdown back in the queue instead of leaving it running. */
+  const release = async (job: AiJobRecord): Promise<void> => {
+    await AiJobModel.updateOne(
+      { _id: job._id, status: 'running' },
+      { $set: { status: 'pending' }, $inc: { attempt: -1 }, $unset: { startedAt: 1, leaseUntil: 1 } },
+    );
   };
 
   const claimNext = async (): Promise<AiJobRecord | null> => {
@@ -144,11 +163,14 @@ export const createAiDispatcher = (ctx: AppContext, client: AiWorkerClient | nul
     const controller = new AbortController();
     const id = String(job._id);
     controllers.set(id, controller);
-    const task = runJob(job, controller).finally(() => {
-      controllers.delete(id);
-      active.delete(task);
-      kick();
-    });
+    // A failed status write (database hiccup) must not become an unhandled rejection, which would stop the process.
+    const task: Promise<void> = runJob(job, controller)
+      .catch((error: unknown) => console.error('[ai] job task failed:', error instanceof Error ? error.name : 'unknown error'))
+      .finally(() => {
+        controllers.delete(id);
+        active.delete(task);
+        kick();
+      });
     active.add(task);
   };
 
@@ -165,11 +187,18 @@ export const createAiDispatcher = (ctx: AppContext, client: AiWorkerClient | nul
         while (!stopped && Date.now() >= blockedUntil) {
           const job = await claimNext();
           if (!job) break;
+          if (stopped) {
+            await release(job);
+            break;
+          }
           launch(job);
         }
       } while (again && !stopped);
+      // Nothing else wakes the dispatcher when the worker keeps refusing or a status write was lost.
+      if (!stopped && (await AiJobModel.exists({ status: 'pending' }))) arm(Math.max(blockedUntil - Date.now(), POLL_MS));
     } catch (error) {
       console.error('[ai] dispatcher tick failed:', error instanceof Error ? error.name : 'unknown error');
+      if (!stopped) arm(POLL_MS);
     } finally {
       ticking = false;
     }

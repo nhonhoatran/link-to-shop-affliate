@@ -1,21 +1,20 @@
 import http from 'node:http';
 import https from 'node:https';
-import {
-  aiWorkerHealthSchema,
-  aiWorkerRunResponseSchema,
-  type AiWorkerHealth,
-  type AiWorkerRunRequest,
-  type AiWorkerRunResponse,
-} from '@under30ss/shared';
+import { aiWorkerHealthSchema, aiWorkerRunResponseSchema, type AiWorkerHealth, type AiWorkerRunResponse } from '@under30ss/shared';
 
 export interface RunOptions {
   signal: AbortSignal;
   timeoutMs: number;
 }
 
+/** The serialized request. The client takes the buffer out (sets it to null) so it is not kept alive while the job runs. */
+export interface RunPayload {
+  body: Buffer | null;
+}
+
 export interface AiWorkerClient {
   /** Never throws: transport problems come back as `ok: false` with a fixed message (no body, no headers). */
-  run(request: AiWorkerRunRequest, options: RunOptions): Promise<AiWorkerRunResponse>;
+  run(payload: RunPayload, options: RunOptions): Promise<AiWorkerRunResponse>;
   /** Null when the worker does not answer in time or answers with something unexpected. */
   health(timeoutMs?: number): Promise<AiWorkerHealth | null>;
 }
@@ -30,13 +29,16 @@ const failure = (code: Failure['code'], message: string, retryable = false): Fai
 interface RawResponse { status: number; text: string }
 
 // node:http instead of fetch: undici caps the wait for response headers at 300 s, shorter than a long job.
+// agent: false = one connection per job, so aborting one request can never disturb another.
 const exchange = (
   url: URL,
   init: { method: 'GET' | 'POST'; headers: Record<string, string | number>; body?: Buffer; signal: AbortSignal },
 ): Promise<RawResponse> =>
   new Promise((resolve, reject) => {
+    let responded = false;
     const transport = url.protocol === 'https:' ? https : http;
-    const req = transport.request(url, { method: init.method, headers: init.headers, signal: init.signal }, (res) => {
+    const req = transport.request(url, { method: init.method, headers: init.headers, signal: init.signal, agent: false }, (res) => {
+      responded = true;
       const chunks: Buffer[] = [];
       let size = 0;
       res.on('data', (chunk: Buffer) => {
@@ -50,7 +52,8 @@ const exchange = (
       res.on('end', () => resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString('utf8') }));
       res.on('error', reject);
     });
-    req.on('error', reject);
+    // Tells the caller whether the worker had started answering when the connection broke.
+    req.on('error', (error) => reject(Object.assign(error, { responded })));
     req.end(init.body);
   });
 
@@ -98,20 +101,27 @@ export const createAiWorkerClient = (baseUrl: string, token: string): AiWorkerCl
   const endpoint = (path: string) => new URL(path, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
 
   return {
-    async run(request, { signal, timeoutMs }) {
-      const body = Buffer.from(JSON.stringify(request), 'utf8');
+    async run(payload, { signal, timeoutMs }) {
+      const length = payload.body?.length ?? 0;
+      const takeBody = (): Buffer => {
+        const body = payload.body ?? Buffer.alloc(0);
+        payload.body = null;
+        return body;
+      };
       const outcome = await withAbort(signal, timeoutMs, (linked) =>
         exchange(endpoint('run'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Content-Length': body.length, Authorization: `Bearer ${token}` },
-          body,
+          headers: { 'Content-Type': 'application/json', 'Content-Length': length, Authorization: `Bearer ${token}` },
+          body: takeBody(),
           signal: linked,
         }),
       );
       if ('error' in outcome) {
         if (signal.aborted) return failure('cancelled', 'Job đã bị hủy');
         if (outcome.timedOut) return failure('timeout', 'Hết thời gian chờ worker AI');
-        const code = (outcome.error as NodeJS.ErrnoException).code;
+        const { code, responded } = outcome.error as NodeJS.ErrnoException & { responded?: boolean };
+        // A worker that is busy or short of RAM may answer before reading a large body; that surfaces as a reset.
+        if (!responded && (code === 'ECONNRESET' || code === 'EPIPE')) return failure('busy', 'Worker AI đang bận, sẽ thử lại', true);
         return failure('codex_failed', `Không kết nối được worker AI${typeof code === 'string' ? ` (${code})` : ''}`);
       }
       const raw = outcome.value;
