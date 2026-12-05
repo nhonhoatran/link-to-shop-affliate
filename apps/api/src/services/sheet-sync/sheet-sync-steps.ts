@@ -1,0 +1,32 @@
+import type { SheetSyncSettings, SyncRunIssueDto, SyncStatusValueDto, SyncTab, SyncTabCounts } from '@under30ss/shared';
+import type { AppContext } from '../../lib/app-context';
+import type { GoogleSheetSettings } from '../google-sheets/google-sheet-settings-service';
+import type { GoogleSheetsClient } from '../google-sheets/google-sheets-client';
+import { productSyncStep } from './sheet-sync-product-step';
+
+export interface SyncStepEnv {
+  ctx: Pick<AppContext, 'env' | 'io' | 'storage' | 'revalidate'>;
+  settings: SheetSyncSettings;
+  sheet: GoogleSheetSettings;
+  client: GoogleSheetsClient;
+  apply: boolean;
+}
+
+export interface SyncStepOutcome {
+  counts: SyncTabCounts;
+  /** Every issue found; the run record keeps the first MAX_SYNC_RUN_ISSUES, alerts use them all. */
+  issues: SyncRunIssueDto[];
+  statusValues?: SyncStatusValueDto[];
+  images?: { fetched: number; pending: number };
+}
+
+export interface SyncStep {
+  tab: SyncTab;
+  /** Skipped when any of these tabs could not be read this run. */
+  dependsOn?: SyncTab[];
+  /** Throws (with a message fit for the admin) when the tab cannot be read; a thrown step never closes its alerts. */
+  run(env: SyncStepEnv): Promise<SyncStepOutcome>;
+}
+
+/** Processing order of the Sheet tabs; each phase registers its step here. */
+export const SHEET_SYNC_STEPS: SyncStep[] = [productSyncStep];

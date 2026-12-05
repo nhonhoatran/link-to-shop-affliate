@@ -2,6 +2,7 @@ import { createApp } from './create-app';
 import { getEnv } from './config/env-config';
 import { connectMongo, disconnectMongo } from './db/mongo-connection';
 import { loadDotenv } from './lib/load-dotenv';
+import { startSheetAutomation, stopSheetAutomation } from './services/automation/sheet-automation-scheduler';
 import { warmUpDummyHash } from './services/password-service';
 import { createRevalidator } from './services/revalidate-web-service';
 import { backfillSearchText, formatBackfillSummary } from './services/search-text-backfill-service';
@@ -13,7 +14,8 @@ const main = async (): Promise<void> => {
   await connectMongo(env.MONGODB_URI);
   await warmUpDummyHash();
 
-  const app = createApp({ env, storage: createS3Storage(env), revalidate: createRevalidator(env) });
+  const ctx = { env, storage: createS3Storage(env), revalidate: createRevalidator(env) };
+  const app = createApp(ctx);
   const server = app.listen(env.PORT, () => console.log(`[api] listening on :${env.PORT}`));
 
   // Not awaited: a failed backfill only leaves search less complete, so it must never block or stop the API.
@@ -22,11 +24,16 @@ const main = async (): Promise<void> => {
     (error: unknown) => console.error('[api] searchText backfill failed:', error instanceof Error ? error.message : error),
   );
 
+  startSheetAutomation(ctx);
+
   const shutdown = (signal: string): void => {
     console.log(`[api] ${signal} received, shutting down`);
-    server.close(() => {
-      disconnectMongo().finally(() => process.exit(0));
-    });
+    // Let a running sync finish before the database goes away.
+    void stopSheetAutomation().then(() =>
+      server.close(() => {
+        disconnectMongo().finally(() => process.exit(0));
+      }),
+    );
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));

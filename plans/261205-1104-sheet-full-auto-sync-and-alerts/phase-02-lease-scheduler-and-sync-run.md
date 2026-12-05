@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Pending. Phụ thuộc: P1.
+- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P1.
 - Dựng khung chạy tự động: lease, scheduler, orchestrator 1 lượt, bản ghi lượt chạy, đối chiếu cảnh báo theo scope. Lượt chạy của phase này mới có bước tab SP; P3/P4 gắn thêm bước.
 
 ## Key Insights
@@ -58,11 +58,11 @@ Sửa: `apps/api/src/server.ts` (start sau `connectMongo`, stop khi SIGTERM/SIGI
 
 ## Todo List
 
-- [ ] Lease + test
-- [ ] Reconcile cảnh báo + test
-- [ ] Run service + bước SP + test
-- [ ] Scheduler + test
-- [ ] Nối server.ts
+- [x] Lease + test
+- [x] Reconcile cảnh báo + test
+- [x] Run service + bước SP + test
+- [x] Scheduler + test
+- [x] Nối server.ts
 
 ## Success Criteria
 
@@ -88,3 +88,12 @@ Rollback: tắt `autoSyncEnabled` (tức thì); hoặc revert commit — model/c
 ## Next Steps
 
 P3 gắn bước outfit + outfit_product.
+
+## Bổ sung sau review (2026-12-05)
+
+- Scheduler: mỗi tick lấy lease một lần nếu có việc đến hạn (sync đến hạn **và** `autoSyncEnabled`, hoặc job nào đó `isDue`); chạy sync trước (nếu đến hạn) rồi từng job đến hạn. Job daily không phụ thuộc `autoSyncEnabled`. Hook: `AutomationJob { name, isDue(settings, now), run(ctx, renew) }`, truyền vào `startSheetAutomation(ctx, jobs)`.
+- Chạy tay (P6): `startManualSheetSync({ apply }, { ctx })` lấy lease ngay, trả `{ runId }` sau khi bản ghi run được tạo, hoặc `null` khi bận; việc chạy nền, nhả lease khi xong, được theo dõi để shutdown chờ. `isAutomationRunning()` đọc lease cho `AutomationStatusDto.running`. `runSheetSync` có `onStarted(runId)`.
+- `renew()` ném `LeaseLostError` (con của `RunAbortedError`) khi mất lease; run kết thúc `failed`, không ghi tiếp, không mở/đóng cảnh báo.
+- Dừng êm: `stopSheetAutomation()` đặt cờ dừng, `renew()` ném `ServerStoppingError` ở bước kế → run `failed` "dừng do khởi động lại server", nhả lease. Chờ tối đa `SHUTDOWN_WAIT_MS` (45 s) < `stop_grace_period` 60 s (yêu cầu ở P9).
+- `SyncRunIssueDto.code` kiểu `AlertType` (shared); `NOT_CONFIGURED_MESSAGE` export từ `google-sheet-sync-service.ts`; log lỗi tick kèm `code` của Mongo (không kèm message).
+- Run `running` mồ côi được đánh `failed` mỗi khi giữ lease (tick hoặc chạy tay), ngoài lần dọn khi khởi động.

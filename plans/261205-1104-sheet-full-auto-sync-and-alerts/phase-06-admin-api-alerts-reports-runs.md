@@ -20,8 +20,8 @@
 
 | Route | Mô tả |
 |---|---|
-| `GET /api/admin/automation/status` | Bật/tắt, lượt sync/daily gần nhất (thời điểm, trạng thái, đếm), lượt kế tiếp dự kiến, có đang chạy không, `staleSync` (lượt OK cuối cũ hơn 3 × chu kỳ — hệ số guard kỹ thuật) |
-| `POST /api/admin/automation/sync-runs` `{ apply }` | Lease bận → 409 "Đang có lượt chạy"; chưa cấu hình Sheet → 409 như hiện tại; OK → 202 `{ runId }`, chạy nền |
+| `GET /api/admin/automation/status` | Bật/tắt, lượt sync/daily gần nhất (thời điểm, trạng thái, đếm), lượt kế tiếp dự kiến, có đang chạy không (`isAutomationRunning()`), `staleSync` (lượt OK cuối cũ hơn 3 × chu kỳ — hệ số guard kỹ thuật) |
+| `POST /api/admin/automation/sync-runs` `{ apply }` | Gọi `startManualSheetSync({ apply }, { ctx })` (`services/automation/sheet-manual-sync.ts`): trả `{ runId }` (đã tạo bản ghi run) hoặc `null` → 409. Lease bận → 409 "Đang có lượt chạy"; chưa cấu hình Sheet → 409 như hiện tại; OK → 202 `{ runId }`, chạy nền |
 | `POST /api/admin/automation/daily-runs` | Chạy lại việc hằng ngày cho hôm nay; 409 khi bận |
 | `GET /api/admin/automation/sync-runs?kind&page&size` | Danh sách lượt chạy, mới nhất trước, không kèm issues |
 | `GET /api/admin/automation/sync-runs/:id` | Chi tiết + issues (lọc `?tab&severity`) |

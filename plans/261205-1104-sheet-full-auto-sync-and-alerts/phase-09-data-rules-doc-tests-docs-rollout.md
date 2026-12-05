@@ -22,7 +22,8 @@
 2. Docs: `system-architecture.md` (luồng scheduler/lease, model mới, route mới, quyền sở hữu trường), `sop-ops-workflow.md` (đồng bộ tự động thay cho bấm tay; trang nhập tay vẫn còn), `deployment-guide.md` (gỡ cron `sync-sheet-products` nếu đã đặt; scheduler trong api; kiểm quota Sheets API), `code-standards.md` (số test), `project-changelog.md`, `development-roadmap.md`.
 3. E2E `e2e/admin-alerts-and-automation.spec.ts`: lưu settings tab mới (rồi khôi phục), mở trang cảnh báo, lọc theo nhóm bằng URL, chuyển 3 chế độ xem, trạng thái trống, dải "đang tắt tự động". Không gọi Google thật và không thêm route chỉ-cho-test; hiển thị dòng cảnh báo/badge có dữ liệu đã phủ bằng test web (P8) và test tích hợp api (P6).
 4. Kiểm tra toàn bộ: `pnpm -r typecheck`, `pnpm -r test`, `pnpm e2e` (một lần, tránh giới hạn đăng nhập).
-5. Bật thật (sau deploy, theo thứ tự): (a) nhập 3 tên tab mới; (b) "Chạy thử" → đọc lịch sử lượt chạy: số tạo/sửa/liên kết, issue; (c) xác nhận với chủ repo các outfit sẽ được liên kết và chữ trạng thái; (d) "Chạy ngay" 1 lần; (e) bật `autoSyncEnabled`; (f) theo dõi 24 giờ: RAM (`docker stats`), thời lượng lượt, báo cáo ngày đầu tiên; (g) gỡ cron cũ.
+5. Compose prod: đặt `stop_grace_period: 60s` cho service `api` (`infra/docker-compose.prod.yml`). Bắt buộc: `SHUTDOWN_WAIT_MS` (45 s, `automation-lifecycle.ts`) phải nhỏ hơn giá trị này, để lượt đang chạy kịp ghi trạng thái "dừng do khởi động lại server" trước khi Docker giết tiến trình.
+6. Bật thật (sau deploy, theo thứ tự): (a) nhập 3 tên tab mới; (b) "Chạy thử" → đọc lịch sử lượt chạy: số tạo/sửa/liên kết, issue; (c) xác nhận với chủ repo các outfit sẽ được liên kết và chữ trạng thái; (d) "Chạy ngay" 1 lần; (e) bật `autoSyncEnabled`; (f) theo dõi 24 giờ: RAM (`docker stats`), thời lượng lượt, báo cáo ngày đầu tiên; (g) gỡ cron cũ.
 
 ## Architecture
 

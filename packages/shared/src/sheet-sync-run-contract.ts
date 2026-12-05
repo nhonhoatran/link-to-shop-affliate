@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_LIST_PAGE } from './api-contract';
-import type { AlertSeverity } from './ops-alert-contract';
+import type { AlertSeverity, AlertType } from './ops-alert-contract';
 
 export const SYNC_RUN_TRIGGERS = ['schedule', 'manual'] as const;
 export type SyncRunTrigger = (typeof SYNC_RUN_TRIGGERS)[number];
@@ -34,7 +34,8 @@ export interface SyncRunIssueDto {
   /** 1-based Sheet row; 0 when the issue concerns the whole tab. */
   row: number;
   key: string;
-  code: string;
+  /** The alert type this issue raises. */
+  code: AlertType;
   severity: AlertSeverity;
   message: string;
 }

@@ -30,7 +30,7 @@
 6. Kiểm link/ảnh (khi `healthCheckEnabled`): đích = link affiliate + `imageUrl` của SP đang có trong ít nhất 1 outfit, + URL Drive ảnh mẫu trong `sheetSource`. Khử trùng URL. Tuần tự, nghỉ `healthCheckDelayMs` giữa 2 request, gia hạn lease mỗi 20 đích. Ảnh: chỉ đọc status + content-type rồi huỷ (không tải cả ảnh). Lưu `link_health`; scope `daily:links`: affiliate chết trong outfit đã đăng → critical, khác → warning; ảnh mẫu Drive chết → warning ("lần đổi ảnh sau sẽ lỗi"); ảnh SP CDN chết → info ("web vẫn còn ảnh").
 7. Tách `checkLink` ra `url-probe-service.ts` (thêm `probeImageUrl`), `outfit-link-check-service.ts` import lại — hành vi và test cũ giữ nguyên.
 8. Dọn: snapshot cũ hơn `snapshotRetentionDays`, cảnh báo đã đóng cũ hơn `resolvedAlertRetentionDays`, run cũ hơn `syncRunRetentionDays`, `link_health` không còn được tham chiếu.
-9. Scheduler gọi `runDailyJob` khi đến hạn; nút tay ở P6 có thể chạy lại báo cáo hôm nay (ghi đè).
+9. Đăng ký vào scheduler (P2) bằng `AutomationJob` `{ name, isDue(settings, now), run(ctx, renew) }` qua `startSheetAutomation(ctx, [dailyJob])` (sửa dòng gọi trong `server.ts`). `isDue` tự kiểm `daily_reports.date`/`dailyReportHour`, KHÔNG phụ thuộc `autoSyncEnabled` hay sync đến hạn; scheduler lấy lease khi có việc đến hạn, chạy sync (nếu đến hạn) rồi các job đến hạn. Job gọi `renew()` giữa các bước/đích kiểm link: hàm này gia hạn lease và ném lỗi (`RunAbortedError`) khi mất lease hoặc server đang dừng → job dừng. Scheduler gọi `runDailyJob` khi đến hạn; nút tay ở P6 có thể chạy lại báo cáo hôm nay (ghi đè).
 
 ## Architecture
 

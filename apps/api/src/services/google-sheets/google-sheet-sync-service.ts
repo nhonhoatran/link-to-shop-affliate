@@ -7,7 +7,7 @@ import { importProductSheet } from '../sheet-import/product-sheet-import-service
 import { loadGoogleSheetSettings } from './google-sheet-settings-service';
 import { createGoogleSheetsClient } from './google-sheets-client';
 
-const NOT_CONFIGURED = 'Chưa cấu hình đồng bộ Google Sheet — vào Cài đặt > Đồng bộ Google Sheet để nhập link Sheet và API key';
+export const NOT_CONFIGURED_MESSAGE = 'Chưa cấu hình đồng bộ Google Sheet — vào Cài đặt > Đồng bộ Google Sheet để nhập link Sheet và API key';
 
 export const getGoogleSyncStatus = async (): Promise<GoogleSheetSyncStatus> => {
   const { config, productRange, mappingRange } = await loadGoogleSheetSettings();
@@ -17,7 +17,7 @@ export const getGoogleSyncStatus = async (): Promise<GoogleSheetSyncStatus> => {
 /** Settings are read on every call, so a change saved in the admin applies without a restart. Throws 409 when off. */
 const openGoogleSheet = async (io: ExternalIo | undefined) => {
   const settings = await loadGoogleSheetSettings();
-  if (!settings.config) throw conflict(NOT_CONFIGURED);
+  if (!settings.config) throw conflict(NOT_CONFIGURED_MESSAGE);
   return { ...settings, client: createGoogleSheetsClient(settings.config, io) };
 };
 
