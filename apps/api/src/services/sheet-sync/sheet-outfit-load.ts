@@ -6,7 +6,7 @@ import { toProductInput } from '../product-mapper';
 import type { SheetTable } from '../sheet-import/sheet-table';
 import { sheetKeyOf } from './sheet-outfit-write';
 
-const COLUMN_LABELS: Record<string, string> = { outfitNumber: 'Mã outfit', title: 'Tên outfit', status: 'Trạng thái', productCode: 'Mã SP' };
+const COLUMN_LABELS: Record<string, string> = { outfitNumber: 'Mã outfit', title: 'Tên outfit', status: 'Trạng thái', productCode: 'Mã SP', code: 'Mã collection', name: 'Tên collection' };
 
 /** A tab without a header or a required column was not evaluated: that is a failed read, never "no rows". */
 export const assertReadable = (table: SheetTable, tabName: string): void => {

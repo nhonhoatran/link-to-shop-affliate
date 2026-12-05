@@ -66,48 +66,52 @@ export const applyOutfitPlans = async ({ env, plans, missing, missingMayUnpublis
 
   const seen: OutfitRecord['_id'][] = [];
   const refs: OutfitPathRef[] = [];
-  for (const plan of usable) {
-    const { row, existing } = plan;
-    if (!existing) {
-      if (plan.unavailable) counts[failedNew.has(plan) ? 'error' : 'skip'] += 1;
-      else if (!apply) counts.create += 1;
-      else {
-        const created = await createOutfitFromPlan(plan, now);
-        if (created.status === 'conflict') {
-          if (created.permanent) {
-            counts.error += 1;
-            issues.push(rowError('outfit', row.row, row.key, `Không tạo được outfit ${row.key}: số này đang thuộc outfit khác trên web mà Sheet không quản lý — đổi mã trong Sheet hoặc sửa số của outfit đó trong admin`));
+  // Pages already written are revalidated even when a later write throws.
+  try {
+    for (const plan of usable) {
+      const { row, existing } = plan;
+      if (!existing) {
+        if (plan.unavailable) counts[failedNew.has(plan) ? 'error' : 'skip'] += 1;
+        else if (!apply) counts.create += 1;
+        else {
+          const created = await createOutfitFromPlan(plan, now);
+          if (created.status === 'conflict') {
+            if (created.permanent) {
+              counts.error += 1;
+              issues.push(rowError('outfit', row.row, row.key, `Không tạo được outfit ${row.key}: số này đang thuộc outfit khác trên web mà Sheet không quản lý — đổi mã trong Sheet hoặc sửa số của outfit đó trong admin`));
+            } else {
+              counts.skip += 1;
+              issues.push(rowWarning('outfit', row.row, row.key, `Chưa tạo được outfit ${row.key}: đường dẫn vừa bị dùng ở nơi khác, thử lại lượt sau`));
+            }
           } else {
-            counts.skip += 1;
-            issues.push(rowWarning('outfit', row.row, row.key, `Chưa tạo được outfit ${row.key}: đường dẫn vừa bị dùng ở nơi khác, thử lại lượt sau`));
+            counts.create += 1;
+            if (plan.next.status === 'published') refs.push({ slug: created.slug, number: row.number });
           }
-        } else {
-          counts.create += 1;
-          if (plan.next.status === 'published') refs.push({ slug: created.slug, number: row.number });
         }
-      }
-      continue;
-    }
-
-    if (!plan.held && (apply ? planDiffers(plan) : planDiffers(plan) || plan.fetches.length > 0)) {
-      if (apply && (await updateOutfitFromPlan(plan, now)) === 'conflict') {
-        counts.skip += 1;
-        issues.push(rowInfo('outfit', row.row, row.key, BUSY));
         continue;
       }
-      counts.update += 1;
-      if (plan.next.status === 'published' || plan.unpublish) refs.push({ slug: existing.slug, number: existing.number });
-      continue;
-    }
-    counts[plan.held === 'invalid' ? 'error' : plan.held ? 'skip' : 'unchanged'] += 1;
-    seen.push(existing._id);
-  }
 
-  if (apply) {
-    await touchSeen(seen, now);
-    await pruneFailures(new Date(now.getTime() - settings.syncRunRetentionDays * MS_PER_DAY));
+      if (!plan.held && (apply ? planDiffers(plan) : planDiffers(plan) || plan.fetches.length > 0)) {
+        if (apply && (await updateOutfitFromPlan(plan, now)) === 'conflict') {
+          counts.skip += 1;
+          issues.push(rowInfo('outfit', row.row, row.key, BUSY));
+          continue;
+        }
+        counts.update += 1;
+        if (plan.next.status === 'published' || plan.unpublish) refs.push({ slug: existing.slug, number: existing.number });
+        continue;
+      }
+      counts[plan.held === 'invalid' ? 'error' : plan.held ? 'skip' : 'unchanged'] += 1;
+      seen.push(existing._id);
+    }
+
+    if (apply) {
+      await touchSeen(seen, now);
+      await pruneFailures(new Date(now.getTime() - settings.syncRunRetentionDays * MS_PER_DAY));
+    }
+    await settleMissing(env, missing, guard.allowMissing, now, issues, refs);
+  } finally {
+    if (apply && refs.length > 0) await revalidateOutfits(env, refs);
   }
-  await settleMissing(env, missing, guard.allowMissing, now, issues, refs);
-  if (apply && refs.length > 0) await revalidateOutfits(env, refs);
   return { counts, issues, images: { fetched: budget.fetched, pending: budget.pending } };
 };

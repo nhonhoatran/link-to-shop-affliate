@@ -8,7 +8,7 @@
 
 ## Overview
 
-- Priority: P2. Status: Pending. Phụ thuộc: P3.
+- Priority: P2. Status: Done (2026-12-05). Phụ thuộc: P3.
 - Tạo/cập nhật BST từ Sheet, ảnh bìa tự chọn, thành viên theo tab `4. collection_outfit`, trạng thái theo chữ trạng thái.
 
 ## Key Insights
@@ -57,12 +57,28 @@ Sửa: `sheet-aliases.ts` (`COLLECTION_ALIASES`, `COLLECTION_OUTFIT_ALIASES`), `
 
 ## Todo List
 
-- [ ] Alias + parse
-- [ ] Luật + test
-- [ ] Kế hoạch slug/bìa/thành viên/trạng thái
-- [ ] Ghi + membership + searchText
-- [ ] Dòng biến mất + chốt chung
-- [ ] Test tích hợp 5 tab
+- [x] Alias + parse
+- [x] Luật + test
+- [x] Kế hoạch slug/bìa/thành viên/trạng thái
+- [x] Ghi + membership + searchText
+- [x] Dòng biến mất + chốt chung
+- [x] Test tích hợp 5 tab
+
+## Quyết định khi làm (đã chốt 2026-12-05)
+
+- Tạo BST bằng `CollectionModel.create` một lệnh (kèm `sheetSource`, đã kiểm `collectionInputSchema` ở bước plan) thay cho `createCollection` — tránh để lại BST không có khoá khi lỗi giữa chừng.
+- Chốt gỡ đăng từ chối → chỉ giữ nguyên **trạng thái**; tên/mô tả/bìa/thành viên vẫn ghi theo Sheet.
+- "≥1 outfit đã đăng" đếm **mọi** outfit đã đăng đang gắn vào BST (do sync, thêm tay hay app desktop), vì trang BST public hiện tất cả các outfit đó.
+- Cảnh báo "Link trang" lệch slug được phát **mỗi lượt** còn lệch (kể cả slug bị thêm hậu tố lúc tạo), để cảnh báo không tự đóng ở lượt kế.
+- Một outfit được liệt kê ở nhiều BST trong cùng lượt: đếm chỗ trống cộng dồn giữa các BST, không lên kế hoạch vượt `MAX_COLLECTIONS_PER_OUTFIT`.
+- `sheetSource.memberOutfitIds` chỉ ghi outfit do sync tự gắn. Outfit gắn tay **trước khi** Sheet liệt kê vẫn được giữ khi Sheet bỏ dòng đó.
+- Thêm thành viên thất bại lúc ghi (outfit vừa đầy) mà BST định đăng → kiểm lại; không còn outfit đã đăng nào thì để nháp + issue W (trừ khi trạng thái đang bị chốt gỡ đăng giữ).
+- So "Link trang" với slug sau khi `slugifyVietnamese` đoạn cuối ("Mùa-Đông" = "mua-dong"); slug lúc tạo cũng lấy từ path đã slugify. Cảnh báo vẫn ở mức W khi lệch thật.
+- Chỉ đổi "Link trang" (hoặc dòng quay lại sau khi biến mất) = ghi sổ sách `timestamps:false`, không đổi `updatedAt`.
+- "Số outfit (tự đếm)" so với **mọi** dòng tab `4.` có mã collection đọc được (giống công thức đếm trong Sheet), kể cả dòng lỗi.
+- Dòng hỏng mã ở tab `4.` chặn gỡ thành viên của mọi BST trong lượt (giữ nguyên, bảo thủ).
+- Ghi outfit/BST: revalidate trong `finally` để trang đã ghi vẫn được làm mới khi lệnh ghi sau đó lỗi hoặc mất lease.
+- Có test `runSheetSync` đủ 5 tab dùng chung một chốt gỡ đăng (`sheet-sync-run-all-tabs.test.ts`).
 
 ## Success Criteria
 

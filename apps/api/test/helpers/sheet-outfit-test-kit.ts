@@ -97,6 +97,10 @@ export const createOutfitKit = async (testApp: TestApp) => {
   return {
     run,
     serve,
+    /** Image network for a whole run (`runSheetSync`), same routes as `run`. */
+    get io() {
+      return { request: network.request, lookup: network.lookup };
+    },
     /** "host/path" of every download since the last `serve`. */
     get downloads(): string[] {
       return network.connects;

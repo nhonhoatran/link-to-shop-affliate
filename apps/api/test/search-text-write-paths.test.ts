@@ -1,12 +1,15 @@
-import { buildCollectionSearchText, buildOutfitSearchText, type OutfitInput } from '@under30ss/shared';
+import { buildCollectionSearchText, buildOutfitSearchText, resolveSheetSyncSettings, type OutfitInput } from '@under30ss/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CollectionModel } from '../src/models/collection-model';
 import { OutfitModel } from '../src/models/outfit-model';
 import { applyFeatured, createOutfit, findOutfitById, upsertOutfitBySlug } from '../src/services/outfit-service';
 import { replaceOutfitOpsContent } from '../src/services/outfit-ops-service';
+import { collectionSyncStep } from '../src/services/sheet-sync/sheet-sync-collection-step';
+import { createUnpublishBudget } from '../src/services/sheet-sync/sheet-unpublish-budget';
 import { collectProductPropagation } from '../src/services/product-propagation-service';
 import { writeOutfitItemsIfUnchanged } from '../src/services/sheet-import/mapping-outfit-write';
 import { ProductModel } from '../src/models/product-model';
+import { SHEET_COLLECTION_OUTFIT_TAB, SHEET_COLLECTION_TAB } from './fixtures/real-sheet-sample';
 import { adminApi, buildCollectionPayload } from './helpers/content-api';
 import { createOutfitKit, sampleGrids, seedProducts, setOutfitCells } from './helpers/sheet-outfit-test-kit';
 import { buildOutfitPayload } from './helpers/outfit-payloads';
@@ -125,5 +128,31 @@ describe('collection write paths store searchText', () => {
     const updated = await api.put(`/api/admin/collections/${created.body.id}`, renamed);
     expect(updated.status).toBe(200);
     expect(await collectionSearchText(created.body.id)).toBe(buildCollectionSearchText(renamed));
+  });
+
+  it('sheet auto-sync create and rename store the builder value', async () => {
+    await ProductModel.deleteMany({});
+    await seedProducts();
+    await (await createOutfitKit(testApp)).run(sampleGrids());
+    const collectionGrids = { collection: SHEET_COLLECTION_TAB.map((row) => [...row]), collectionOutfit: SHEET_COLLECTION_OUTFIT_TAB.map((row) => [...row]) };
+    const settings = resolveSheetSyncSettings({ publishStatusWords: ['Đã đăng'] });
+    const syncCollections = () =>
+      collectionSyncStep.run({
+        ctx: testApp.ctx,
+        settings,
+        unpublishBudget: createUnpublishBudget(settings.maxUnpublishPerRun),
+        sheet: { config: null, productRange: '', mappingRange: '', outfitRange: '', collectionRange: 'c', collectionOutfitRange: 'm' },
+        client: { readRange: async (range) => (range === 'c' ? collectionGrids.collection : collectionGrids.collectionOutfit) },
+        apply: true,
+      });
+    await syncCollections();
+    const created = (await CollectionModel.findOne({ 'sheetSource.key': 'sheet:collection:C01' }).lean())!;
+    expect(await collectionSearchText(String(created._id))).toBe(buildCollectionSearchText({ name: 'Mùa đông', slug: 'mua-dong' }));
+
+    collectionGrids.collection[1]![1] = 'Đông ấm áp';
+    await syncCollections();
+    expect(await collectionSearchText(String(created._id))).toBe(buildCollectionSearchText({ name: 'Đông ấm áp', slug: 'mua-dong' }));
+    expect(await collectionSearchText(String(created._id))).toContain('dong am ap');
+    await ProductModel.deleteMany({});
   });
 });

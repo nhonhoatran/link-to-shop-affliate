@@ -45,3 +45,25 @@ export const OUTFIT_ALIASES: AliasTable = {
   productList: ['danh sach san pham tu tra', 'danh sach san pham'],
 };
 export const OUTFIT_REQUIRED = ['outfitNumber', 'title', 'status'] as const;
+
+/** Tab "3. collection". Columns the Sheet fills by formula are listed so they are not reported as unknown. */
+export const COLLECTION_ALIASES: AliasTable = {
+  code: ['ma collection', 'ma bo suu tap'],
+  name: ['ten collection', 'ten bo suu tap', 'ten'],
+  description: ['mo ta', 'description'],
+  pagePath: ['link trang du kien', 'link trang'],
+  status: ['trang thai', 'status'],
+  outfitList: ['cac outfit tu tra'],
+  outfitCount: ['so outfit tu dem', 'so outfit'],
+};
+export const COLLECTION_REQUIRED = ['code', 'name', 'status'] as const;
+
+/** Tab "4. collection_outfit". */
+export const COLLECTION_OUTFIT_ALIASES: AliasTable = {
+  code: ['ma collection', 'ma bo suu tap'],
+  outfitNumber: ['ma outfit', 'so outfit', 'outfit'],
+  order: ['thu tu trong collection', 'thu tu', 'stt'],
+  collectionName: ['ten collection tu tra'],
+  outfitName: ['ten outfit tu tra'],
+};
+export const COLLECTION_OUTFIT_REQUIRED = ['code', 'outfitNumber'] as const;
