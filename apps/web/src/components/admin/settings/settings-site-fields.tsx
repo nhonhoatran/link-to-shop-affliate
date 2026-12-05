@@ -43,9 +43,9 @@ export function SettingsSiteFields({ values, errors, onChange }: SettingsSiteFie
         {(control) => (
           <input
             {...control}
-            type="number"
-            min={1}
-            step={1}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
             value={values.uploadMaxMb}
             onChange={(e) => onChange({ uploadMaxMb: e.target.value })}
           />

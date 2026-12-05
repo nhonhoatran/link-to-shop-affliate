@@ -112,14 +112,19 @@ describe('SettingsForm', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/admin/login'));
   });
 
-  it('sends the listing sizes as numbers and leaves blank ones out', async () => {
+  it('sends the listing sizes as numbers, leaves blank ones out and flags text that is not a whole number', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
     render(<SettingsForm initial={settings} initialTab="display" />);
     const pageSize = screen.getByLabelText('Số mục mỗi trang (Tất cả outfit và Bộ sưu tập)');
-    expect(pageSize).toHaveAttribute('type', 'number');
-    expect(pageSize).toHaveAttribute('min', '1');
+    expect(pageSize).toHaveAttribute('inputmode', 'numeric');
 
+    await user.type(pageSize, '1,5');
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    expect(await screen.findByText('Nhập số nguyên lớn hơn 0')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await user.clear(pageSize);
     await user.type(pageSize, '12');
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
 

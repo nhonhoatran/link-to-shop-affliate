@@ -9,6 +9,7 @@ import {
 } from '@under30ss/shared';
 import { fromAdminAi, toAiInput, type AiValues } from './settings-ai-form-state';
 import { fromAdminSheetSync, toSheetSyncInput, type SheetSyncValues } from './settings-automation-form-state';
+import { parseAdminIntegerInput } from '@/lib/parse-admin-integer-input';
 
 export interface LinkRow {
   key: number;
@@ -128,7 +129,12 @@ export function fromAdminSettings(initial: AdminSettingsDto): SettingsFormState 
   };
 }
 
-const parseOptional = (value: string): number | undefined => (value.trim() === '' ? undefined : Number(value));
+// Blank uses the server default; text that is not a whole number becomes NaN so the schema flags the field.
+const parseOptional = (value: string): number | undefined => {
+  const parsed = parseAdminIntegerInput(value);
+  if (parsed === null) return undefined;
+  return parsed === 'invalid' ? Number.NaN : parsed;
+};
 
 const link = ({ label, href }: LinkRow) => ({ label: label.trim(), href: href.trim() });
 

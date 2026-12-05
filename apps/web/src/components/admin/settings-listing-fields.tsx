@@ -26,10 +26,9 @@ export function SettingsListingFields({ values, errors, onChange }: SettingsList
         {(control) => (
           <input
             {...control}
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={1}
-            step={1}
+            autoComplete="off"
             value={values.looksPageSize}
             onChange={(e) => onChange('looksPageSize', e.target.value)}
           />
@@ -44,10 +43,9 @@ export function SettingsListingFields({ values, errors, onChange }: SettingsList
         {(control) => (
           <input
             {...control}
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={1}
-            step={1}
+            autoComplete="off"
             value={values.relatedOutfitsCount}
             onChange={(e) => onChange('relatedOutfitsCount', e.target.value)}
           />

@@ -9,6 +9,7 @@ import css from './home-editor.module.css';
 import { SectionArrayField } from './section-array-field';
 import { SectionEntityListField } from './section-entity-list-field';
 import { SectionImageField } from './section-image-field';
+import { parseAdminIntegerInput } from '@/lib/parse-admin-integer-input';
 
 interface SectionFieldsProps {
   specs: readonly FieldSpec[];
@@ -54,14 +55,12 @@ export function SectionFields({ specs, values, path, idPrefix, errors, onChange 
                 {(control) => (
                   <input
                     {...control}
-                    type="number"
+                    type="text"
                     inputMode="numeric"
-                    step={1}
-                    min={spec.min}
-                    max={spec.max}
+                    autoComplete="off"
                     data-field={key}
-                    value={typeof value === 'number' ? String(value) : ''}
-                    onChange={(e) => onChange({ [spec.name]: e.target.value === '' ? undefined : Number(e.target.value) })}
+                    value={typeof value === 'number' || typeof value === 'string' ? String(value) : ''}
+                    onChange={(e) => onChange({ [spec.name]: toNumberFieldValue(e.target.value) })}
                   />
                 )}
               </AdminFormField>
@@ -149,3 +148,10 @@ export function SectionFields({ specs, values, path, idPrefix, errors, onChange 
     </>
   );
 }
+
+// Unparsable text is kept as typed so the field still shows it; the section schema then reports it as not a number.
+const toNumberFieldValue = (text: string): number | string | undefined => {
+  const parsed = parseAdminIntegerInput(text);
+  if (parsed === null) return undefined;
+  return parsed === 'invalid' ? text : parsed;
+};
