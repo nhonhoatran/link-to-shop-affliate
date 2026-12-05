@@ -1,5 +1,6 @@
 import { normalizeStatusWord, SHEET_SYNC_MAX_WORDS } from '@under30ss/shared';
 import adminStyles from '../admin.module.css';
+import formStyles from '../admin-form.module.css';
 import { AdminFormField } from '../admin-form-field';
 import { FieldError } from '../field-error';
 import type { FieldErrors } from '../validation-messages';
@@ -33,7 +34,7 @@ export function SettingsAutomationWordList({ name, rows, errors, required, onCha
   // The shared check also counts blank rows as duplicates of each other; those already carry their own row error.
   const listError = savedListError === DUPLICATE_WORDS_MESSAGE && !hasDuplicateWords(rows) ? undefined : savedListError;
   return (
-    <div role="group" aria-labelledby={`${idPrefix}-title`}>
+    <div role="group" aria-labelledby={`${idPrefix}-title`} className={formStyles.field}>
       <h3 id={`${idPrefix}-title`} className={adminStyles.panelTitle}>
         {copy.title}
       </h3>

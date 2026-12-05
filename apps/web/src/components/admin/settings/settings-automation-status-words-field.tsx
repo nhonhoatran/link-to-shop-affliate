@@ -1,5 +1,6 @@
 import { isPublishStatus, type SyncStatusValueDto } from '@under30ss/shared';
 import adminStyles from '../admin.module.css';
+import formStyles from '../admin-form.module.css';
 import listStyles from '../admin-list.module.css';
 import type { FieldErrors } from '../validation-messages';
 import type { WordRow } from './settings-automation-form-state';
@@ -22,7 +23,7 @@ const countByValue = (values: readonly SyncStatusValueDto[]): [string, number][]
 /** Reads each Sheet value against the words being typed, so the effect shows before saving. */
 function StatusWordsPreview({ words, sheetValues }: { words: string[]; sheetValues: readonly SyncStatusValueDto[] }) {
   return (
-    <div>
+    <div className={formStyles.field}>
       <h3 id="settings-sheet-sync-status-preview-title" className={adminStyles.panelTitle}>
         Giá trị đang có trong Sheet
       </h3>

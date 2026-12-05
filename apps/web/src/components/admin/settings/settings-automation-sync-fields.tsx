@@ -1,5 +1,6 @@
 import { DEFAULT_SHEET_SYNC_SETTINGS, REMOVED_ROW_ACTIONS, type RemovedRowAction, type SyncStatusValueDto } from '@under30ss/shared';
 import { AdminFormField } from '../admin-form-field';
+import formStyles from '../admin-form.module.css';
 import { AdminPanel } from '../admin-panel';
 import { REMOVED_ROW_ACTION_LABELS } from './settings-automation-copy';
 import { SettingsAutomationNumberField, type SettingsAutomationFieldsProps } from './settings-automation-number-field';
@@ -14,13 +15,15 @@ export function SettingsAutomationSyncFields({ sheetStatusValues, ...props }: Se
   const { values, errors, onChange } = props;
   return (
     <AdminPanel id="settings-sheet-sync" title="Đồng bộ tự động">
-      <SettingsCheckboxField
-        id="settings-sheet-sync-enabled"
-        label="Tự động đồng bộ từ Sheet"
-        hint="Bật để hệ thống tự đọc Sheet theo chu kỳ bên dưới và cập nhật sản phẩm, outfit, bộ sưu tập. Tắt thì không chạy lượt tự động nào nữa."
-        checked={values.autoSyncEnabled}
-        onChange={(autoSyncEnabled) => onChange({ autoSyncEnabled })}
-      />
+      <div className={formStyles.field}>
+        <SettingsCheckboxField
+          id="settings-sheet-sync-enabled"
+          label="Tự động đồng bộ từ Sheet"
+          hint="Bật để hệ thống tự đọc Sheet theo chu kỳ bên dưới và cập nhật sản phẩm, outfit, bộ sưu tập. Tắt thì không chạy lượt tự động nào nữa."
+          checked={values.autoSyncEnabled}
+          onChange={(autoSyncEnabled) => onChange({ autoSyncEnabled })}
+        />
+      </div>
       <SettingsAutomationNumberField name="syncIntervalMinutes" {...props} />
       <SettingsAutomationStatusWordsField
         rows={values.publishStatusWords}
