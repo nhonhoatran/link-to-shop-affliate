@@ -8,7 +8,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P5.
+- Priority: P1. Status: Hoàn thành (2026-12-05). Phụ thuộc: P5.
 - Route admin (đã đăng nhập) để trang web render phía server: lọc/tìm/phân trang làm ở API.
 
 ## Key Insights

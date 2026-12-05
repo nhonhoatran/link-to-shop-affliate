@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: phase 2 của plan AI đã commit (cùng sửa settings hub).
+- Priority: P1. Status: Hoàn thành (2026-12-05). Phụ thuộc: phase 2 của plan AI đã commit (cùng sửa settings hub).
 - Đóng băng mọi contract + schema Mongo của tính năng ở một phase, toàn bộ là trường optional/thêm mới → repo luôn xanh, các phase sau chỉ đọc.
 
 ## Key Insights

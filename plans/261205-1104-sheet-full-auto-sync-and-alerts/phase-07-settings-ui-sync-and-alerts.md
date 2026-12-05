@@ -8,7 +8,7 @@
 
 ## Overview
 
-- Priority: P2. Status: Done (2026-12-05). Phụ thuộc: P1 (song song được với P2–P6). Riêng phần "Giá trị đang có trong Sheet" đọc `GET automation/status` của P6: endpoint chưa có/lỗi → ẩn phần xem trước, form vẫn dùng được; nghiệm thu phần này sau P6.
+- Priority: P2. Status: Hoàn thành (2026-12-05). Phụ thuộc: P1 (song song được với P2–P6). Riêng phần "Giá trị đang có trong Sheet" đọc `GET automation/status` của P6: endpoint chưa có/lỗi → ẩn phần xem trước, form vẫn dùng được; nghiệm thu phần này sau P6.
 - Thêm 3 ô tên tab vào tab "Google Sheet" và tab mới "Tự động & cảnh báo". Một form, một nút Lưu như các tab khác.
 
 ## Key Insights

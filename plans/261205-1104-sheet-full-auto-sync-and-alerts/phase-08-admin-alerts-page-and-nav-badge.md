@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P6.
+- Priority: P1. Status: Hoàn thành (2026-12-05). Phụ thuộc: P6.
 - Một trang `/admin/alerts` với 3 chế độ xem (`?view=alerts|daily|runs`), render server; badge số cảnh báo cần xử lý trên nav; banner "đồng bộ từ Sheet" ở trang sửa outfit/BST.
 
 ## Key Insights

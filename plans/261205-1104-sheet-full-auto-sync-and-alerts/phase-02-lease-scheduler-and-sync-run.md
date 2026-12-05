@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P1.
+- Priority: P1. Status: Hoàn thành (2026-12-05). Phụ thuộc: P1.
 - Dựng khung chạy tự động: lease, scheduler, orchestrator 1 lượt, bản ghi lượt chạy, đối chiếu cảnh báo theo scope. Lượt chạy của phase này mới có bước tab SP; P3/P4 gắn thêm bước.
 
 ## Key Insights

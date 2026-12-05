@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P2.
+- Priority: P1. Status: Hoàn thành (2026-12-05). Phụ thuộc: P2.
 - Từ mỗi dòng tab outfit + các dòng món: tạo/cập nhật outfit, ảnh mẫu (Drive), món (ảnh shop, X/Y), trạng thái theo chữ trạng thái; sinh issue loại (a).
 
 ## Key Insights

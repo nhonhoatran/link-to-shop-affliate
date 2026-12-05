@@ -1,7 +1,7 @@
 ---
 title: "Tự động đồng bộ Google Sheet → website + thống kê & cảnh báo hằng ngày"
 description: "Quét định kỳ đủ 5 tab Sheet, tự dựng/cập nhật outfit và bộ sưu tập, chụp số liệu hằng ngày và hiện cảnh báo trên một trang admin."
-status: pending
+status: in-progress
 priority: P2
 effort: 56h
 branch: main
@@ -19,15 +19,17 @@ created: 2026-12-05
 
 | # | Phase | Effort | Status |
 |---|-------|--------|--------|
-| 1 | [Contract, model, settings API](./phase-01-contracts-models-and-settings-api.md) | 6h | Pending |
-| 2 | [Lease, scheduler, bản ghi lượt chạy, tab SP](./phase-02-lease-scheduler-and-sync-run.md) | 5h | Pending |
-| 3 | [Đồng bộ outfit + món](./phase-03-outfit-sync-from-sheet.md) | 10h | Pending |
-| 4 | [Đồng bộ bộ sưu tập](./phase-04-collection-sync-from-sheet.md) | 5h | Pending |
-| 5 | [Snapshot, báo cáo ngày, cảnh báo, kiểm link/ảnh](./phase-05-alerts-snapshots-daily-report.md) | 9h | Pending |
-| 6 | [API admin: cảnh báo, báo cáo, lượt chạy](./phase-06-admin-api-alerts-reports-runs.md) | 3h | Pending |
-| 7 | [Settings › Tự động & cảnh báo (web)](./phase-07-settings-ui-sync-and-alerts.md) | 5h | Pending |
-| 8 | [Trang "Thống kê & cảnh báo" + badge nav](./phase-08-admin-alerts-page-and-nav-badge.md) | 8h | Pending |
-| 9 | [Tài liệu quy tắc Sheet, test, docs, bật thật](./phase-09-data-rules-doc-tests-docs-rollout.md) | 5h | Pending |
+| 1 | [Contract, model, settings API](./phase-01-contracts-models-and-settings-api.md) | 6h | Hoàn thành |
+| 2 | [Lease, scheduler, bản ghi lượt chạy, tab SP](./phase-02-lease-scheduler-and-sync-run.md) | 5h | Hoàn thành |
+| 3 | [Đồng bộ outfit + món](./phase-03-outfit-sync-from-sheet.md) | 10h | Hoàn thành |
+| 4 | [Đồng bộ bộ sưu tập](./phase-04-collection-sync-from-sheet.md) | 5h | Hoàn thành |
+| 5 | [Snapshot, báo cáo ngày, cảnh báo, kiểm link/ảnh](./phase-05-alerts-snapshots-daily-report.md) | 9h | Hoàn thành |
+| 6 | [API admin: cảnh báo, báo cáo, lượt chạy](./phase-06-admin-api-alerts-reports-runs.md) | 3h | Hoàn thành |
+| 7 | [Settings › Tự động & cảnh báo (web)](./phase-07-settings-ui-sync-and-alerts.md) | 5h | Hoàn thành |
+| 8 | [Trang "Thống kê & cảnh báo" + badge nav](./phase-08-admin-alerts-page-and-nav-badge.md) | 8h | Hoàn thành |
+| 9 | [Tài liệu quy tắc Sheet, test, docs, bật thật](./phase-09-data-rules-doc-tests-docs-rollout.md) | 5h | Hoàn thành (local) — chờ triển khai server |
+
+Tiến độ (2026-12-05): 8/9 phase hoàn thành; phase 9 xong local. Còn lại: API unit suite sau rebase, triển khai và bật thật trên server (chờ chủ repo xác nhận). Chi tiết ở phase-09 mục "Kết quả".
 
 Sở hữu file: [file-ownership-matrix.md](./file-ownership-matrix.md).
 

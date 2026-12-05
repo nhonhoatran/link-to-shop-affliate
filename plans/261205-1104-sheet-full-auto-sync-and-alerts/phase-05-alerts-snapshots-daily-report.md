@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P2 (P3/P4 để có dữ liệu outfit liên quan).
+- Priority: P1. Status: Hoàn thành (2026-12-05). Phụ thuộc: P2 (P3/P4 để có dữ liệu outfit liên quan).
 - Việc hằng ngày, chạy 1 lần/ngày sau `dailyReportHour`: snapshot SP → báo cáo chênh lệch → cảnh báo giá (c), tồn kho (d), link/ảnh chết (b) → dọn dữ liệu cũ.
 
 ## Key Insights

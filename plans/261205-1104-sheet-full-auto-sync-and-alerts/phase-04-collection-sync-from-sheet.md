@@ -8,7 +8,7 @@
 
 ## Overview
 
-- Priority: P2. Status: Done (2026-12-05). Phụ thuộc: P3.
+- Priority: P2. Status: Hoàn thành (2026-12-05). Phụ thuộc: P3.
 - Tạo/cập nhật BST từ Sheet, ảnh bìa tự chọn, thành viên theo tab `4. collection_outfit`, trạng thái theo chữ trạng thái.
 
 ## Key Insights
