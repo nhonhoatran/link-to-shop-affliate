@@ -8,7 +8,7 @@
 
 ## Overview
 
-- Priority: P2. Status: Pending. Phụ thuộc: P1 (song song được với P2–P6). Riêng phần "Giá trị đang có trong Sheet" đọc `GET automation/status` của P6: endpoint chưa có/lỗi → ẩn phần xem trước, form vẫn dùng được; nghiệm thu phần này sau P6.
+- Priority: P2. Status: Done (2026-12-05). Phụ thuộc: P1 (song song được với P2–P6). Riêng phần "Giá trị đang có trong Sheet" đọc `GET automation/status` của P6: endpoint chưa có/lỗi → ẩn phần xem trước, form vẫn dùng được; nghiệm thu phần này sau P6.
 - Thêm 3 ô tên tab vào tab "Google Sheet" và tab mới "Tự động & cảnh báo". Một form, một nút Lưu như các tab khác.
 
 ## Key Insights
@@ -55,12 +55,12 @@ Sửa: `settings-tabs.ts` (tab `automation`, ánh xạ lỗi), `settings-form.ts
 
 ## Todo List
 
-- [ ] finding-patterns + planning
-- [ ] State tab mới
-- [ ] Nhóm field + ô chữ trạng thái
-- [ ] 3 ô tên tab
-- [ ] Nối tab + test
-- [ ] verifying
+- [x] finding-patterns + planning (`reports/ui-checklist-261205-1318-phase-07-settings-automation.md`)
+- [x] State tab mới
+- [x] Nhóm field + ô chữ trạng thái (xem trước có component + test; `page.tsx` chưa nối `GET automation/status` vì P6 chưa có route → TODO cho P6/P8)
+- [x] 3 ô tên tab
+- [x] Nối tab + test
+- [x] verifying (checker riêng, 2 vòng)
 
 ## Success Criteria
 
@@ -85,3 +85,14 @@ Rollback: revert commit web; dữ liệu settings không đổi cấu trúc.
 ## Next Steps
 
 P9 e2e lưu settings.
+
+## Quyết định sau review (2026-12-05)
+
+Theo `reports/code-reviewer-261205-1345-phase-07-review.md`, đã chốt và làm:
+
+- **Ô số (Major 1) — hướng A:** ô số tab Tự động đổi sang `type="text" inputMode="numeric"`, đọc qua helper chung `apps/web/src/lib/parse-admin-integer-input.ts` (`parseAdminIntegerInput(text): number | null | 'invalid'`): bỏ khoảng trắng và dấu chấm ngăn cách hàng nghìn ("2.000.000" → 2000000, "1.500" → 1500); trống → `null` → bỏ khỏi payload → mặc định; không phải số nguyên ("abc", "1,5", "1.5") → lỗi tại ô, chặn lưu; số âm trả về số để schema chặn theo khoảng. Giá trị đã lưu hiện có dấu chấm ngăn cách. Tab AI / site / listing sẽ dùng lại helper này ở phiên khác (giữ nguyên chữ ký hàm).
+- **Dòng trống (Minor 2):** dòng trống báo "Dòng trống — nhập chữ hoặc xoá dòng" tại dòng đó (giống các danh sách settings khác: báo lỗi, không tự bỏ); không còn bị báo "trùng nhau" chỉ vì có nhiều dòng trống.
+- **Hint mặc định (Minor 4):** tab Tự động có câu hint riêng (`SHEET_SYNC_BLANK_HINT`), không import từ copy tab AI.
+- **Comment (Minor 7):** `settings-form-state.ts` sửa thành "Every non-blank tab name is sent".
+- **Giữ nguyên:** lỗi theo chỉ số dòng (nhất quán với các danh sách khác); nhóm Lưu trữ không thu gọn (YAGNI); `SHEET_SYNC_MAX_WORDS` trùng có test chống lệch (Phase 6 sẽ export từ shared).
+- Nối xem trước "Giá trị đang có trong Sheet" với `GET automation/status` chuyển sang todo phase 8.

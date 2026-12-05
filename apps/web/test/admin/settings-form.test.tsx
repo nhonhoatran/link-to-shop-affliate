@@ -228,7 +228,7 @@ describe('SettingsForm', () => {
     const user = userEvent.setup();
     render(<SettingsForm initial={settings} />);
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
-    expect(tabs).toEqual(['Chung', 'Hiển thị', 'Bản tin', 'Chân trang', 'Google Sheet', 'AI']);
+    expect(tabs).toEqual(['Chung', 'Hiển thị', 'Bản tin', 'Chân trang', 'Google Sheet', 'Tự động & cảnh báo', 'AI']);
     const sections = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(sections()).toEqual(['Thông tin site', 'Liên hệ']);
 

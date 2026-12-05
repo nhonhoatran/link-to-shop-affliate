@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import { REQUIRED_MESSAGE } from './admin-copy';
 import { aiIssueMessage } from './settings/settings-ai-messages';
+import { sheetSyncIssueMessage } from './settings/settings-automation-messages';
 
 export type FieldErrors = Record<string, string>;
 
@@ -38,8 +39,8 @@ const FORMAT_FIELD_MESSAGES: Record<string, string> = {
 };
 
 const translateIssue = (issue: Issue): string => {
-  const aiMessage = aiIssueMessage(issue);
-  if (aiMessage) return aiMessage;
+  const scopedMessage = aiIssueMessage(issue) ?? sheetSyncIssueMessage(issue);
+  if (scopedMessage) return scopedMessage;
   const last = String(issue.path[issue.path.length - 1] ?? '');
   if (FORMAT_FIELD_MESSAGES[last]) return FORMAT_FIELD_MESSAGES[last];
   if (issue.code === 'custom' && CUSTOM_FIELD_MESSAGES[last]) return CUSTOM_FIELD_MESSAGES[last];

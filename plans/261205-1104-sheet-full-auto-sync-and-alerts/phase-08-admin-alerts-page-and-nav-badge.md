@@ -68,6 +68,7 @@ Sửa: `apps/web/src/lib/admin-paths.ts` (`alerts`, `alertRun(id)`), `apps/web/s
 - [ ] 3 chế độ xem + chi tiết run
 - [ ] Badge nav + banner
 - [ ] Test + verifying
+- [ ] wire Settings status preview (page.tsx TODO, sheetStatusValues) to GET automation/status
 
 ## Success Criteria
 

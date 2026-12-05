@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { API_PATHS, settingsInputSchema, type AdminSettingsDto } from '@under30ss/shared';
+import { API_PATHS, settingsInputSchema, type AdminSettingsDto, type SyncStatusValueDto } from '@under30ss/shared';
 import { useAdminToast } from '@/components/admin/shell/use-admin-toast';
 import { useFormSubmit } from '@/hooks/admin/use-form-submit';
 import type { SaveStatus } from '@/hooks/admin/use-outfit-actions';
@@ -17,6 +17,8 @@ import { SaveStatusText } from './save-status-text';
 import { fromAdminAi } from './settings/settings-ai-form-state';
 import { SettingsAiTab } from './settings/settings-ai-tab';
 import { SettingsAnnouncementFields } from './settings/settings-announcement-fields';
+import { fromAdminSheetSync } from './settings/settings-automation-form-state';
+import { SettingsAutomationTab } from './settings/settings-automation-tab';
 import { SettingsCollectionsNavFields } from './settings/settings-collections-nav-fields';
 import { SettingsContactFields } from './settings/settings-contact-fields';
 import { SettingsFooterColumnsEditor } from './settings/settings-footer-columns-editor';
@@ -34,10 +36,14 @@ import { SettingsListingFields } from './settings-listing-fields';
 interface SettingsFormProps {
   initial: AdminSettingsDto;
   initialTab?: SettingsTabId;
+  /** "Trạng thái" values met by the last Sheet sync, previewed next to the status words. */
+  sheetStatusValues?: readonly SyncStatusValueDto[];
 }
 
+const NO_STATUS_VALUES: readonly SyncStatusValueDto[] = [];
+
 /** One form split into tabs: every tab stays mounted, so edits on several tabs are kept and saved together. */
-export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: SettingsFormProps) {
+export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB, sheetStatusValues = NO_STATUS_VALUES }: SettingsFormProps) {
   const [state, setState] = useState<SettingsFormState>(() => fromAdminSettings(initial));
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -58,13 +64,24 @@ export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: Set
     setState((current) => ({ ...current, ai: { ...current.ai, ...patch } }));
   }, []);
 
+  const changeSheetSync = useCallback((patch: Partial<SettingsFormState['sheetSync']>) => {
+    setDirty(true);
+    setState((current) => ({ ...current, sheetSync: { ...current.sheetSync, ...patch } }));
+  }, []);
+
   const onSubmit = handle(
     settingsInputSchema,
     () => toSettingsInput(state),
     async (data) => {
       const saved = await apiFetch<AdminSettingsDto>(API_PATHS.admin.settings, { method: 'PUT', json: data });
       // Clears the typed keys (never shown again) and shows the Sheet ID taken out of a pasted link.
-      setState((current) => ({ ...current, googleSheet: fromGoogleSheet(saved.googleSheet), ai: fromAdminAi(saved.ai) }));
+      // Blank numbers come back filled with the default the server applied.
+      setState((current) => ({
+        ...current,
+        googleSheet: fromGoogleSheet(saved.googleSheet),
+        ai: fromAdminAi(saved.ai),
+        sheetSync: fromAdminSheetSync(saved.sheetSync),
+      }));
       setDirty(false);
       setSaved(true);
       toast.success('Đã lưu cài đặt');
@@ -128,6 +145,9 @@ export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: Set
         errors={errors}
         onChange={(patch) => change({ googleSheet: { ...state.googleSheet, ...patch } })}
       />
+    ),
+    automation: (
+      <SettingsAutomationTab values={state.sheetSync} errors={errors} sheetStatusValues={sheetStatusValues} onChange={changeSheetSync} />
     ),
     ai: (
       <SettingsAiTab values={state.ai} errors={errors} onChange={changeAi} />

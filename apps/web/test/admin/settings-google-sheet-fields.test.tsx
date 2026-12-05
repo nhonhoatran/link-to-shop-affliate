@@ -58,6 +58,28 @@ describe('Google Sheet settings', () => {
     expect(sentGoogleSheet()).toEqual({ spreadsheetId: SHEET_ID, apiKey: null });
   });
 
+  it('keeps all five saved tab names when saving, and sends a newly typed one', async () => {
+    const user = userEvent.setup();
+    const ranges = { productRange: 'SP', outfitRange: 'Outfit', mappingRange: 'Món', collectionRange: 'BST', collectionOutfitRange: 'BST outfit' };
+    const saved = { ...base, googleSheet: { ...ranges, spreadsheetId: SHEET_ID, apiKeyHint: null, collectionRange: undefined } };
+    fetchMock.mockResolvedValue(jsonResponse(saved));
+    render(<SettingsForm initial={saved} initialTab="google" />);
+
+    expect(screen.getAllByLabelText(/^Tên tab /).map((input) => input.id)).toEqual([
+      'settings-google-product-range',
+      'settings-google-outfit-range',
+      'settings-google-mapping-range',
+      'settings-google-collection-range',
+      'settings-google-collection-outfit-range',
+    ]);
+    expect(screen.getByLabelText('Tên tab bộ sưu tập')).toHaveAttribute('placeholder', '3. collection');
+    await user.type(screen.getByLabelText('Tên tab bộ sưu tập'), 'BST');
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentGoogleSheet()).toEqual({ spreadsheetId: SHEET_ID, ...ranges });
+  });
+
   it('explains a text that is not a Sheet link without saving', async () => {
     const user = userEvent.setup();
     render(<SettingsForm initial={base} initialTab="google" />);

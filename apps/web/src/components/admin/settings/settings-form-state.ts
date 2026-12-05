@@ -8,6 +8,7 @@ import {
   type SettingsInput,
 } from '@under30ss/shared';
 import { fromAdminAi, toAiInput, type AiValues } from './settings-ai-form-state';
+import { fromAdminSheetSync, toSheetSyncInput, type SheetSyncValues } from './settings-automation-form-state';
 
 export interface LinkRow {
   key: number;
@@ -36,10 +37,12 @@ export interface NewsletterConsentValues {
   privacyLabel: string;
 }
 
-export interface GoogleSheetValues {
+// In the order of the tabs in the Sheet.
+export const GOOGLE_SHEET_RANGE_KEYS = ['productRange', 'outfitRange', 'mappingRange', 'collectionRange', 'collectionOutfitRange'] as const;
+export type GoogleSheetRangeKey = (typeof GOOGLE_SHEET_RANGE_KEYS)[number];
+
+export interface GoogleSheetValues extends Record<GoogleSheetRangeKey, string> {
   spreadsheetId: string;
-  productRange: string;
-  mappingRange: string;
   /** A new key typed by the admin; empty keeps the saved one. */
   apiKey: string;
   /** Last characters of the saved key, null when none is saved. */
@@ -66,6 +69,7 @@ export interface SettingsFormState {
   social: LinkRow[];
   googleSheet: GoogleSheetValues;
   ai: AiValues;
+  sheetSync: SheetSyncValues;
 }
 
 // React keys only: never rendered, so values need not match between server and client.
@@ -79,8 +83,7 @@ const toRow = (link: { label: string; href: string }): LinkRow => ({ key: newRow
 
 export const fromGoogleSheet = (saved: AdminGoogleSheetSettingsDto | undefined): GoogleSheetValues => ({
   spreadsheetId: saved?.spreadsheetId ?? '',
-  productRange: saved?.productRange ?? '',
-  mappingRange: saved?.mappingRange ?? '',
+  ...(Object.fromEntries(GOOGLE_SHEET_RANGE_KEYS.map((key) => [key, saved?.[key] ?? ''])) as Record<GoogleSheetRangeKey, string>),
   apiKey: '',
   apiKeyHint: saved?.apiKeyHint ?? null,
   removeApiKey: false,
@@ -121,6 +124,7 @@ export function fromAdminSettings(initial: AdminSettingsDto): SettingsFormState 
     social: (initial.footer?.social ?? []).map(toRow),
     googleSheet: fromGoogleSheet(initial.googleSheet),
     ai: fromAdminAi(initial.ai),
+    sheetSync: fromAdminSheetSync(initial.sheetSync),
   };
 }
 
@@ -132,10 +136,10 @@ const optionalText = <K extends string>(name: K, value: string): Partial<Record<
   (value.trim() === '' ? {} : { [name]: value.trim() }) as Partial<Record<K, string>>;
 
 // The key is write-only: sent only when typed (replace) or removed (null); otherwise the saved one is kept.
+// Every non-blank tab name is sent: the API clears a name left out, so a blank one falls back to its default.
 const toGoogleSheetInput = (sheet: GoogleSheetValues) => ({
   ...optionalText('spreadsheetId', sheet.spreadsheetId),
-  ...optionalText('productRange', sheet.productRange),
-  ...optionalText('mappingRange', sheet.mappingRange),
+  ...(Object.assign({}, ...GOOGLE_SHEET_RANGE_KEYS.map((key) => optionalText(key, sheet[key]))) as Partial<Record<GoogleSheetRangeKey, string>>),
   ...(sheet.removeApiKey ? { apiKey: null } : optionalText('apiKey', sheet.apiKey)),
 });
 
@@ -187,6 +191,7 @@ export function toSettingsInput(state: SettingsFormState): unknown {
     },
     googleSheet: toGoogleSheetInput(state.googleSheet),
     ai: toAiInput(state.ai),
+    sheetSync: toSheetSyncInput(state.sheetSync),
   };
   return input;
 }

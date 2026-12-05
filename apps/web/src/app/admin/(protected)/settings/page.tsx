@@ -12,6 +12,8 @@ export default async function AdminSettingsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [settings, params] = await Promise.all([getAdminSettings(), searchParams]);
+  // TODO(P6/P8): once GET /api/admin/automation/status exists, fetch it here (hide the preview when it fails) and pass
+  // `sheetStatusValues={status.lastSync?.statusValues ?? []}` so the status words field previews the Sheet's values.
   return (
     <div className={styles.narrow}>
       <div className={styles.toolbar}>
