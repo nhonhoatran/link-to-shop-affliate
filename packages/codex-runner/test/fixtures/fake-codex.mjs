@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Stand-in for the Codex CLI used by runner, worker and API tests. Behaviour is selected with FAKE_CODEX_* variables.
+import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
 const argv = process.argv.slice(2);
@@ -24,6 +25,14 @@ process.stdin.on('end', () => {
   const images = argv.flatMap((value, index) => (value === '--image' ? [argv[index + 1]] : []));
   if (mode === 'hang') { setInterval(() => {}, 1000); return; }
   if (mode === 'flood') { process.stdout.write('x'.repeat(200_000)); setInterval(() => {}, 1000); return; }
+  if (mode === 'oom') process.exit(137);
+  if (mode === 'hang-with-child') {
+    const grandchild = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+    writeFileSync(process.env.FAKE_CODEX_PIDFILE, `${process.pid} ${grandchild.pid}`);
+    setInterval(() => {}, 1000);
+    return;
+  }
+  if (mode === 'inspect-env') { writeFileSync(process.env.FAKE_CODEX_PIDFILE, JSON.stringify({ env: process.env, cwd: process.cwd(), argv })); }
   if (mode === 'tool') { emit({ type: 'item.started', item: { type: 'command_execution' } }); setInterval(() => {}, 1000); return; }
   if (mode === 'untyped-item') { emit({ type: 'item.started', item: { name: 'shell' } }); setInterval(() => {}, 1000); return; }
   if (mode === 'stderr-fail') { process.stderr.write(process.env.FAKE_CODEX_FAILURE ?? 'failed'); process.exit(1); }

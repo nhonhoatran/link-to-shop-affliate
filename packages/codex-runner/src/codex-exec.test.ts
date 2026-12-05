@@ -52,6 +52,9 @@ describe('runCodexExec against a real fake-codex process', () => {
     await expect(runCodexExec(input({ FAKE_CODEX_MODE: 'hang' }, { timeoutMs: 300 }))).rejects.toThrow('thời gian chờ');
     await expect(runCodexExec(input({ FAKE_CODEX_MODE: 'flood' }, { maxOutputBytes: 4096 }))).rejects.toThrow('vượt giới hạn');
   });
+  it('reports an externally killed process (exit 137) distinctly', async () => {
+    await expect(runCodexExec(input({ FAKE_CODEX_MODE: 'oom' }))).rejects.toThrow('exit 137');
+  });
   it('bounds the final message file', async () => {
     const big = JSON.stringify({ pad: 'x'.repeat(5000) });
     await expect(runCodexExec(input({ FAKE_CODEX_MODE: 'ok', FAKE_CODEX_OUTPUT: big }, { maxOutputBytes: 4096 }))).rejects.toThrow('giới hạn');

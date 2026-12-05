@@ -5,6 +5,8 @@ services:
   mongo:
     image: mongo:8
     restart: unless-stopped
+    # Under host memory pressure the kernel should pick the AI worker (oom_score_adj 1000) before the database.
+    oom_score_adj: -500
     volumes:
       - mongo-data:/data/db
     ports:
@@ -61,6 +63,8 @@ services:
       context: ..
       dockerfile: apps/api/Dockerfile
     restart: unless-stopped
+    # No depends_on for ai-worker on purpose: a broken AI worker must never take the site down.
+    networks: [default, ai-internal]
     depends_on:
       mongo:
         condition: service_healthy
@@ -121,6 +125,8 @@ services:
       DEFAULT_SITE_NAME: ${DEFAULT_SITE_NAME:-Under30ss}
       DEFAULT_SEO_TITLE: ${DEFAULT_SEO_TITLE:-Under30ss - Shop the look}
       DEFAULT_SEO_DESCRIPTION: ${DEFAULT_SEO_DESCRIPTION:-}
+      AI_WORKER_URL: http://ai-worker:4100
+      AI_WORKER_TOKEN: ${AI_WORKER_TOKEN:-}
     healthcheck:
       # Slim image has no curl/wget; /api/health pings MongoDB and answers 503 when it is down.
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
@@ -128,6 +134,45 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  # Runs Codex for admin AI jobs. Holds no database or storage credentials and cannot reach them:
+  # ai-internal has no outside route. ai-egress is a plain bridge with unrestricted outbound (Docker cannot filter by domain);
+  # Codex network tools are disabled, so only the provider call leaves the container.
+  ai-worker:
+    build:
+      context: ..
+      dockerfile: apps/ai-worker/Dockerfile
+      args:
+        CODEX_VERSION: ${CODEX_VERSION:-0.169.1}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=${AI_WORKER_TMPFS_SIZE:-256m},mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${AI_WORKER_MEM_LIMIT:-768m}
+    # The host runs cgroup v1 without swap accounting, so keep this cgroup off swap instead of limiting it.
+    # 1, not 0: Docker Compose drops a zero mem_swappiness from the container config.
+    mem_swappiness: 1
+    oom_score_adj: 1000
+    cpus: ${AI_WORKER_CPUS:-1.5}
+    pids_limit: 256
+    environment:
+      PORT: "4100"
+      AI_WORKER_TOKEN: ${AI_WORKER_TOKEN:-}
+      AI_WORKER_MAX_CONCURRENCY: ${AI_WORKER_MAX_CONCURRENCY:-1}
+      AI_WORKER_MAX_REQUEST_MB: ${AI_WORKER_MAX_REQUEST_MB:-40}
+      AI_WORKER_MAX_TIMEOUT_SECONDS: ${AI_WORKER_MAX_TIMEOUT_SECONDS:-900}
+      AI_WORKER_MIN_FREE_MEMORY_MB_FLOOR: ${AI_WORKER_MIN_FREE_MEMORY_MB_FLOOR:-300}
+    networks: [ai-internal, ai-egress]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4100/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
   web:
     build:
@@ -176,6 +221,11 @@ services:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+
+networks:
+  ai-internal:
+    internal: true
+  ai-egress: {}
 
 volumes:
   mongo-data:

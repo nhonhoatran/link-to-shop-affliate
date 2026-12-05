@@ -3,6 +3,9 @@ import type { IsolatedCodex } from './codex-isolation';
 import { readBoundedText } from './read-bounded-text';
 import { redactRuntimeError } from './redact-secrets';
 
+/** Codex ended by SIGKILL / exit 137 without our timeout or abort: usually the kernel OOM killer. */
+export const CODEX_KILLED_MESSAGE = 'Codex bị hệ điều hành dừng đột ngột (SIGKILL/exit 137), nhiều khả năng do thiếu bộ nhớ';
+
 const ALLOWED_ITEM_TYPES = ['agent_message', 'reasoning', 'todo_list', 'error'];
 
 export interface CodexExecInput extends IsolatedCodex {
@@ -48,6 +51,7 @@ const execOnce = async (input: CodexExecInput): Promise<string> => {
     },
   });
   processLine(pending);
+  if (result.exitCode === null || result.exitCode === 137) throw new Error(CODEX_KILLED_MESSAGE);
   if (result.exitCode !== 0 || runtimeFailure) {
     const detail = runtimeFailure || result.stderr || 'Kiểm tra đăng nhập, model và gateway rồi thử lại.';
     throw new Error(`${input.failurePrefix ?? 'Codex chưa chạy được.'} ${detail}`);

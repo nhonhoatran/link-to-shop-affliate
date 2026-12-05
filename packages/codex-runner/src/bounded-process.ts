@@ -8,6 +8,9 @@ export interface BoundedProcessInput {
   onStdout?: (text: string) => void;
 }
 
+export const CODEX_CANCELLED_MESSAGE = 'Đã hủy tác vụ';
+export const CODEX_TIMEOUT_MESSAGE = 'Codex quá thời gian chờ. Kiểm tra kết nối hoặc tăng timeout rồi thử lại.';
+
 const usesProcessGroup = process.platform !== 'win32';
 
 const terminateTree = (child: ReturnType<typeof spawn>) => {
@@ -26,7 +29,7 @@ const terminateTree = (child: ReturnType<typeof spawn>) => {
 
 export const runBoundedProcess = (input: BoundedProcessInput): Promise<{ stdout: string; stderr: string; exitCode: number | null }> =>
   new Promise((resolve, reject) => {
-    if (input.signal.aborted) return reject(new Error('Đã hủy tác vụ'));
+    if (input.signal.aborted) return reject(new Error(CODEX_CANCELLED_MESSAGE));
     const child = spawn(input.executable, input.args, { cwd: input.cwd, env: input.env, shell: false,
       windowsHide: true, detached: usesProcessGroup, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
@@ -36,8 +39,8 @@ export const runBoundedProcess = (input: BoundedProcessInput): Promise<{ stdout:
     const stderrDecoder = new StringDecoder('utf8');
     let failure: Error | null = null;
     const stop = (reason: string) => { if (!failure) { failure = new Error(reason); terminateTree(child); } };
-    const cancel = () => stop('Đã hủy tác vụ');
-    const timeout = setTimeout(() => stop('Codex quá thời gian chờ. Kiểm tra kết nối hoặc tăng timeout rồi thử lại.'), input.timeoutMs);
+    const cancel = () => stop(CODEX_CANCELLED_MESSAGE);
+    const timeout = setTimeout(() => stop(CODEX_TIMEOUT_MESSAGE), input.timeoutMs);
     input.signal.addEventListener('abort', cancel, { once: true });
     child.stdout!.on('data', (buffer: Buffer) => {
       size += buffer.length;
