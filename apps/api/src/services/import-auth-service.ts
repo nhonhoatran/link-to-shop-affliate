@@ -9,7 +9,8 @@ import { ImportTokenModel, type ImportTokenRecord } from '../models/import-token
 import { adminExists } from './admin-user-service';
 
 export interface ImportAuth {
-  tokenId: Types.ObjectId;
+  /** Null for the admin web identity, which skips the per-token session quota. */
+  tokenId: Types.ObjectId | null;
   ownerAdminId: Types.ObjectId;
 }
 

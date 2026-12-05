@@ -8,6 +8,8 @@ export interface AiAttachmentDoc {
   height: number;
   bytes: number;
   sha256: string;
+  /** Original upload name; absent on attachments stored before it was kept. */
+  filename?: string;
   createdAt: Date;
 }
 
@@ -22,6 +24,7 @@ const schema = new Schema<AiAttachmentDoc>(
     height: { type: Number, required: true },
     bytes: { type: Number, required: true },
     sha256: { type: String, required: true },
+    filename: String,
   },
   { timestamps: { createdAt: true, updatedAt: false }, collection: 'ai_attachments' },
 );

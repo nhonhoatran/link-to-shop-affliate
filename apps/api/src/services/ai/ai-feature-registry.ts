@@ -5,6 +5,7 @@ import { connectionTestHandler } from './ai-input-connection-test';
 import { contentHandler } from './ai-input-content';
 import { imageCheckHandler } from './ai-input-image-check';
 import { imagePromptsHandler } from './ai-input-image-prompts';
+import { posterImportHandler } from './ai-input-poster';
 
 export interface AiFeatureHandler {
   /** Validates the request against the database and returns the non-secret data placed inside the prompt's data fence. */
@@ -21,4 +22,5 @@ export const AI_FEATURE_HANDLERS: Partial<Record<AiFeature, AiFeatureHandler>> =
   content: contentHandler,
   imagePrompts: imagePromptsHandler,
   imageCheck: imageCheckHandler,
+  posterImport: posterImportHandler,
 };

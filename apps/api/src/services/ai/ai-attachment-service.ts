@@ -17,10 +17,21 @@ const ROTATED_ORIENTATION_MIN = 5;
 
 export const attachmentKey = (id: Types.ObjectId | string, mime: string): string => `private/ai/${id}.${EXTENSIONS[mime] ?? 'bin'}`;
 
+const MAX_FILENAME_LENGTH = 200;
+
+/** Multipart names arrive as latin1-decoded bytes; restores UTF-8 names such as Vietnamese ones when they were mangled. */
+const cleanFilename = (raw?: string): string | undefined => {
+  if (!raw) return undefined;
+  const mangled = /^[\u0000-ÿ]*$/.test(raw) && /[\u0080-ÿ]/.test(raw);
+  const decoded = mangled ? Buffer.from(raw, 'latin1').toString('utf8') : raw;
+  const name = (decoded.includes('�') ? raw : decoded).replace(/[\u0000-\u001f\u007f-\u009f‪-‮⁦-⁩]/g, '').trim();
+  return name ? name.slice(0, MAX_FILENAME_LENGTH) : undefined;
+};
+
 export const storeAiAttachment = async (
   ctx: AppContext,
   ownerAdminId: string,
-  file: { buffer: Buffer; mimetype: string },
+  file: { buffer: Buffer; mimetype: string; originalname?: string },
 ): Promise<AiAttachmentDto> => {
   if (!ACCEPTED_MIMES.includes(file.mimetype)) {
     throw badRequest('Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF', { file: 'Unsupported image type' });
@@ -41,7 +52,7 @@ export const storeAiAttachment = async (
   await ctx.storage.putObject({ key, body: file.buffer, contentType: file.mimetype, cacheControl: 'private, no-store' });
   try {
     await AiAttachmentModel.create({
-      _id, ownerAdminId, key, mime: file.mimetype, width, height, bytes: file.buffer.length,
+      _id, ownerAdminId, key, mime: file.mimetype, width, height, bytes: file.buffer.length, filename: cleanFilename(file.originalname),
       sha256: createHash('sha256').update(file.buffer).digest('hex'),
     });
   } catch (error) {

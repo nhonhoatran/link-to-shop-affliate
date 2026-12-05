@@ -8,6 +8,7 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler-middle
 import { requireAdmin } from './middleware/require-admin-middleware';
 import { createSessionMiddleware } from './middleware/session-middleware';
 import { createAdminAiRoutes } from './routes/admin-ai-routes';
+import { createAdminAiPosterRoutes } from './routes/admin-ai-poster-routes';
 import { createAdminAlertsRoutes, createAdminDailyReportRoutes } from './routes/admin-alerts-routes';
 import { createAdminAutomationRoutes } from './routes/admin-automation-routes';
 import { createAdminCollectionRoutes } from './routes/admin-collection-routes';
@@ -67,6 +68,7 @@ export const createApp = (ctx: AppContext): Express => {
   admin.use('/automation', createAdminAutomationRoutes(ctx));
   admin.use('/alerts', createAdminAlertsRoutes(ctx));
   admin.use('/daily-reports', createAdminDailyReportRoutes(ctx));
+  admin.use('/ai/poster-imports', createAdminAiPosterRoutes(ctx));
   admin.use('/ai', createAdminAiRoutes(ctx));
 
   const api = Router();

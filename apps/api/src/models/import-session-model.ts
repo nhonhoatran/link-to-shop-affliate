@@ -1,7 +1,8 @@
 import { Schema, model, type Types } from 'mongoose';
 
 export interface ImportSessionDoc {
-  tokenId: Types.ObjectId;
+  /** Null for sessions started from the admin web (AI poster import), which has no import token. */
+  tokenId: Types.ObjectId | null;
   ownerAdminId: Types.ObjectId;
   clientSessionId: string;
   contractVersion: string;
@@ -17,7 +18,7 @@ export type ImportSessionRecord = ImportSessionDoc & { _id: Types.ObjectId };
 
 const schema = new Schema<ImportSessionDoc>(
   {
-    tokenId: { type: Schema.Types.ObjectId, required: true },
+    tokenId: { type: Schema.Types.ObjectId, default: null },
     ownerAdminId: { type: Schema.Types.ObjectId, required: true },
     clientSessionId: { type: String, required: true },
     contractVersion: { type: String, required: true },

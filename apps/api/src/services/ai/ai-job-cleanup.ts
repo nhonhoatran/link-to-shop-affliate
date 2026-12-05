@@ -1,6 +1,9 @@
+import type { Types } from 'mongoose';
+import type { AiJobStatus } from '@under30ss/shared';
 import type { AppContext } from '../../lib/app-context';
 import { AiAttachmentModel, type AiAttachmentRecord } from '../../models/ai-attachment-model';
 import { AiJobModel } from '../../models/ai-job-model';
+import { AiPosterReviewModel } from '../../models/ai-poster-review-model';
 import { loadAiRuntimeSettings } from './ai-settings-service';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -33,10 +36,13 @@ export const cleanupAiData = async (ctx: AppContext, now: number = Date.now()): 
     }
   }
 
-  const removed = await AiJobModel.deleteMany({
-    status: { $in: ['done', 'failed', 'cancelled'] },
+  const expiredJobs = {
+    status: { $in: ['done', 'failed', 'cancelled'] as AiJobStatus[] },
     createdAt: { $lt: new Date(now - jobRetentionDays * MS_PER_DAY) },
-  });
+  };
+  const expiredPosterJobs = await AiJobModel.find({ ...expiredJobs, feature: 'posterImport' }, { _id: 1 }).lean<{ _id: Types.ObjectId }[]>();
+  if (expiredPosterJobs.length > 0) await AiPosterReviewModel.deleteMany({ jobId: { $in: expiredPosterJobs.map((job) => job._id) } });
+  const removed = await AiJobModel.deleteMany(expiredJobs);
   return { attachments, jobs: removed.deletedCount };
 };
 

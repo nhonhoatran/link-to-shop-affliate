@@ -42,3 +42,4 @@ export * from './ai-default-prompts';
 export * from './ai-prompt-builder';
 export * from './ai-worker-contract';
 export * from './poster-draft-helpers';
+export * from './ai-poster-import-contract';

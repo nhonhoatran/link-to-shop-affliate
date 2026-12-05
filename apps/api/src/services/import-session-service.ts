@@ -23,17 +23,19 @@ export const getImportSession = async (auth: ImportAuth, clientSessionId: string
 export const startImportSession = async (auth: ImportAuth, clientSessionId: string, input: SessionInput, env: Env) => {
   let record = await ImportSessionModel.findOne(sessionFilter(auth, clientSessionId)).lean<ImportSessionRecord>();
   if (!record) {
-    const reserved = await ImportTokenModel.updateOne(
-      { _id: auth.tokenId, sessionCount: { $lt: env.IMPORT_SESSIONS_PER_TOKEN } }, { $inc: { sessionCount: 1 } },
-    );
-    if (reserved.modifiedCount !== 1) {
-      throw conflict('Đã đạt giới hạn phiên nhập cho token này');
+    if (auth.tokenId) {
+      const reserved = await ImportTokenModel.updateOne(
+        { _id: auth.tokenId, sessionCount: { $lt: env.IMPORT_SESSIONS_PER_TOKEN } }, { $inc: { sessionCount: 1 } },
+      );
+      if (reserved.modifiedCount !== 1) {
+        throw conflict('Đã đạt giới hạn phiên nhập cho token này');
+      }
     }
     try {
       const created = await ImportSessionModel.create({ ...sessionFilter(auth, clientSessionId), ...input });
       record = created.toObject() as ImportSessionRecord;
     } catch (error) {
-      await ImportTokenModel.updateOne({ _id: auth.tokenId }, { $inc: { sessionCount: -1 } });
+      if (auth.tokenId) await ImportTokenModel.updateOne({ _id: auth.tokenId }, { $inc: { sessionCount: -1 } });
       if (!isDuplicateKey(error)) throw error;
       record = await getImportSession(auth, clientSessionId);
     }
