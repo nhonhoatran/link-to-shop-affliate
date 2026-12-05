@@ -11,6 +11,8 @@ export type AiJobStatus = z.infer<typeof aiJobStatusSchema>;
 
 /** Technical ceiling on attachments in one request; the effective limit is `limits.maxImagesPerJob` in settings. */
 export const AI_ATTACHMENTS_REQUEST_MAX = 16;
+export const AI_JOB_WAIT_REASONS = ['low_memory', 'busy'] as const;
+export type AiJobWaitReason = (typeof AI_JOB_WAIT_REASONS)[number];
 
 export const createAiJobSchema = z.strictObject({
   feature: aiFeatureSchema,
@@ -43,6 +45,12 @@ export const aiJobDtoSchema = z.object({
   // Already redacted; never contains the provider key.
   error: z.string().nullable(),
   retryOf: objectIdSchema.nullable(),
+  /** 1-based place among pending jobs; null unless pending. */
+  queuePosition: z.number().int().min(1).nullable(),
+  /** Measured by the API at response time, so the browser clock does not matter; null unless running. */
+  elapsedMs: z.number().int().min(0).nullable(),
+  /** Why a pending job is waiting after the worker turned it away; null otherwise. */
+  waitReason: z.enum(AI_JOB_WAIT_REASONS).nullable(),
 });
 
 export const aiJobListQuerySchema = z.object({
@@ -65,11 +73,28 @@ export const AI_API_PATHS = {
   jobs: '/api/admin/ai/jobs',
   jobById: '/api/admin/ai/jobs/:id',
   jobCancel: '/api/admin/ai/jobs/:id/cancel',
+  jobRetry: '/api/admin/ai/jobs/:id/retry',
   attachments: '/api/admin/ai/attachments',
-  connectionTest: '/api/admin/ai/connection-test',
+  attachmentContent: '/api/admin/ai/attachments/:id/content',
+  status: '/api/admin/ai/status',
 } as const;
+
+/** What the admin UI needs to enable AI buttons or explain why they are off. */
+export const aiStatusSchema = z.object({
+  hasApiKey: z.boolean(),
+  workerConfigured: z.boolean(),
+  /** null when the worker is not configured or did not answer the health check in time. */
+  worker: z.object({ codexVersion: z.string().nullable(), maxConcurrent: z.number().int().min(1), running: z.number().int().min(0) }).nullable(),
+  features: z.object({
+    content: z.boolean(), imagePrompts: z.boolean(), imageCheck: z.boolean(), posterImport: z.boolean(),
+  }),
+});
+
+export const aiAttachmentDtoSchema = z.object({ id: objectIdSchema, width: z.number().int().min(1), height: z.number().int().min(1) });
 
 export type CreateAiJobInput = z.infer<typeof createAiJobSchema>;
 export type AiJobDto = z.infer<typeof aiJobDtoSchema>;
 export type AiJobListQuery = z.infer<typeof aiJobListQuerySchema>;
 export type AiJobListDto = z.infer<typeof aiJobListSchema>;
+export type AiStatusDto = z.infer<typeof aiStatusSchema>;
+export type AiAttachmentDto = z.infer<typeof aiAttachmentDtoSchema>;
