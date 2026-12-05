@@ -20,6 +20,9 @@ export const ADMIN_PATHS = {
   newsletter: '/admin/newsletter',
   /** History of AI runs with cancel and retry. */
   aiJobs: '/admin/ai-jobs',
+  /** Upload posters, follow the AI analysis and create website drafts from them. */
+  aiImport: '/admin/ai-import',
+  aiImportReview: (jobId: string) => `/admin/ai-import/${encodeURIComponent(jobId)}`,
   home: '/admin/home',
   homePreview: '/admin/home-preview',
   settings: '/admin/settings',

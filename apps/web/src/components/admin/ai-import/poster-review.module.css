@@ -1,0 +1,72 @@
+/* The overlay boxes are % of this box, so it hugs the image and keeps its ratio. */
+.sourceCanvas {
+  position: relative;
+  width: 100%;
+  user-select: none;
+}
+
+.sourcePlaceable {
+  cursor: crosshair;
+}
+
+.sourceImage {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.outlineModel,
+.outlineItem {
+  position: absolute;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px var(--admin-surface);
+}
+
+.outlineModel {
+  border: 2px dashed var(--admin-warning);
+}
+
+.outlineItem {
+  border: 2px solid var(--admin-primary);
+}
+
+.pin {
+  position: absolute;
+  width: var(--space-4);
+  height: var(--space-4);
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--admin-primary);
+  border-radius: 50%;
+  background: var(--admin-surface);
+  pointer-events: none;
+}
+
+.pinSelected {
+  background: var(--admin-primary);
+  border-color: var(--admin-surface);
+  box-shadow: 0 0 0 2px var(--admin-primary);
+}
+
+.cropPreview {
+  max-width: calc(var(--space-8) * 3);
+  margin: 0 0 var(--space-3);
+}
+
+/* Width, left and top of the image are set inline from the crop rectangle. */
+.cropFrame {
+  position: relative;
+  overflow: hidden;
+}
+
+.cropImage {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+
+.previewEmpty {
+  padding: var(--space-4);
+  border: 1px dashed var(--admin-border-strong);
+  border-radius: var(--admin-radius-sm);
+  text-align: center;
+}
