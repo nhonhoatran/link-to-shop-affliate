@@ -7,6 +7,7 @@ import {
   type SyncRunKind,
   type SyncRunStatus,
   type SyncRunTrigger,
+  type SheetTabLinkDto,
   type SyncStatusValueDto,
   type SyncTab,
   type SyncTabCounts,
@@ -26,6 +27,8 @@ export interface SheetSyncRunDoc {
   statusValues: SyncStatusValueDto[];
   images: { fetched: number; pending: number };
   error?: string;
+  /** Sync runs only: tab ids of the Sheet read, for links from the admin; absent when they could not be read. */
+  sheetLinks?: { spreadsheetId: string; tabs: SheetTabLinkDto[] };
 }
 
 const sheetSyncRunSchema = new Schema<SheetSyncRunDoc>(
@@ -43,10 +46,15 @@ const sheetSyncRunSchema = new Schema<SheetSyncRunDoc>(
     statusValues: { type: [{ type: Schema.Types.Mixed }], default: [] },
     images: { type: new Schema({ fetched: Number, pending: Number }, { _id: false }), default: () => ({ fetched: 0, pending: 0 }) },
     error: String,
+    sheetLinks: { type: Schema.Types.Mixed, default: undefined },
   },
   { collection: 'sheet_sync_runs', timestamps: false, minimize: false },
 );
 
-sheetSyncRunSchema.index({ kind: 1, startedAt: -1 });
+// Run history (newest first, optionally one kind) and the latest run of a kind; _id breaks startedAt ties for stable pages.
+sheetSyncRunSchema.index({ kind: 1, startedAt: -1, _id: -1 });
+sheetSyncRunSchema.index({ startedAt: -1, _id: -1 });
+// Orphan sweep (failStaleSyncRuns): only the few running runs are indexed.
+sheetSyncRunSchema.index({ startedAt: 1 }, { partialFilterExpression: { status: 'running' } });
 
 export const SheetSyncRunModel = model<SheetSyncRunDoc>('SheetSyncRun', sheetSyncRunSchema);

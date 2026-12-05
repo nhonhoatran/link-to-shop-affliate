@@ -19,6 +19,7 @@ import { issueToCandidate } from './sheet-sync-issues';
 import { loadSheetSyncSettings } from './sheet-sync-settings-service';
 import { createUnpublishBudget } from './sheet-unpublish-budget';
 import { SHEET_SYNC_STEPS, type SyncStep, type SyncStepEnv } from './sheet-sync-steps';
+import { captureSheetTabLinks } from './sheet-tab-links';
 
 export const RUN_ALERT_SCOPE = 'sheet:run';
 const MAX_REASON_CHARS = 500;
@@ -83,7 +84,10 @@ export const runSheetSync = async (input: { trigger: SyncRunTrigger; apply: bool
     if (!sheet.config) {
       failures.push(NOT_CONFIGURED_MESSAGE);
     } else {
-      const env: SyncStepEnv = { ctx: deps.ctx, settings, sheet, client: createGoogleSheetsClient(sheet.config, deps.ctx.io), apply: input.apply, renew: deps.renew, unpublishBudget: createUnpublishBudget(settings.maxUnpublishPerRun) };
+      const client = createGoogleSheetsClient(sheet.config, deps.ctx.io);
+      const sheetLinks = await captureSheetTabLinks(client, sheet);
+      if (sheetLinks) await SheetSyncRunModel.updateOne({ _id: runId }, { $set: { sheetLinks } });
+      const env: SyncStepEnv = { ctx: deps.ctx, settings, sheet, client, apply: input.apply, renew: deps.renew, unpublishBudget: createUnpublishBudget(settings.maxUnpublishPerRun) };
       for (const step of steps) {
         if (step.dependsOn?.some((tab) => failedTabs.has(tab))) continue;
         try {

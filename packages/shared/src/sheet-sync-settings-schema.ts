@@ -6,7 +6,10 @@ const word = z.string().trim().min(1).max(60).refine((value) => normalizeStatusW
 
 const isDistinct = (words: string[]): boolean => new Set(words.map(normalizeStatusWord)).size === words.length;
 
-const publishStatusWordsSchema = z.array(word).min(1).max(10).refine(isDistinct, 'Each status word must be different');
+/** Most words a status/keyword list may hold; the settings form reads it so it never drifts from the API. */
+export const SHEET_SYNC_MAX_WORDS = 10;
+
+const publishStatusWordsSchema = z.array(word).min(1).max(SHEET_SYNC_MAX_WORDS).refine(isDistinct, 'Each status word must be different');
 
 export const REMOVED_ROW_ACTIONS = ['draft', 'keep'] as const;
 export type RemovedRowAction = (typeof REMOVED_ROW_ACTIONS)[number];
@@ -27,7 +30,7 @@ const FIELDS = {
   deadAfterFailedDays: int(1, 7),
   lowStockThreshold: int(0, 1_000_000),
   virtualStockThreshold: int(1000, 1_000_000_000),
-  virtualStockKeywords: z.array(word).max(10).refine(isDistinct, 'Each keyword must be different'),
+  virtualStockKeywords: z.array(word).max(SHEET_SYNC_MAX_WORDS).refine(isDistinct, 'Each keyword must be different'),
   priceChangeAlertPercent: int(1, 100),
   snapshotRetentionDays: int(7, 730),
   resolvedAlertRetentionDays: int(7, 365),

@@ -55,9 +55,6 @@ export const sheetSyncNumberRange = (key: SheetSyncNumberKey): [number, number] 
   return [schema.minValue ?? 0, schema.maxValue ?? 0];
 };
 
-// The shared schema caps each word list at 10 but does not export the number; a test guards the two against drift.
-export const SHEET_SYNC_MAX_WORDS = 10;
-
 export const sheetSyncWordMaxLength = (key: SheetSyncWordListKey): number => adminSheetSyncSettingsSchema.shape[key].element.maxLength ?? 0;
 
 export const formatNumber = (value: number): string => value.toLocaleString('vi-VN');

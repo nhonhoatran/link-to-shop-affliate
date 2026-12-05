@@ -51,6 +51,12 @@ export const API_PATHS = {
     homeReset: '/api/admin/home/reset',
     newsletter: '/api/admin/newsletter',
     newsletterExport: '/api/admin/newsletter/export',
+    automationStatus: '/api/admin/automation/status',
+    automationSyncRuns: '/api/admin/automation/sync-runs',
+    automationDailyRuns: '/api/admin/automation/daily-runs',
+    alerts: '/api/admin/alerts',
+    alertCounts: '/api/admin/alerts/counts',
+    dailyReports: '/api/admin/daily-reports',
   },
 } as const;
 
@@ -59,6 +65,7 @@ export const apiUrl = {
   publicOutfitByNumber: (outfitNumber: number) => `/api/public/outfits/number/${outfitNumber}`,
   adminOutfit: (id: string) => `/api/admin/outfits/${encodeURIComponent(id)}`,
   adminOutfitFeatured: (id: string) => `/api/admin/outfits/${encodeURIComponent(id)}/featured`,
+  adminSyncRun: (id: string) => `/api/admin/automation/sync-runs/${encodeURIComponent(id)}`,
   adminAdmin: (id: string) => `/api/admin/admins/${encodeURIComponent(id)}`,
   publicCollection: (slug: string) => `/api/public/collections/${encodeURIComponent(slug)}`,
   adminCollection: (id: string) => `/api/admin/collections/${encodeURIComponent(id)}`,

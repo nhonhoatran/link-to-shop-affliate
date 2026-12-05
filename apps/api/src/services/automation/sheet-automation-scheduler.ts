@@ -19,6 +19,7 @@ export interface AutomationJob {
   run(ctx: AutomationCtx, renew: () => Promise<void>): Promise<void>;
 }
 
+/** 'disabled' = both the Sheet sync and the daily job are switched off. */
 export type TickResult = 'disabled' | 'not-due' | 'busy' | 'ran';
 
 const isSyncDue = async (settings: SheetSyncSettings, now: Date): Promise<boolean> => {
@@ -49,7 +50,7 @@ const attempt = async (label: string, work: () => Promise<unknown>): Promise<boo
 export const runAutomationTick = async (ctx: AutomationCtx, jobs: AutomationJob[] = [], clock: () => Date = () => new Date()): Promise<TickResult> => {
   const settings = await loadSheetSyncSettings();
   const due = await findDue(settings, jobs, clock());
-  if (!due.sync && due.jobs.length === 0) return settings.autoSyncEnabled ? 'not-due' : 'disabled';
+  if (!due.sync && due.jobs.length === 0) return settings.autoSyncEnabled || settings.dailyReportEnabled ? 'not-due' : 'disabled';
 
   const held = await withLease(AUTOMATION_LEASE_NAME, AUTOMATION_LEASE_TTL_MS, async (lease) => {
     // Every run happens under the lease, so a run still marked running now is an orphan of a crashed process.

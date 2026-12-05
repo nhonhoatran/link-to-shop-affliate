@@ -11,7 +11,7 @@ export interface SyncStepEnv {
   ctx: Pick<AppContext, 'env' | 'io' | 'storage' | 'revalidate'>;
   settings: SheetSyncSettings;
   sheet: GoogleSheetSettings;
-  client: GoogleSheetsClient;
+  client: Pick<GoogleSheetsClient, 'readRange'>;
   apply: boolean;
   /** Shared by all steps: reserve before taking a page off the site; a refused reservation means "unpublish nothing this step". */
   unpublishBudget: UnpublishBudget;

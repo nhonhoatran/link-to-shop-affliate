@@ -60,14 +60,14 @@ describe('daily job schedule', () => {
   it('waits for the report hour, runs once that day even with auto sync off, then again the next day', async () => {
     await seed();
     clock = AT_0659;
-    expect(await tick()).toBe('disabled');
+    expect(await tick()).toBe('not-due');
     expect(await DailyReportModel.countDocuments({})).toBe(0);
 
     clock = AT_0700;
     expect(await tick()).toBe('ran');
     expect(await DailyReportModel.countDocuments({ date: '2026-12-05' })).toBe(1);
     clock = AT_1500;
-    expect(await tick()).toBe('disabled');
+    expect(await tick()).toBe('not-due');
     expect(await SheetSyncRunModel.countDocuments({ kind: 'daily' })).toBe(1);
 
     clock = NEXT_DAY_0700;
@@ -95,7 +95,7 @@ describe('daily job schedule', () => {
     const scheduled = (status: SyncRunStatus, startedAt: Date) => SheetSyncRunModel.create({ kind: 'daily', trigger: 'schedule', apply: true, status, startedAt, finishedAt: startedAt });
     await scheduled('partial', AT_0700);
     clock = AT_1500;
-    expect(await tick()).toBe('disabled');
+    expect(await tick()).toBe('not-due');
 
     await SheetSyncRunModel.deleteMany({});
     await scheduled('partial', AT_0659);

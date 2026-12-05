@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_LIST_PAGE } from './api-contract';
+import { MAX_LIST_PAGE, type Paginated } from './api-contract';
 import { normalizeSearchText } from './search-text';
 
 export const ALERT_SEVERITIES = ['critical', 'warning', 'info'] as const;
@@ -64,6 +64,8 @@ export interface AdminAlertDto {
   occurrences: number;
   /** Admin page of the product, outfit or collection concerned, when there is one. */
   href?: string;
+  /** Opens the Sheet row (or tab) an alert about a Sheet row points at, when the tab id is known. */
+  sheetRowHref?: string;
 }
 
 export const alertListQuerySchema = z.object({
@@ -76,6 +78,7 @@ export const alertListQuerySchema = z.object({
   size: z.coerce.number().int().min(1).optional(),
 });
 export type AlertListQuery = z.input<typeof alertListQuerySchema>;
+export type AdminAlertListResponse = Paginated<AdminAlertDto>;
 
 /**
  * Accent-folded text the alert list searches on. The alert writer must store it as `searchText` on every upsert

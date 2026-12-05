@@ -58,7 +58,7 @@ const opsAlertSchema = new Schema<OpsAlertDoc>(
 );
 
 // Alert list: open first, critical first (by rank) then recency; chips filter by group; reconcile walks one scope.
-opsAlertSchema.index({ resolvedAt: 1, severityRank: 1, lastSeenAt: -1 });
+opsAlertSchema.index({ resolvedAt: 1, severityRank: 1, lastSeenAt: -1, _id: 1 });
 opsAlertSchema.index({ group: 1, resolvedAt: 1 });
 opsAlertSchema.index({ scope: 1, resolvedAt: 1 });
 

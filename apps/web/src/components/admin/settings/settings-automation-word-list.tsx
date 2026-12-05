@@ -1,9 +1,9 @@
-import { normalizeStatusWord } from '@under30ss/shared';
+import { normalizeStatusWord, SHEET_SYNC_MAX_WORDS } from '@under30ss/shared';
 import adminStyles from '../admin.module.css';
 import { AdminFormField } from '../admin-form-field';
 import { FieldError } from '../field-error';
 import type { FieldErrors } from '../validation-messages';
-import { SHEET_SYNC_MAX_WORDS, sheetSyncWordMaxLength, WORD_LIST_COPY, type SheetSyncWordListKey } from './settings-automation-copy';
+import { sheetSyncWordMaxLength, WORD_LIST_COPY, type SheetSyncWordListKey } from './settings-automation-copy';
 import { newWordRow, type WordRow } from './settings-automation-form-state';
 import { DUPLICATE_WORDS_MESSAGE } from './settings-automation-messages';
 import styles from './settings-repeatable-list.module.css';

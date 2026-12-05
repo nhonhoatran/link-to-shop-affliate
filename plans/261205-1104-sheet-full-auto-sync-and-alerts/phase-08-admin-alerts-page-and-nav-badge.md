@@ -20,10 +20,11 @@
 
 ## Requirements
 
-Đầu trang (mọi chế độ): dải trạng thái "Đồng bộ lần cuối 10:30 (12 phút trước) · Thành công · Lượt tới khoảng 11:00"; tắt tự động → dải vàng "Đang tắt tự động đồng bộ — bật trong Cài đặt" (link thẳng tab); `staleSync` → dải đỏ. Nút "Chạy ngay" (chính) và "Chạy thử (không ghi)" (phụ); đang chạy → nút khoá, hiện "Đang chạy…", trang tự làm mới mỗi vài giây tới khi xong (client island nhỏ, `router.refresh()`).
+Đầu trang (mọi chế độ): dải trạng thái "Đồng bộ lần cuối 10:30 (12 phút trước) · Thành công · Lượt tới khoảng 11:00"; tắt tự động → dải vàng "Đang tắt tự động đồng bộ — bật trong Cài đặt" (link thẳng tab); `staleSync` → dải đỏ. Nút "Chạy ngay" (chính) và "Chạy thử (không ghi)" (phụ); nút chạy tay báo cáo ngày (`POST daily-runs`, 202 `{runId}`) phải ghi rõ ngay trên nút/ghi chú: chạy bây giờ sẽ tính là báo cáo hôm nay, lượt tự động theo giờ của hôm nay sẽ bỏ qua; đang chạy → nút khoá, hiện "Đang chạy…", trang tự làm mới mỗi vài giây tới khi xong (client island nhỏ, `router.refresh()`).
 
 Chế độ **Cảnh báo** (mặc định):
 - Chip nhóm có số đếm: Tất cả · Dữ liệu Sheet · Link & ảnh · Giá & lượt bán · Tồn kho; chọn mức; "Đang mở / Đã tự hết"; ô tìm mã/tên.
+- Cảnh báo về dòng Sheet có `sheetRowHref` (P6) → hiện link "Mở dòng trong Sheet" (tab mới, `rel="noopener noreferrer"`); không có `sheetRowHref` thì không hiện link. Dải trạng thái có thể dùng `status.sheetLinks` + `sheetTabHref()` (shared) để mở tab.
 - Mỗi dòng: nhãn mức (màu + chữ, không chỉ màu), câu mô tả dễ hiểu, "Cách sửa" (vd "Mở Sheet tab 1. outfit, dòng 7, điền cột Ảnh mẫu"), đối tượng là link (SP → trang SP, outfit → trang sửa, dòng Sheet → mở Sheet), lần đầu thấy / lần cuối thấy. Cảnh báo tồn kho liệt kê outfit chứa SP (số + tên + trạng thái, link).
 - Trống → "Không có gì cần xử lý" + thời điểm kiểm gần nhất.
 

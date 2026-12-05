@@ -19,6 +19,8 @@ export interface GoogleSheetsConfig {
 export interface GoogleSheetsClient {
   /** Cells of an A1 range (or whole tab) as text; `=IMAGE(` and `=HYPERLINK(` formulas are kept, everything else is the displayed value. */
   readRange(range: string): Promise<string[][]>;
+  /** Numeric id (`gid`) of every tab by title, for links that open a tab. */
+  readTabIds(): Promise<Map<string, number>>;
 }
 
 const fail = (message: string): AppError => new AppError(502, 'INTERNAL_ERROR', message);
@@ -44,6 +46,12 @@ const KEPT_FORMULA = /^\s*=(?:IMAGE|HYPERLINK)\(/i;
  */
 export const toSheetRange = (range: string): string =>
   range.includes('!') || range.startsWith("'") ? range : `'${range.replace(/'/g, "''")}'`;
+
+/** Tab title of a configured range: "0. product", "'0. product'!A1:Z" and "Tab!A:Z" all name their tab. */
+export const tabTitleOfRange = (range: string): string => {
+  const head = (range.includes('!') ? range.slice(0, range.lastIndexOf('!')) : range).trim();
+  return head.length >= 2 && head.startsWith("'") && head.endsWith("'") ? head.slice(1, -1).replace(/''/g, "'") : head;
+};
 
 /**
  * Merges the displayed grid with the formula grid: a cell uses the formula only when it is an `=IMAGE(` or `=HYPERLINK(` one.
@@ -117,6 +125,16 @@ export const createGoogleSheetsClient = (config: GoogleSheetsConfig, io: Externa
     async readRange(range) {
       const [formatted, formulas] = await Promise.all([fetchGrid(range, 'FORMATTED_VALUE'), fetchGrid(range, 'FORMULA')]);
       return mergeSheetValues(formatted, formulas);
+    },
+    async readTabIds() {
+      const response = await send(`${SHEETS_BASE}/${encodeURIComponent(config.spreadsheetId)}?fields=${encodeURIComponent('sheets.properties(sheetId,title)')}`);
+      if (!response.ok) throw fail(`Google Sheets báo lỗi (HTTP ${response.status})`);
+      const body = JSON.parse(await readCappedText(response)) as { sheets?: { properties?: { sheetId?: unknown; title?: unknown } }[] } | null;
+      const ids = new Map<string, number>();
+      for (const { properties } of Array.isArray(body?.sheets) ? body.sheets : []) {
+        if (typeof properties?.title === 'string' && Number.isSafeInteger(properties.sheetId) && (properties.sheetId as number) >= 0) ids.set(properties.title, properties.sheetId as number);
+      }
+      return ids;
     },
   };
 };

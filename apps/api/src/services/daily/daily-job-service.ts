@@ -1,11 +1,11 @@
-import { ALERT_SEVERITIES, type AlertSeverity, type DailyReportRowDto, type SheetSyncSettings, type SyncRunStatus, type SyncRunTrigger } from '@under30ss/shared';
+import { type DailyReportRowDto, type SheetSyncSettings, type SyncRunStatus, type SyncRunTrigger } from '@under30ss/shared';
 import type { Types } from 'mongoose';
 import type { Env } from '../../config/env-config';
 import { AppError } from '../../lib/app-error';
 import { todayInTimeZone } from '../../lib/calendar-date';
 import type { AppContext } from '../../lib/app-context';
-import { OpsAlertModel } from '../../models/ops-alert-model';
 import { SheetSyncRunModel } from '../../models/sheet-sync-run-model';
+import { countOpenAlerts } from '../alerts/ops-alert-query-service';
 import { errorTag } from '../automation/automation-lifecycle';
 import { RunAbortedError } from '../automation/job-lease-service';
 import type { AutomationJob } from '../automation/sheet-automation-scheduler';
@@ -25,6 +25,8 @@ export interface DailyJobDeps {
   renew?: () => Promise<void>;
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
+  /** Called once the run record exists, before the first step. */
+  onStarted?: (runId: string) => void;
 }
 
 export interface DailyJobOutcome {
@@ -39,13 +41,6 @@ const describeFailure = (label: string, error: unknown): string => {
   return `${label}: lỗi không xác định`;
 };
 
-const countOpenAlerts = async (): Promise<Record<AlertSeverity, number>> => {
-  const counts = Object.fromEntries(ALERT_SEVERITIES.map((severity) => [severity, 0])) as Record<AlertSeverity, number>;
-  const groups = await OpsAlertModel.aggregate<{ _id: AlertSeverity; count: number }>([{ $match: { resolvedAt: null } }, { $group: { _id: '$severity', count: { $sum: 1 } } }]);
-  for (const group of groups) counts[group._id] = group.count;
-  return counts;
-};
-
 /**
  * Snapshot → report rows → price/stock alerts → link and image checks → save the report → retention. Each step fails on
  * its own (the run ends `partial`); an abort stops everything and the report is not saved, so the next tick redoes the day.
@@ -57,6 +52,7 @@ export const runDailyJob = async (ctx: DailyJobCtx, deps: DailyJobDeps = {}): Pr
   const date = todayInTimeZone(timeZone, now);
   const run = await SheetSyncRunModel.create({ kind: 'daily', trigger: deps.trigger ?? 'schedule', apply: true, status: 'running', startedAt: now });
   const runId = run._id as Types.ObjectId;
+  deps.onStarted?.(String(runId));
   const failures: string[] = [];
   let aborted = false;
   let settings: SheetSyncSettings | undefined;
@@ -95,7 +91,7 @@ export const runDailyJob = async (ctx: DailyJobCtx, deps: DailyJobDeps = {}): Pr
     if (report) {
       const built = report;
       await step('lưu báo cáo', async () => {
-        await saveDailyReport(built, { ...built.totals, unverifiedLinks, openAlerts: await countOpenAlerts() }, now);
+        await saveDailyReport(built, { ...built.totals, unverifiedLinks, openAlerts: (await countOpenAlerts()).open }, now);
       });
     }
     await step('dọn dữ liệu cũ', async () => {

@@ -7,6 +7,8 @@ import { createOriginCheck } from './middleware/origin-check-middleware';
 import { errorHandler, notFoundHandler } from './middleware/error-handler-middleware';
 import { requireAdmin } from './middleware/require-admin-middleware';
 import { createSessionMiddleware } from './middleware/session-middleware';
+import { createAdminAlertsRoutes, createAdminDailyReportRoutes } from './routes/admin-alerts-routes';
+import { createAdminAutomationRoutes } from './routes/admin-automation-routes';
 import { createAdminCollectionRoutes } from './routes/admin-collection-routes';
 import { createAdminGoogleSheetSyncRoutes } from './routes/admin-google-sheet-sync-routes';
 import { createAdminHomeRoutes } from './routes/admin-home-routes';
@@ -61,6 +63,9 @@ export const createApp = (ctx: AppContext): Express => {
   admin.use('/media', createAdminMediaRoutes(ctx));
   admin.use('/newsletter', createAdminNewsletterRoutes(ctx));
   admin.use('/import-tokens', createAdminImportTokenRoutes(ctx));
+  admin.use('/automation', createAdminAutomationRoutes(ctx));
+  admin.use('/alerts', createAdminAlertsRoutes(ctx));
+  admin.use('/daily-reports', createAdminDailyReportRoutes());
 
   const api = Router();
   api.use('/health', createHealthRoutes());

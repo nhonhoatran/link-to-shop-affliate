@@ -1,9 +1,8 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SHEET_SYNC_SETTINGS, sheetSyncSettingsInputSchema, type SyncStatusValueDto } from '@under30ss/shared';
+import { DEFAULT_SHEET_SYNC_SETTINGS, SHEET_SYNC_MAX_WORDS, sheetSyncSettingsInputSchema, type SyncStatusValueDto } from '@under30ss/shared';
 import { SettingsForm } from '@/components/admin/settings-form';
-import { SHEET_SYNC_MAX_WORDS } from '@/components/admin/settings/settings-automation-copy';
 import { tabOfSettingsErrorKey } from '@/components/admin/settings/settings-tabs';
 import { jsonResponse } from './admin-outfit-fixture';
 
