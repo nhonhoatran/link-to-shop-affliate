@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Pending. Phụ thuộc: P1.
+- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P1.
 - App mới `apps/ai-worker`: HTTP nội bộ nhận 1 job, chạy Codex cô lập, trả JSON đã validate. Image riêng cài Codex bản pin. Compose thêm service với cấu hình khoá chặt và 2 mạng riêng.
 
 ## Key Insights
@@ -107,11 +107,11 @@ Sửa: `infra/docker-compose.yml`, `infra/docker-compose.prod.yml` (chỉ nếu 
 
 ## Todo List
 
-- [ ] App worker + test với fake-codex
-- [ ] Dockerfile pin `CODEX_VERSION`
-- [ ] Compose: service khoá chặt, 2 mạng, api thêm mạng
-- [ ] Caddy matcher upload AI
-- [ ] Kiểm cô lập mạng + read-only trong WSL
+- [x] App worker + test với fake-codex
+- [x] Dockerfile pin `CODEX_VERSION`
+- [x] Compose: service khoá chặt, 2 mạng, api thêm mạng
+- [x] Caddy matcher upload AI
+- [x] Kiểm cô lập mạng + read-only trong WSL
 
 ## Success Criteria
 
@@ -139,3 +139,36 @@ Rollback: bỏ service khỏi compose rồi `docker compose up -d --remove-orpha
 ## Next Steps
 
 P4 (api gọi worker), P5 (đo RAM, kiểm sandbox trên kernel 4.15).
+
+## Kết quả (bước 1–7, 2026-12-05)
+
+Đã làm: `apps/ai-worker` (node:http, CJS như api), Dockerfile (`ARG CODEX_VERSION=0.169.1`), service `ai-worker` + 2 mạng trong `infra/docker-compose.yml`, ví dụ env, matcher Caddy `/api/admin/ai/attachments*`, script `build` gốc có codex-runner + worker. Chưa làm bước 8 (build/chạy trong WSL).
+
+Test: 30 test worker (8 đơn vị + 7 HTTP + 15 tiến trình thật qua fake-codex). Trên Windows chạy 15, bỏ qua 15 (khối tiến trình cần launcher shell và process group POSIX). Cả 30 đạt trong WSL (Linux, node 24). codex-runner: 25 đạt, 1 bỏ qua (test process group sẵn có).
+
+Lệch so với phase file:
+- Contract thắng văn bản phase: request/response theo `ai-worker-contract.ts`. Mã HTTP: 400/401/413 bad_request, 422 invalid_output, 499 cancelled, 500 codex_failed, 503 busy hoặc low_memory, 504 timeout.
+- Sửa nhỏ, chỉ cộng thêm, ở `packages/codex-runner`: export hằng `CODEX_TIMEOUT_MESSAGE`, `CODEX_CANCELLED_MESSAGE`, `CODEX_KILLED_MESSAGE`; `runCodexExec` báo riêng khi Codex bị SIGKILL/exit 137 để worker trả `out_of_memory`. Fixture fake-codex thêm mode `oom`, `hang-with-child`, `inspect-env`.
+- (Đã thay sau review, xem bên dưới) `AI_WORKER_TOKEN` dùng `:?` ở cả worker và api. Compose nội suy cả file nên mọi lệnh compose (kể cả chỉ `up mongo`) cần dòng này trong `.env`; `.env.example` đã có. Giống các biến `:?` hiện có.
+- Không thêm worker vào script `dev` gốc: worker cần token và codex trên máy, thiếu thì `pnpm dev` sập. Chạy tay: `pnpm --filter @under30ss/ai-worker dev`.
+- `docker-compose.prod.yml` không cần sửa (chỉ ghi đè environment/ports); đã kiểm `docker compose config` gộp 2 file.
+
+### Sửa sau review (2026-12-05)
+
+- Bộ nhớ: body được ghép đúng kích thước rồi giải phóng các mảnh; sau khi ghi ảnh ra đĩa, base64 trong request được bỏ trước khi chạy Codex. Trần `AI_WORKER_MAX_REQUEST_MB` còn 64, `AI_WORKER_MAX_CONCURRENCY` còn 4.
+- Compose: `AI_WORKER_TOKEN` dùng `${AI_WORKER_TOKEN:-}` (không `:?`) để không chặn lệnh compose khác; worker tự từ chối khởi động nếu token rỗng, dưới 32 ký tự hoặc còn là giá trị mẫu (`change-me`/`replace-with`). Sửa chú thích: `ai-egress` là bridge thường, ra ngoài không giới hạn; công cụ mạng của Codex đã tắt.
+- `server.requestTimeout` cố định 120 s, chỉ tính thời gian nhận request; job chạy lâu (tới 900 s) không bị cắt vì `server.timeout` mặc định 0 và keep-alive chỉ áp dụng khi rảnh.
+- Kiểm RAM sớm theo sàn env trước khi đọc body; bước `isolateCodex` chạy với env không có key; Dockerfile runtime bỏ `--chown`; Caddyfile trả về LF.
+- Rủi ro còn lại được chấp nhận: ảnh "pixel-bomb" (nén nhỏ, giải nén rất lớn) bị chặn bởi `mem_limit`; api đã resize bằng sharp trước khi gửi.
+- Test: 31 test worker, Windows chạy 16 + bỏ qua 15, WSL Linux đạt 31/31.
+- Image: runtime stage cài `ca-certificates` (image slim không có bộ CA; binary Codex gốc không dùng CA của Node nên mọi lệnh gọi HTTPS đều lỗi "Connection failed" nếu thiếu). Đã build lại và kiểm (bước 8).
+
+### Bước 8 — kiểm container trong WSL (Docker 29, cgroup v2, 2026-12-05)
+
+- `codex --version` = `codex-cli 0.169.1`; `/health` trả `codexVersion`, api gọi được `http://ai-worker:4100/health`, web vẫn gọi được api.
+- Từ worker: `getent hosts mongo rustfs web caddy` không phân giải. `api` phân giải được (cùng mạng `ai-internal`, đúng thiết kế; worker không có cookie admin nên chỉ thấy API công khai vốn đã mở qua Caddy). HTTPS ra ngoài được.
+- Ghi ngoài `/tmp` bị từ chối (read-only); chạy uid `node`; code thuộc root; `cap_drop ALL`, `no-new-privileges`, `pids_limit 256`, `init`, không mount, không cổng. Env không có `MONGODB_URI`, `S3_*`, `SESSION_SECRET`, `REVALIDATE_SECRET`.
+- Codex thật: ngắt kết nối giữa chừng → process group bị kill, thư mục job bị xoá, key không có trên đĩa; giới hạn 30 s → `504 timeout` sau ~31 s, không còn tiến trình mồ côi; gọi HTTPS thật tới một host trả 404 → `codex_failed` kèm lỗi 404 (TLS chạy được sau khi cài `ca-certificates`). Log 1 dòng/job, không có key.
+- RAM khi rảnh: ~26 MB / 768 MB.
+- `mem_swappiness: 0` bị Docker Compose v5 lược khỏi cấu hình (kiểm bằng `docker compose config`), nên đổi thành `1`. Trên cgroup v2 (WSL) Docker bỏ qua swappiness; giá trị thật phải kiểm trên server cgroup v1 ở P5 (`docker inspect` → `HostConfig.MemorySwappiness`), cùng `OomScoreAdj` của mongo.
+- Chuyển cho P10: server phải thêm `AI_WORKER_TOKEN` (≥ 32 ký tự ngẫu nhiên) vào `.env.prod`; thiếu thì worker không khởi động nhưng site và cron backup vẫn chạy. Lần `up` đầu tạo lại container mongo (do `oom_score_adj`) → ngưng DB vài giây.

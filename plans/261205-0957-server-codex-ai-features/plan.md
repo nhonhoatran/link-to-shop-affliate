@@ -21,7 +21,7 @@ Thêm 4 tính năng AI vào admin, theo thứ tự rẻ trước: (1) nháp capt
 |---|-------|--------|--------|
 | 1 | [Hợp đồng shared + package `codex-runner`](./phase-01-shared-contracts-and-codex-runner.md) | 6h | Done (2026-12-05) |
 | 2 | [Settings › AI (API + tab web)](./phase-02-ai-settings.md) | 5h | Pending |
-| 3 | [Container `ai-worker` + compose cô lập](./phase-03-ai-worker-container.md) | 6h | Pending |
+| 3 | [Container `ai-worker` + compose cô lập](./phase-03-ai-worker-container.md) | 6h | Done |
 | 4 | [Hàng đợi job, ảnh đính kèm, UI job dùng chung](./phase-04-api-job-queue-and-job-ui.md) | 9h | Pending |
 | 5 | [Smoke thật với provider](./phase-05-live-smoke-test.md) — chặn đến khi nhập key mới | 2h | Blocked |
 | 6 | [TN1: AI viết nháp bộ nội dung](./phase-06-feature-content-draft.md) | 4h | Pending |
@@ -48,7 +48,7 @@ P1 → P2 → P3 → P4 → P5 → P6 → P7 → P8 → P9 → P10. Code P6–P9
 - D8 Mọi giá trị nghiệp vụ/vận hành trên Settings › AI. Env chỉ: `AI_WORKER_URL`, `AI_WORKER_TOKEN`, trần đồng thời/RAM/CPU/kích thước request của worker, `CODEX_VERSION` (build arg, mặc định `0.169.1`), `CODEX_EXECUTABLE`.
 - D9 Mỗi lượt chạy = 1 bản ghi job (audit: ai, tính năng, đối tượng, model, version prompt, thời lượng, kết quả/lỗi đã che). Chạy lại tạo bản ghi mới `retryOf`.
 - D10 Không thêm dependency npm cho api/web; worker cài `@openai/codex` toàn cục bản pin.
-- D11 Chống tràn RAM (bắt buộc, đo thật 2026-12-05: 2,9 GB RAM, ~1,9 GB trống, `No swap limit support`, chưa container nào có giới hạn RAM). Tầng chặn: (a) worker `mem_limit` 768m + `mem_swappiness: 0` → tràn thì kernel kill Codex trong container, không đẩy cả máy xuống swap; (b) `oom_score_adj` worker 1000, mongo −500 → máy thiếu RAM thì Codex chết trước, DB sống; (c) trước mỗi job worker đọc `MemAvailable` của máy chủ, dưới `minFreeMemoryMb` → 503, job quay về `pending`; (d) đồng thời 1, sharp trong api xử lý ảnh tuần tự, `limitInputPixels`, tắt cache; (e) build image trên server chạy tuần tự, không song song với build web. Chi tiết P3, P4, P5.
+- D11 Chống tràn RAM (bắt buộc, đo thật 2026-12-05: 2,9 GB RAM, ~1,9 GB trống, `No swap limit support`, chưa container nào có giới hạn RAM). Tầng chặn: (a) worker `mem_limit` 768m + `mem_swappiness: 1` (Compose lược giá trị 0) → tràn thì kernel kill Codex trong container, không đẩy cả máy xuống swap; (b) `oom_score_adj` worker 1000, mongo −500 → máy thiếu RAM thì Codex chết trước, DB sống; (c) trước mỗi job worker đọc `MemAvailable` của máy chủ, dưới `minFreeMemoryMb` → 503, job quay về `pending`; (d) đồng thời 1, sharp trong api xử lý ảnh tuần tự, `limitInputPixels`, tắt cache; (e) build image trên server chạy tuần tự, không song song với build web. Chi tiết P3, P4, P5.
 
 ## Luồng dữ liệu
 
