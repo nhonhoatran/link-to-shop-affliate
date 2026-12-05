@@ -49,7 +49,7 @@ So với loại trang danh sách: có thanh công cụ, bảng, bộ lọc GET, 
 So với loại trang nhập liệu. Tham chiếu: `products/import/page.tsx` + `sheet-import/*` (tự chọn, mức 7; cùng loại "nhập rồi xem trước").
 
 - [ ] Khung trang — `container` > `toolbar` (`h1` + link quay lại `btn btnSecondary`) > form client — mức 3.
-- [ ] Tải nhiều ảnh — `MediaDropzone multiple`, dùng ở 9 file. **Cần hỏi trước P9 (đụng ra ngoài task):** `MediaDropzone` đang gắn cứng `uploadMedia(kind)`. Ảnh cho AI có thể (1) thêm `MediaKind` mới cho AI, hoặc (2) thêm prop `upload` cho component. Cả hai cách đều đổi một component dùng chung ở 9 file.
+- [ ] Tải nhiều ảnh — `MediaDropzone multiple` với prop `upload={uploadAiAttachment…}` và `maxFiles`. Hai prop này đã thêm ở P8 (2026-12-05): ảnh AI có endpoint riêng và lưu private, nên chọn cách (2) thay vì thêm `MediaKind` mới. Các chỗ dùng cũ không đổi.
 - [ ] Bảng trạng thái từng poster — như (c): `listStyles.table`, badge, nút từng dòng.
 - [ ] Không chép từ tham chiếu: ô dán CSV và bảng cột của Sheet.
 

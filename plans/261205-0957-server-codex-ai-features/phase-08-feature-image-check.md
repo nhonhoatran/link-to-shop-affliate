@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P2. Status: Pending. Phụ thuộc: P4 (code), P5 (nghiệm thu thật).
+- Priority: P2. Status: Done (code); nghiệm thu thật chờ P5. Phụ thuộc: P4 (code), P5 (nghiệm thu thật).
 - Ở dòng mốc "Duyệt 2 · Duyệt ảnh": chọn ảnh đã tạo cần kiểm (tuỳ chọn) → "AI kiểm ảnh" → bảng 6 mục: Đạt / Nghi ngờ / Không rõ + ghi chú + món liên quan. Người vẫn tự tick Duyệt 2.
 
 ## Key Insights
@@ -57,9 +57,9 @@ Sửa: `apps/api/src/services/ai/ai-feature-registry.ts`, `apps/web/src/componen
 
 ## Todo List
 
-- [ ] Input + registry + test API
-- [ ] Page lấy kết quả mới nhất (SSR)
-- [ ] UI tải ảnh + nút + bảng + test
+- [x] Input + registry + test API
+- [x] Page lấy kết quả mới nhất (SSR)
+- [x] UI tải ảnh + nút + bảng + test
 - [ ] Nghiệm thu thật (chờ P5)
 
 ## Success Criteria
@@ -81,6 +81,82 @@ Rollback: tắt tính năng; prop mới của workspace tuỳ chọn.
 
 - Ảnh tải lên qua pipeline kiểm định dạng, lưu private, hết hạn theo `attachmentRetentionDays`.
 - Chỉ attachment tồn tại mới được tham chiếu; id lạ → 400.
+
+## Kết quả (2026-12-05)
+
+Đã làm:
+- API `ai-input-image-check.ts`:
+  - **Ảnh cần kiểm**: ảnh tải lên, hoặc ảnh người mẫu hiện tại nếu không tải ảnh nào.
+  - **Ảnh hàng thật**: ảnh của món hiển thị, gửi sau ảnh cần kiểm, theo thứ tự món. Bị cắt theo `maxImagesPerJob`, có cảnh báo khi cắt.
+  - **Từ chối (400) với câu rõ ràng**:
+    - Số ảnh tải lên lớn hơn hoặc bằng giới hạn ảnh mỗi lần chạy.
+    - Giới hạn ảnh nhỏ hơn 2.
+    - Outfit không có món hiển thị nào có ảnh.
+  - **Lúc chạy**: đọc lại outfit. Món đã ẩn hoặc xoá thì báo "Món trong outfit đã thay đổi".
+  - **Hậu xử lý**: bỏ id món lạ (có cảnh báo), bỏ id trùng, xếp 6 mục theo thứ tự checklist.
+  - Prompt đổi sang `vi-image-check.v2`, mô tả `images/photo/role/itemId`, `checklist`, `shopPhotosSkipped`.
+- `aiStatusSchema` thêm `limits.maxImagesPerJob`, để ô tải ảnh dừng ở giới hạn trước khi tạo job.
+- `imagePrompts` lúc chạy cũng coi món đã ẩn là đã đổi (cùng lỗi với P8).
+- Web:
+  - **Khối mới** trong dòng mốc Duyệt 2, nằm sau danh sách "So ảnh với hàng thật". Từ trên xuống:
+    - câu cố định "AI chỉ gợi ý…";
+    - dòng "Lần kiểm gần nhất: người · giờ · nguồn ảnh";
+    - ô tải ảnh, tối đa `maxImagesPerJob − 1` ảnh, có ảnh thu nhỏ và nút "Bỏ ảnh N";
+    - nút "AI kiểm ảnh" (khoá khi ảnh còn đang tải lên);
+    - tóm tắt, cảnh báo, bảng 6 mục. Đạt dùng badge `badgeOk`, Nghi ngờ dùng `StatusTag warning`, Không rõ dùng badge thường.
+  - Page server lấy job `imageCheck` `done` mới nhất của outfit (`pageSize=1`), song song với các request có sẵn. Lỗi thì trả rỗng.
+  - Không có đường nào gọi `PUT /ops/steps/imagesApproved` (có test).
+- `MediaDropzone` (dùng chung) thêm 3 prop tuỳ chọn:
+  - `upload`: tải tới chỗ khác. Kiểu của `onUploaded` đi theo từng nhánh.
+  - `maxFiles`: chỉ đếm file ảnh; số ảnh bị bỏ báo bằng `FormError tone="warning"`, không thành lỗi của field.
+  - `onBusyChange`.
+
+  Các chỗ đang dùng không phải sửa gì. Câu hỏi "MediaKind mới hay prop `upload`" trong checklist (d) đã chốt theo prop `upload`, vì ảnh cho AI có endpoint riêng và lưu private.
+
+Kiểm thử:
+- API: `ai-feature-image-check` 7 test.
+- Web:
+  - `ops-ai-image-check` 5 test;
+  - `media-dropzone` thêm 2 test;
+  - toàn bộ web qua.
+- tsc sạch.
+
+Review code: `reports/code-reviewer-261205-2230-phase-08-review.md`.
+- M1: câu nguồn ảnh đổi thành "ảnh người mẫu lúc chạy kiểm".
+- M2: khoá nút khi ảnh đang tải.
+- M3: từ chối khi không có ảnh hàng thật.
+- Đã sửa thêm L1, L2, L5, L6, L7, L8, L9.
+- Để lại:
+  - L3: web và API deploy cùng lúc.
+  - L4: rò object URL rất nhỏ khi rời trang giữa lúc tải.
+  - L10: có từ trước, ở phần tạo job chung.
+
+Kiểm UI: `reports/ui-verify-261205-2230-phase-08-image-check.md`.
+
+Câu chữ mới cần duyệt (`ops-copy.ts`):
+- "AI kiểm ảnh"
+- "AI chỉ gợi ý. Duyệt 2 vẫn do người tick sau khi tự so ảnh."
+- "AI đã kiểm xong, xem bảng bên dưới"
+- "Chưa chạy AI kiểm ảnh."
+- "Lần kiểm gần nhất:"
+- "Đợi ảnh tải lên xong rồi bấm kiểm"
+- "Ảnh cần kiểm (không bắt buộc)"
+- Gợi ý ô tải: "Kéo ảnh vào đây hoặc bấm để chọn. Không chọn ảnh nào thì AI kiểm ảnh người mẫu hiện tại. Còn chọn được N ảnh."
+- "Đã đủ số ảnh cho một lần kiểm…"
+- "Bỏ ảnh N"
+- Cột bảng: "Mục kiểm / AI thấy / Ghi chú / Món liên quan"
+- Kết luận: "Đạt / Nghi ngờ / Không rõ"
+- "Cả bộ"
+- "Món đã ẩn hoặc đã xoá"
+- Nguồn ảnh: "N ảnh tải lên" / "ảnh người mẫu lúc chạy kiểm"
+
+Lỗi API mới:
+- "Chỉ chọn tối đa N ảnh cần kiểm…"
+- "Outfit chưa có món hiển thị nào có ảnh hàng thật để AI so"
+- "Giới hạn ảnh mỗi lần chạy trong Cài đặt › AI phải từ 2 trở lên để AI kiểm ảnh"
+- "Đã bỏ món không có trong outfit khỏi nhận xét của AI"
+
+Còn chờ: nghiệm thu thật sau P5. Thử 1 ảnh đúng và 1 ảnh cố ý sai màu thắt lưng.
 
 ## Next Steps
 
