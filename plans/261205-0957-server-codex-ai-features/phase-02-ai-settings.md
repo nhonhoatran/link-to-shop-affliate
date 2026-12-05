@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Pending. Phụ thuộc: P1.
+- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P1.
 - Lưu cấu hình AI trong `settings.ai`, thêm tab "AI" vào trang Settings (một form, một nút Lưu như các tab khác). Key chỉ ghi, không bao giờ trả về.
 
 ## Key Insights
@@ -64,10 +64,10 @@ Sửa: `apps/api/src/models/settings-model.ts`, `apps/api/src/services/settings-
 
 ## Todo List
 
-- [ ] finding-patterns + planning (ui-consistency) → checklist
-- [ ] API service + model + test
-- [ ] Tab AI + 3 nhóm trường + test
-- [ ] `grep -rn "apiKey" apps/web/src` chỉ thấy ô nhập/hint
+- [x] finding-patterns + planning (ui-consistency) → checklist
+- [x] API service + model + test
+- [x] Tab AI + 3 nhóm trường + test
+- [x] `grep -rn "apiKey" apps/web/src` chỉ thấy ô nhập/hint
 
 ## Success Criteria
 
@@ -94,3 +94,12 @@ Rollback: revert code; field `ai` trong Mongo bị bỏ qua, không ảnh hưở
 ## Next Steps
 
 P3 (worker), P4 (dispatcher đọc `loadAiRuntimeSettings`, thêm nút "Kiểm tra kết nối").
+
+## Sau review (2026-12-05)
+
+- Đọc `settings.ai` đã lưu: parse **từng trường, từng tính năng**, không theo nhóm. Một giá trị hỏng chỉ rơi về mặc định riêng nó; tính năng đã tắt và prompt tự viết bên cạnh vẫn giữ (review M1).
+- `getAdminSettings` không parse cả DTO; chỉ khối `ai` đi qua `toAdminAi`. Lý do: dữ liệu cũ sai ở trường khác không được làm trang Cài đặt lỗi 500.
+- `ai` đã lưu không phải object → bị bỏ trước khi ghi, để admin lưu đè được (L1). Prompt chứa key cũ vẫn bị chặn khi đang thay key (L2).
+- Khoảng cho phép của giới hạn dùng chung `AI_LIMIT_RANGES` (shared) cho schema và ô nhập; hint ghi mặc định và khoảng (L3). Nhãn bỏ chữ "lượt"; dòng phiên bản prompt chỉ còn "mặc định / tự viết".
+- Test Google Sheet "pasted link" đổi sang dán thật (`user.paste`) thay vì gõ từng ký tự: đúng tên test và hết vượt 5 s khi chạy cả bộ.
+- Chưa làm: trạng thái worker ở nhóm Kết nối (P4). Hint "Tắt để ẩn tính năng này khỏi admin" là hành vi P6–P9 phải thực hiện.
