@@ -63,8 +63,12 @@ test('old outfit-list query on /admin redirects to the outfit list with a 307', 
 
 test('saving settings shows a status toast', async ({ page }) => {
   await page.goto('/admin/settings');
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByRole('status').getByText('Đã lưu cài đặt', { exact: true })).toBeVisible();
+  const toast = page.getByRole('status').getByText('Đã lưu cài đặt', { exact: true });
+  // In dev mode the large settings form can still be hydrating, so a first click may reach no handler.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+    await expect(toast).toBeVisible({ timeout: 2_000 });
+  }).toPass();
 });
 
 test.describe('mobile navigation drawer', () => {
@@ -73,10 +77,11 @@ test.describe('mobile navigation drawer', () => {
   test('opens from the menu button, closes on Escape and returns focus to the button', async ({ page }) => {
     await page.goto('/admin');
     const menuButton = page.getByRole('button', { name: 'Mở menu', exact: true });
-    await menuButton.click();
-
     const drawer = page.getByRole('dialog', { name: 'Menu quản trị' });
-    await expect(drawer).toBeVisible();
+    await expect(async () => {
+      await menuButton.click();
+      await expect(drawer).toBeVisible({ timeout: 2_000 });
+    }).toPass();
     await expect(drawer.getByRole('link', { name: 'Cài đặt', exact: true })).toBeVisible();
 
     await page.keyboard.press('Escape');
@@ -88,8 +93,10 @@ test.describe('mobile navigation drawer', () => {
     await page.goto('/admin');
     const drawer = page.getByRole('dialog', { name: 'Menu quản trị' });
 
-    await page.getByRole('button', { name: 'Mở menu', exact: true }).click();
-    await expect(drawer).toBeVisible();
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Mở menu', exact: true }).click();
+      await expect(drawer).toBeVisible({ timeout: 2_000 });
+    }).toPass();
     await drawer.getByRole('button', { name: 'Đóng menu', exact: true }).click();
     await expect(drawer).toBeHidden();
 

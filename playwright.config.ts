@@ -28,6 +28,8 @@ export default defineConfig({
     // Not chained to public, so it runs even when a public spec fails. Both projects touch the shared settings document.
     { name: 'admin-shell', testMatch: /admin-shell-.*\.spec\.ts/ },
     { name: 'visual', testMatch: /visual-.*\.spec\.ts/ },
+    // Read-only: starts no run and saves no setting.
+    { name: 'admin-alerts', testMatch: /admin-alerts-.*\.spec\.ts/ },
     // Content specs change the shared home layout, settings and collections, so they must not overlap.
     // Playwright cannot serialize files inside one project, so each file is one step in a dependency chain.
     // visual and admin-shell run first: the visual snapshot of "/" needs the default layout.
