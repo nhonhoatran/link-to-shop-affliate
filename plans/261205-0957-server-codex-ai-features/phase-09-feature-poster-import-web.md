@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P2. Status: Pending. Phụ thuộc: P4 (code), P5 (nghiệm thu thật).
+- Priority: P2. Status: Done (code, 2026-12-05); nghiệm thu thật chờ P5. Phụ thuộc: P4 (code), P5 (nghiệm thu thật).
 - Trang `/admin/ai-import`: chọn nhiều poster → tự tải lên + xếp hàng phân tích → danh sách trạng thái → "Duyệt" → trang sửa nháp (crop, anchor, món) → "Tạo nháp trên website" → link mở outfit/bộ sưu tập nháp. Mỗi poster = 1 bộ sưu tập nháp + 1 outfit nháp, như desktop.
 
 ## Key Insights
@@ -67,11 +67,11 @@ Sửa: `apps/api/src/models/import-session-model.ts`, `apps/api/src/services/imp
 
 ## Todo List
 
-- [ ] Importer `tokenId` nullable + hồi quy
-- [ ] Input poster + review + apply + test
-- [ ] Trang danh sách + dropzone
-- [ ] Trang duyệt + test
-- [ ] Nav + đường dẫn
+- [x] Importer `tokenId` nullable + hồi quy
+- [x] Input poster + review + apply + test
+- [x] Trang danh sách + dropzone
+- [x] Trang duyệt + test
+- [x] Nav + đường dẫn
 - [ ] Nghiệm thu thật (chờ P5)
 
 ## Success Criteria
@@ -96,6 +96,38 @@ Rollback: tắt "Nhập poster" trên Settings; trường `tokenId` null chỉ c
 - Phiên web không dùng token nhập nên không bị thu hồi/hết hạn theo token; quyền = phiên admin + origin check sẵn có.
 - `affiliateUrl` do người nhập, AI không sinh link (schema poster không có trường URL).
 - Ảnh gốc chỉ stream cho admin, `no-store`.
+
+## Kết quả (2026-12-05)
+
+Chi tiết: `reports/fullstack-developer-261205-2300-phase-09-api.md`, `reports/fullstack-developer-261205-2320-phase-09-web.md` (mỗi file có mục "Sửa sau review"). Review: `code-reviewer-261205-2320-phase-09-api-review.md`, `code-reviewer-261205-2340-phase-09-web-review.md`, `code-reviewer-261205-2350-phase-09-api-recheck.md`. Soát giao diện: `ui-verify-261205-2340-phase-09-poster-import.md`.
+
+API:
+- Route `/api/admin/ai/poster-imports`: danh sách, chi tiết, lưu nháp, tạo nháp, ảnh thu nhỏ. Lưu nháp và tạo nháp chỉ nhận khi job đã `done`.
+- Receipt có khoá (`lockId`): không ghi đè receipt `complete`; khoá cũ quá `IMPORT_LEASE_MS` thì lấy lại được; bấm tạo nhiều lần cùng revision → cùng một outfit và một bộ sưu tập.
+- Tạo lại sau khi ghi dở dùng lại media đã tải (ID tất định), không cần ảnh gốc. Chỉ lần tạo đầu mới cần ảnh gốc (hết hạn → 410).
+- Crop: xoay EXIF một lần, cắt từng món từ cùng bộ đệm. Tạo nháp và tạo ảnh thu nhỏ chạy lần lượt từng cái trong tiến trình api.
+- Tắt "Nhập poster" trên Settings chỉ chặn lượt AI mới; nháp đang duyệt vẫn tạo được.
+
+Web:
+- `/admin/ai-import`: ô kéo thả nhiều poster ở đầu trang (tối đa `posterBatchMax`, đọc trên server), bảng trạng thái lọc/phân trang trên server, tự làm mới khi còn job chưa xong. Hàng đợi đầy hoặc tính năng tắt → dừng tải, liệt kê tệp chưa gửi; lỗi từng tệp ghi kèm tên tệp.
+- `/admin/ai-import/[jobId]`: poster có khung crop và điểm anchor vẽ chồng, xem trước crop từng món, các tab thông tin/món. Lưu (Ctrl+S, chặn rời trang khi chưa lưu), tạo nháp, khoá sửa sau khi tạo, link mở outfit/bộ sưu tập nháp.
+- Menu admin thêm "Nhập poster (AI)".
+
+Chữ mới cần chủ repo đọc lại (nằm trong `components/admin/ai-import/ai-import-copy.ts`):
+- Nhãn trường theo trang sửa outfit: "Tên outfit", "Đường dẫn (slug)", "Mô tả SEO", "Đường dẫn bộ sưu tập (slug)", "Dòng phụ", "Link affiliate". Slug tự sinh từ tên cho tới khi sửa tay.
+- Trạng thái: "Đang chờ", "Đang chạy", "Cần duyệt", "Đã tạo nháp", "Lỗi", "Đã huỷ" (chờ/chạy/lỗi/huỷ dùng chung nhãn với `/admin/ai-jobs`). Nút lọc "Tìm".
+- "Khung nét liền là vùng của món đang chọn. Khung nét đứt là vùng người mẫu.", "Ảnh gốc đã được dọn sau khi tạo nháp.", "Đã dừng tải. Chưa gửi: …", "Ảnh gốc đã hết hạn lưu, tải lại poster".
+
+Sửa sau lượt kiểm lại:
+- N1 (`code-reviewer-261205-2350-phase-09-api-recheck.md`): receipt `processing` của importer được lưu kèm `lockId` + `lockedAt` mới; khoá thiếu `lockedAt` coi như quá hạn. Review không còn bị khoá vĩnh viễn. Có 2 test.
+- N3: regex lọc tên tệp viết ký tự đảo chiều bằng escape `‪-‮⁦-⁩`, không còn ký tự ẩn trong source.
+- Bấm Lưu khi không có thay đổi: báo "Đã lưu" như trang sửa outfit, không gọi API; trang đã lệch revision vẫn giữ lời nhắc tải lại.
+- Lỗi tải nhiều tệp gộp vào một `FormError`. Gợi ý ô slug đổi theo trường hợp: còn theo tên thì "Tự tạo từ tên, có thể sửa. Đổi slug nếu website báo trùng.", đã sửa tay thì chỉ "Đổi slug nếu website báo trùng.".
+- Để lại: N2 (S3 chưa đặt `requestTimeout`; hàng đợi trong tiến trình có thể đứng nếu S3 treo, ảnh hưởng chung cả api chứ không riêng tính năng này), N4 (lưu receipt lỗi sau khi tạo xong thì trả 500, tự đối soát sau `IMPORT_LEASE_MS`), câu xác nhận xoá món, `.fieldRow` lấy từ `products.module.css` (đưa lên `admin-form.module.css` đụng tới trang sản phẩm, để quyết định sau). Deploy hiện chạy 1 container api; muốn chạy nhiều container thì xem lại hàng đợi trong tiến trình.
+
+Chưa kiểm được (cần trình duyệt thật hoặc P5): xem trước crop với JPEG có EXIF xoay, giao diện mobile của bảng, vị trí khung crop trên poster, chất lượng phân tích của AI thật.
+
+Kiểm chứng: API 800 test (vitest `--pool=forks` trên Windows thỉnh thoảng có tiến trình con thoát mã 3221226505 ở file ngẫu nhiên, chạy lại riêng file đó đạt), shared 350, web toàn bộ, tsc api/web sạch, eslint web 0 lỗi.
 
 ## Next Steps
 

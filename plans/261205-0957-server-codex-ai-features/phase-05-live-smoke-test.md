@@ -78,6 +78,14 @@ Rollback: không thay đổi sản phẩm.
 - Key không đi qua shell, chat, file evidence. Evidence chỉ lưu 4 ký tự cuối nếu cần.
 - Container tạm trên server chạy cùng cờ `--read-only --cap-drop ALL --security-opt no-new-privileges`, không mount gì.
 
+## Kết quả trên server (2026-12-05)
+
+Đã build image worker và chạy bài thử ép tràn RAM trong container tạm (`reports/ai-live-smoke-server-kernel.md`). Kết quả:
+- `mem_limit` 768 MB không chặn swap: tiến trình lên tới ~4,7 GB, đầy swap của máy rồi mới bị kill. Site và MongoDB không bị ảnh hưởng.
+- `swappiness 0` chặn đúng ở ~700 MB, nhưng Docker Compose bỏ giá trị 0.
+
+Quyết định: giữ worker tắt cho tới khi bật `swapaccount=1` (cần khởi động lại server) và đặt `memswap_limit`. Các mục smoke có key vẫn chờ.
+
 ## Next Steps
 
 Mở khoá phần "nghiệm thu thật" của P6–P9; tinh chỉnh prompt mặc định nếu output kém.

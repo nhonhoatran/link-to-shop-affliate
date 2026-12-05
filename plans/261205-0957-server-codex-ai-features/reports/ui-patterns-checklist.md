@@ -48,10 +48,28 @@ So với loại trang danh sách: có thanh công cụ, bảng, bộ lọc GET, 
 
 So với loại trang nhập liệu. Tham chiếu: `products/import/page.tsx` + `sheet-import/*` (tự chọn, mức 7; cùng loại "nhập rồi xem trước").
 
-- [ ] Khung trang — `container` > `toolbar` (`h1` + link quay lại `btn btnSecondary`) > form client — mức 3.
+- [ ] Khung trang — `container` > `toolbar` (`h1`) > form client — mức 3. Link quay lại `btn btnSecondary` chỉ có ở trang duyệt (trang con); `/admin/ai-import` là mục menu cấp 1 nên không có, giống `/admin/ai-jobs` và newsletter.
 - [ ] Tải nhiều ảnh — `MediaDropzone multiple` với prop `upload={uploadAiAttachment…}` và `maxFiles`. Hai prop này đã thêm ở P8 (2026-12-05): ảnh AI có endpoint riêng và lưu private, nên chọn cách (2) thay vì thêm `MediaKind` mới. Các chỗ dùng cũ không đổi.
 - [ ] Bảng trạng thái từng poster — như (c): `listStyles.table`, badge, nút từng dòng.
 - [ ] Không chép từ tham chiếu: ô dán CSV và bảng cột của Sheet.
+
+## (e) Trang duyệt `/admin/ai-import/[jobId]` — P9
+
+So với loại trang soạn một đối tượng. Tham chiếu: editor outfit (`outfit-editor.tsx` và các con, `admin-editor.module.css`; được chỉ định, mức 3). Quyết định đã thực hiện:
+
+- [x] Khung — `OutfitEditorToolbar` kiểu: `toolbar` (`h1` + link "Về danh sách poster") rồi thanh hành động dính `editorStyles.actionsBar` với `data-editor-actions` (`useElementHeightVar`) — mức 3.
+- [x] Bố cục — `EditorTabs` + `editorStyles.panels/paneInfo/paneItems/panePreview` (dưới 1024px là tab "Thông tin / Món đồ / Poster", từ 1024px hai cột, poster dính bên phải). Không thêm CSS bố cục — mức 3.
+- [x] Lưu — `SaveStatusText` + `useSaveShortcut` (Ctrl+S) + `useUnsavedChangesGuard` + `ConfirmDialog` "Rời trang khi chưa lưu?". Nút Lưu là `btnSecondary`; hành động chính "Tạo nháp trên website" là `btnPrimary`, tự lưu bản nháp đang sửa rồi mới tạo (1 click) — mức 3; vị trí nút chính khác editor outfit vì ở đây đích cuối là tạo, không phải lưu.
+- [x] Trường — `AdminFormField` + `AdminPanel`; nhãn/placeholder trong `ai-import-copy.ts`, cùng chữ với editor outfit cho cùng một ô ("Tên outfit", "Đường dẫn (slug)", "Dòng phụ", "Link affiliate"); slug tự tạo từ tên cho tới khi sửa tay như `collection-form.tsx`; `rows`/`maxLength` như `item-edit-form.tsx` — mức 3.
+- [x] Lỗi trường — khoá lỗi theo đường dẫn nháp (`title`, `collection.slug`, `items.0.crop`), `scopeErrors`, tab có lỗi chấm đỏ qua `mapErrorsToEditorTabs`, chọn món lỗi đầu tiên rồi focus `[aria-invalid="true"]` đầu tiên (cùng cách `outfit-editor.tsx`) — mức 3. Nhóm 4 ô (crop) dùng chung một thông báo, cả 4 ô `aria-invalid`; khi chưa có crop thì nút "Giữ toàn bộ ảnh" nhận focus.
+- [x] Danh sách món — lớp `itemList/itemRow/itemRowSelected/itemRowInvalid/itemSelect` của editor outfit + `StatusTag` "Cần sửa". Không kéo thả: thứ tự đặt bằng ô "Thứ tự trong cột" như desktop — mức 3.
+- [x] Xoá món — `ConfirmDialog danger` như `item-edit-form.tsx`.
+- [x] Điểm nối — chấm trên poster là `span role="img"` không bấm được (lớp `pin` mới), cùng màu, viền và cỡ 16px (`--space-4`) với `dot` của `anchor-placement-canvas` (ở đó là button kéo được); bấm lên poster để đặt cho món đang chọn qua `anchorFromPointer`; có ô X/Y và nút "Đặt điểm ở giữa người mẫu" thay cho phím mũi tên — mức 3.
+- [x] Khoá sau khi tạo — `<fieldset disabled>`; thanh hành động chỉ còn link "Mở outfit nháp" (primary) và "Mở bộ sưu tập nháp". Nháp khoá nhưng chưa xong (`processing` hoặc `retryOnly`) hiện cảnh báo + nút "Tạo lại để hoàn tất" gửi lại cùng revision — chưa có tiền lệ, theo yêu cầu API.
+- [x] Lỗi 409 lệch revision (không kèm trường) — `FormError` + nút "Tải lại trang". Lỗi 410 `GONE` — `FormError`, nút Tạo bị khoá.
+- [x] CSS mới (`poster-review.module.css`, chỉ token sẵn có): `sourceCanvas/sourceImage/sourcePlaceable`, `outlineModel/outlineItem` (khung crop), `pin/pinSelected`, `cropPreview/cropFrame/cropImage/previewEmpty`. Lưới ô số dùng lại `.fieldRow` có sẵn của `products.module.css` (ô tối thiểu 128px, chỉ `column-gap` 12px, khoảng dọc do `margin-bottom` của ô). Không có màu mới. Chỉ 1 kích thước mới, bội của 4px viết bằng token: ảnh crop xem trước tối đa 192px (`--space-8 * 3`). Chấm điểm nối 16px (`--space-4`) bằng cỡ `dot` có sẵn, không tính là mới.
+- Ghi chú trang danh sách (d): bảng và lọc theo (c), tái dùng `AiJobRowActions` (Huỷ/Chạy lại) và `AiJobsAutoRefresh`; thumbnail dùng `next/image unoptimized` như `ops-ai-image-uploads.tsx`. Giới hạn số poster mỗi lần chọn đọc từ Cài đặt › AI qua `resolveAiSettings(settings.ai).limits.posterBatchMax` (DTO status chưa có trường này).
+- Không chép từ tham chiếu: thao tác Đăng/Ẩn/Nổi bật/Xoá outfit, tab "Xem trước" live.
 
 ## Giá trị và tiếng Việt
 
