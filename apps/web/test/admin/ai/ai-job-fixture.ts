@@ -31,4 +31,5 @@ export const READY_STATUS: AiStatusDto = {
   workerConfigured: true,
   worker: { codexVersion: '0.9.1', maxConcurrent: 1, running: 0 },
   features: { content: true, imagePrompts: true, imageCheck: true, posterImport: true },
+  limits: { maxImagesPerJob: 4 },
 };

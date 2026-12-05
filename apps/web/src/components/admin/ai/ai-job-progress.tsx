@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { AiJobState } from '@/lib/ai/use-ai-job';
 import styles from '../admin.module.css';
 import { FormError } from '../field-error';
@@ -17,12 +18,15 @@ interface AiJobProgressProps {
   label: string;
   onStart: () => void;
   doneMessage?: string;
+  /** Start is held while this is set; the text describes the button. */
+  blockedReason?: string | undefined;
 }
 
 const secondary = `${styles.btn} ${styles.btnSecondary}`;
 
 /** Run / queue / progress / cancel / retry controls shared by every place that starts an AI job. */
-export function AiJobProgress({ ai, label, onStart, doneMessage = AI_DONE_MESSAGE }: AiJobProgressProps) {
+export function AiJobProgress({ ai, label, onStart, doneMessage = AI_DONE_MESSAGE, blockedReason }: AiJobProgressProps) {
+  const blockedId = useId();
   if (ai.status === 'failed') {
     return (
       <div>
@@ -49,9 +53,20 @@ export function AiJobProgress({ ai, label, onStart, doneMessage = AI_DONE_MESSAG
     <div>
       <FormError message={ai.error} />
       <div className={styles.btnGroup}>
-        <button type="button" className={secondary} disabled={waiting || ai.requesting} onClick={onStart}>
+        <button
+          type="button"
+          className={secondary}
+          disabled={waiting || ai.requesting || Boolean(blockedReason)}
+          aria-describedby={blockedReason ? blockedId : undefined}
+          onClick={onStart}
+        >
           {ai.status === 'pending' ? pendingLabel(ai.queuePosition) : ai.status === 'running' ? runningLabel(ai.elapsedMs) : label}
         </button>
+        {blockedReason && !waiting ? (
+          <span id={blockedId} className={styles.hint}>
+            {blockedReason}
+          </span>
+        ) : null}
         {waiting ? (
           <button type="button" className={secondary} disabled={ai.requesting} onClick={() => void ai.cancel()}>
             {AI_CANCEL_LABEL}

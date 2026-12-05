@@ -19,9 +19,12 @@ interface AiRunButtonProps {
   doneMessage?: string;
   /** Runs before each new start, e.g. to clear notes about the previous result. */
   onStart?: () => void;
+  /** Holds the start button for a moment (e.g. photos still uploading), shown as its description. */
+  blockedReason?: string | undefined;
 }
 
-const disabledReason = (feature: AiPromptFeature, aiStatus: AiStatusDto | null): string | null => {
+/** Why the feature cannot run now; null when it can. */
+export const aiDisabledReason = (feature: AiPromptFeature, aiStatus: AiStatusDto | null): string | null => {
   if (!aiStatus) return AI_DISABLED_REASON.unknown;
   if (!aiStatus.hasApiKey) return AI_DISABLED_REASON.noKey;
   if (!aiStatus.workerConfigured) return AI_DISABLED_REASON.noWorker;
@@ -30,10 +33,10 @@ const disabledReason = (feature: AiPromptFeature, aiStatus: AiStatusDto | null):
 };
 
 /** One in-place button: run, wait in the queue, watch progress, cancel, retry. Job state lives in `useAiJob`. */
-export function AiRunButton({ feature, label, aiStatus, body, onDone, doneMessage, onStart }: AiRunButtonProps) {
+export function AiRunButton({ feature, label, aiStatus, body, onDone, doneMessage, onStart, blockedReason }: AiRunButtonProps) {
   const ai = useAiJob(feature, onDone ? { onDone } : {});
   const hintId = useId();
-  const reason = disabledReason(feature, aiStatus);
+  const reason = aiDisabledReason(feature, aiStatus);
 
   if (reason) {
     return (
@@ -56,5 +59,5 @@ export function AiRunButton({ feature, label, aiStatus, body, onDone, doneMessag
   return <AiJobProgress ai={ai} label={label} onStart={() => {
         onStart?.();
         void ai.start(body);
-      }} {...(doneMessage !== undefined ? { doneMessage } : {})} />;
+      }} blockedReason={blockedReason} {...(doneMessage !== undefined ? { doneMessage } : {})} />;
 }

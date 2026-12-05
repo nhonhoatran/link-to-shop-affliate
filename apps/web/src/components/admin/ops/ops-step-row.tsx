@@ -26,7 +26,7 @@ interface OpsStepRowProps {
   timeZone: string;
   /** Informative "Tự kiểm" lines; empty when there is nothing to compute. */
   facts: readonly string[];
-  /** Extra tools under the facts (poster link, link check). */
+  /** Extra tools at the end of the row (poster link, link check, AI image check). */
   children?: ReactNode;
   onToggle: () => void;
 }
@@ -77,7 +77,6 @@ export function OpsStepRow({ stepKey, state, lockedReason, pending, busy, timeZo
           </ul>
         </div>
       ) : null}
-      {children}
       {stepKey === 'imagesApproved' && !done ? (
         <div className={styles.facts}>
           <span className={styles.listCaption}>{IMAGE_CHECK_TITLE}</span>
@@ -88,6 +87,7 @@ export function OpsStepRow({ stepKey, state, lockedReason, pending, busy, timeZo
           </ul>
         </div>
       ) : null}
+      {children}
     </li>
   );
 }

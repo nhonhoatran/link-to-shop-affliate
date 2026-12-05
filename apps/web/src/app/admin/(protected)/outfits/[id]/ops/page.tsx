@@ -8,21 +8,23 @@ import { ADMIN_PATHS } from '@/lib/admin-paths';
 import { todayInTimeZone } from '@/lib/ops/today-in-time-zone';
 import { getWebEnv } from '@/lib/web-env';
 import { adminGet } from '../../../../_lib/admin-api';
-import { getAdminAiSwitches } from '../../../../_lib/admin-ai-api';
+import { getAdminAiSwitches, getLatestDoneAiJob } from '../../../../_lib/admin-ai-api';
 import { getOutfitOps } from '../../../../_lib/admin-ops-api';
 
 export const metadata: Metadata = { title: 'Vận hành outfit' };
 
 export default async function AdminOutfitOpsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [outfit, ops, aiStatus] = await Promise.all([
+  // The AI parts are optional: a failing AI call disables or empties them instead of breaking the page.
+  const optional = (error: unknown) => {
+    unstable_rethrow(error);
+    return null;
+  };
+  const [outfit, ops, aiStatus, imageCheck] = await Promise.all([
     adminGet<OutfitResponse>(apiUrl.adminOutfit(id)),
     getOutfitOps(id),
-    // The AI buttons are optional: a failing status call disables them instead of breaking the page.
-    getAdminAiSwitches().catch((error: unknown) => {
-      unstable_rethrow(error);
-      return null;
-    }),
+    getAdminAiSwitches().catch(optional),
+    getLatestDoneAiJob(id, 'imageCheck').catch(optional),
   ]);
   const env = getWebEnv();
 
@@ -67,6 +69,7 @@ export default async function AdminOutfitOpsPage({ params }: { params: Promise<{
           timeZone={env.ADMIN_TIME_ZONE}
           today={todayInTimeZone(env.ADMIN_TIME_ZONE)}
           aiStatus={aiStatus}
+          initialImageCheck={imageCheck}
         />
       </div>
     </div>

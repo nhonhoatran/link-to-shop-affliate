@@ -65,6 +65,41 @@ describe('MediaDropzone as an admin field', () => {
   });
 });
 
+describe('MediaDropzone with its own upload', () => {
+  it('sends each file through the given upload, stops at maxFiles and says how many were left out', async () => {
+    const user = userEvent.setup();
+    const upload = vi.fn(async (file: File) => ({ name: file.name }));
+    const onUploaded = vi.fn();
+    render(<MediaDropzone id="photos" label="Ảnh cần kiểm" multiple maxFiles={2} upload={upload} onUploaded={onUploaded} />);
+
+    const files = ['a.png', 'b.png', 'c.png'].map((name) => new File(['x'], name, { type: 'image/png' }));
+    await user.upload(screen.getByLabelText('Ảnh cần kiểm'), files);
+
+    await waitFor(() => expect(onUploaded).toHaveBeenCalledTimes(2));
+    expect(onUploaded.mock.calls.map(([media]) => media)).toEqual([{ name: 'a.png' }, { name: 'b.png' }]);
+    // A note, not a field error: the accepted files still uploaded.
+    expect(screen.getByText('Chỉ nhận thêm 2 ảnh, đã bỏ qua 1 ảnh')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ảnh cần kiểm')).not.toHaveAttribute('aria-invalid');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('counts only images against maxFiles and reports busy while uploading', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    let finish: (value: { name: string }) => void = () => undefined;
+    const upload = vi.fn(() => new Promise<{ name: string }>((resolve) => (finish = resolve)));
+    const onBusyChange = vi.fn();
+    render(<MediaDropzone id="photos" label="Ảnh cần kiểm" multiple maxFiles={1} upload={upload} onUploaded={vi.fn()} onBusyChange={onBusyChange} />);
+
+    await user.upload(screen.getByLabelText('Ảnh cần kiểm'), [new File(['x'], 'notes.txt', { type: 'text/plain' }), png()]);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/đã bỏ qua/)).not.toBeInTheDocument();
+    expect(document.getElementById('photos-error')).toHaveTextContent('"notes.txt" không phải là ảnh');
+    await waitFor(() => expect(onBusyChange).toHaveBeenLastCalledWith(true));
+    finish({ name: 'look.png' });
+    await waitFor(() => expect(onBusyChange).toHaveBeenLastCalledWith(false));
+  });
+});
+
 describe('MediaDropzone instruction text', () => {
   it('shows the in-zone instruction only when no hint is passed', () => {
     const { rerender } = render(<MediaDropzone id="a" kind="model" label="Ảnh" onUploaded={vi.fn()} />);

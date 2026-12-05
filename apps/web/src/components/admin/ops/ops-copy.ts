@@ -103,6 +103,25 @@ export const AI_PROMPT_LINES_TITLE = 'Mô tả món (tiếng Anh)';
 export const AI_PROMPT_LINES_HINT = 'Dùng trong mọi prompt trên trang. Để trống để dùng mô tả gốc.';
 export const AI_PROMPT_LINE_RESET_LABEL = 'Dùng mô tả gốc';
 export const aiPromptLineResetName = (item: string): string => `${AI_PROMPT_LINE_RESET_LABEL} ${item}`;
+export const AI_IMAGE_CHECK_LABEL = 'AI kiểm ảnh';
+export const AI_IMAGE_CHECK_NOTE = 'AI chỉ gợi ý. Duyệt 2 vẫn do người tick sau khi tự so ảnh.';
+export const AI_IMAGE_CHECK_DONE_MESSAGE = 'AI đã kiểm xong, xem bảng bên dưới';
+export const AI_IMAGE_CHECK_NEVER = 'Chưa chạy AI kiểm ảnh.';
+export const AI_IMAGE_CHECK_LAST_RUN = 'Lần kiểm gần nhất:';
+export const AI_IMAGE_UPLOADING_REASON = 'Đợi ảnh tải lên xong rồi bấm kiểm';
+export const AI_IMAGE_UPLOAD_LABEL = 'Ảnh cần kiểm (không bắt buộc)';
+export const aiImageUploadHint = (left: number): string =>
+  `Kéo ảnh vào đây hoặc bấm để chọn. Không chọn ảnh nào thì AI kiểm ảnh người mẫu hiện tại. Còn chọn được ${left} ảnh.`;
+export const AI_IMAGE_UPLOAD_FULL = 'Đã đủ số ảnh cho một lần kiểm. Bỏ bớt ảnh để chọn ảnh khác.';
+export const aiImageRemoveLabel = (position: number): string => `Bỏ ảnh ${position}`;
+export const aiImagePhotoAlt = (position: number): string => `Ảnh cần kiểm ${position}`;
+export const AI_IMAGE_CHECK_CAPTION = 'Gợi ý của AI theo từng mục kiểm ảnh';
+export const AI_IMAGE_CHECK_COLUMNS = { check: 'Mục kiểm', verdict: 'AI thấy', note: 'Ghi chú', items: 'Món liên quan' } as const;
+export const AI_IMAGE_CHECK_VERDICT_LABELS = { pass: 'Đạt', doubt: 'Nghi ngờ', unknown: 'Không rõ' } as const;
+export const AI_IMAGE_CHECK_WHOLE_OUTFIT = 'Cả bộ';
+export const AI_IMAGE_CHECK_ITEM_GONE = 'Món đã ẩn hoặc đã xoá';
+// The model photo may have changed since, so name it as it was at run time.
+export const aiImageCheckSource = (uploaded: number): string => (uploaded > 0 ? `${uploaded} ảnh tải lên` : 'ảnh người mẫu lúc chạy kiểm');
 export const MAPPING_COPY_LABEL = 'Sao chép mapping cho Sheet';
 export const MAPPING_COPIED_MESSAGE = 'Đã sao chép mapping, dán vào tab outfit_product của Sheet';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { AiStatusDto, OpsStepKey, OutfitOpsDto, OutfitStatus } from '@under30ss/shared';
+import type { AiJobDto, AiStatusDto, OpsStepKey, OutfitOpsDto, OutfitStatus } from '@under30ss/shared';
 import { buildStepFacts, type FactItem } from '@/lib/ops/ops-facts';
 import { buildOpsNotices, type HandoffItem } from '@/lib/ops/ops-notices';
 import type { PromptItem } from '@/lib/ops/image-prompts';
@@ -11,6 +11,7 @@ import { AdminPanel } from '../admin-panel';
 import { FormError } from '../field-error';
 import { OutfitShortLink } from '../outfit-short-link';
 import { OPS_NO_NUMBER, OPS_STAGE_LABELS, OPS_STATUS_LABELS, OPS_SUMMARY_TITLE } from './ops-copy';
+import { OpsAiImageCheck } from './ops-ai-image-check';
 import { OpsContentForm } from './ops-content-form';
 import { OpsLinkCheck } from './ops-link-check';
 import { OpsLookbookTools } from './ops-lookbook-tools';
@@ -37,10 +38,12 @@ export interface OpsWorkspaceProps {
   /** Today (YYYY-MM-DD) in the admin time zone, computed on the server. */
   today: string;
   aiStatus: AiStatusDto | null;
+  /** Last finished AI image check of the outfit. */
+  initialImageCheck?: AiJobDto | null;
 }
 
 /** Holds the saved operations record so the progress, the notices and the content form stay in step. */
-export function OpsWorkspace({ outfit, initialOps, siteUrl, timeZone, today, aiStatus }: OpsWorkspaceProps) {
+export function OpsWorkspace({ outfit, initialOps, siteUrl, timeZone, today, aiStatus, initialImageCheck = null }: OpsWorkspaceProps) {
   const [ops, setOps] = useState(initialOps);
   const notices = buildOpsNotices({ number: outfit.number, status: outfit.status, steps: ops.steps, metricsDueOn: ops.metricsDueOn, today });
   const shotItems = outfit.items.filter((item) => !item.hidden);
@@ -77,6 +80,9 @@ export function OpsWorkspace({ outfit, initialOps, siteUrl, timeZone, today, aiS
         facts={facts}
         extras={{
           lookbookChecked: <OpsLookbookTools number={outfit.number} items={outfit.items} />,
+          imagesApproved: (
+            <OpsAiImageCheck outfitId={outfit.id} items={shotItems} aiStatus={aiStatus} initialJob={initialImageCheck} timeZone={timeZone} />
+          ),
           urlVerified: <OpsLinkCheck outfitId={outfit.id} linkCheck={ops.linkCheck} timeZone={timeZone} onChange={setOps} />,
         }}
       />
