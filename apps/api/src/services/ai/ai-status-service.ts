@@ -17,5 +17,6 @@ export const getAiStatus = async (rt: AiRuntime, { withHealth = true }: { withHe
       imageCheck: features.imageCheck.enabled,
       posterImport: features.posterImport.enabled,
     },
+    limits: { maxImagesPerJob: settings.limits.maxImagesPerJob },
   };
 };

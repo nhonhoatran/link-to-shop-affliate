@@ -92,6 +92,8 @@ export const aiStatusSchema = z.object({
   features: z.object({
     content: z.boolean(), imagePrompts: z.boolean(), imageCheck: z.boolean(), posterImport: z.boolean(),
   }),
+  /** Lets an upload box stop at the limit instead of failing when the job is created. */
+  limits: z.object({ maxImagesPerJob: z.number().int().min(1) }),
 });
 
 export const aiAttachmentDtoSchema = z.object({ id: objectIdSchema, width: z.number().int().min(1), height: z.number().int().min(1) });

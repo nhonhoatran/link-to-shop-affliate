@@ -308,6 +308,7 @@ describe('status endpoint', () => {
       hasApiKey: true, workerConfigured: true,
       worker: { codexVersion: 'codex-fake 1.0', maxConcurrent: 4, running: 0 },
       features: { content: true, imagePrompts: true, imageCheck: true, posterImport: true },
+      limits: { maxImagesPerJob: 8 },
     });
   });
 });

@@ -60,7 +60,8 @@ export const imagePromptsHandler: AiFeatureHandler = {
     if (wanted.length === 0) return [];
     const outfit = await readOutfit(String(job.outfitId));
     if (!outfit) throw new AiRequestError('Không tìm thấy outfit');
-    const keyById = new Map(outfit.items.map((item) => [item.id, item.image?.key]));
+    // An item hidden since the job was queued is not in the outfit's photo any more.
+    const keyById = new Map(visibleItems(outfit.items).map((item) => [item.id, item.image?.key]));
     return wanted.map((item) => {
       const key = keyById.get(item.id);
       if (!key) throw new AiRequestError(AI_ITEMS_CHANGED_MESSAGE);

@@ -3,6 +3,7 @@ import type { AppContext } from '../../lib/app-context';
 import type { AiJobRecord } from '../../models/ai-job-model';
 import { connectionTestHandler } from './ai-input-connection-test';
 import { contentHandler } from './ai-input-content';
+import { imageCheckHandler } from './ai-input-image-check';
 import { imagePromptsHandler } from './ai-input-image-prompts';
 
 export interface AiFeatureHandler {
@@ -19,4 +20,5 @@ export const AI_FEATURE_HANDLERS: Partial<Record<AiFeature, AiFeatureHandler>> =
   connectionTest: connectionTestHandler,
   content: contentHandler,
   imagePrompts: imagePromptsHandler,
+  imageCheck: imageCheckHandler,
 };
