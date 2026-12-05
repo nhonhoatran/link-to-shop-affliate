@@ -8,6 +8,12 @@ export const DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE = '4. collection_outfi
 export const MAX_GOOGLE_SHEET_RANGE_LENGTH = 100;
 export const GOOGLE_API_KEY_HINT_LENGTH = 4;
 
+/** Tab title of a configured range: "0. product", "'0. product'!A1:Z" and "Tab!A:Z" all name their tab. */
+export const tabTitleOfRange = (range: string): string => {
+  const head = (range.includes('!') ? range.slice(0, range.lastIndexOf('!')) : range).trim();
+  return head.length >= 2 && head.startsWith("'") && head.endsWith("'") ? head.slice(1, -1).replace(/''/g, "'") : head;
+};
+
 const SHEET_URL_ID = /\/spreadsheets\/d\/([A-Za-z0-9_-]+)/;
 
 /** Takes the ID out of a pasted Sheet link ("…/spreadsheets/d/<ID>/edit#gid=0"); a bare ID passes unchanged. */

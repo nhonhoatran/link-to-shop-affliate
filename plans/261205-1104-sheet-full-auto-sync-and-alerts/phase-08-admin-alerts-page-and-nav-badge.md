@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Pending. Phụ thuộc: P6.
+- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P6.
 - Một trang `/admin/alerts` với 3 chế độ xem (`?view=alerts|daily|runs`), render server; badge số cảnh báo cần xử lý trên nav; banner "đồng bộ từ Sheet" ở trang sửa outfit/BST.
 
 ## Key Insights
@@ -63,13 +63,13 @@ Sửa: `apps/web/src/lib/admin-paths.ts` (`alerts`, `alertRun(id)`), `apps/web/s
 
 ## Todo List
 
-- [ ] finding-patterns + planning
-- [ ] API client + parse query
-- [ ] Dải trạng thái + nút chạy
-- [ ] 3 chế độ xem + chi tiết run
-- [ ] Badge nav + banner
-- [ ] Test + verifying
-- [ ] wire Settings status preview (page.tsx TODO, sheetStatusValues) to GET automation/status
+- [x] finding-patterns + planning
+- [x] API client + parse query
+- [x] Dải trạng thái + nút chạy
+- [x] 3 chế độ xem + chi tiết run
+- [x] Badge nav + banner
+- [x] Test + verifying
+- [x] wire Settings status preview (page.tsx TODO, sheetStatusValues) to GET automation/status
 
 ## Success Criteria
 
@@ -91,6 +91,28 @@ Rollback: revert commit web; API vẫn chạy độc lập.
 ## Security Considerations
 
 - Trang nằm trong `(protected)`; gọi API bằng cookie admin. Nội dung cảnh báo (từ Sheet) render dạng text, không `dangerouslySetInnerHTML`; link ngoài qua `safe-href`.
+
+## Quyết định khi làm (2026-12-05)
+
+- Checklist UI: `reports/ui-checklist-261205-1445-phase-08-alerts-page.md` (reference: products/collections/newsletter list).
+- Nút "Chạy ngay" / "Chạy thử (không ghi)" / "Chạy báo cáo ngày ngay" đặt dưới dải trạng thái (không ở toolbar), kèm ghi chú báo cáo ngày (`aria-describedby`). Đang chạy: mọi nút khoá, trang `router.refresh()` mỗi 4 s (`RUN_STATUS_POLL_MS`, guard kỹ thuật) tới khi `status.running` = false; 409 hiện câu của API rồi làm mới.
+- "Cách sửa": dùng `hint` của API; cảnh báo dòng Sheet không có `hint` thì ghép "Mở Sheet tab “<tên tab trong Cài đặt>”, dòng N…" (tên tab đọc từ `settings.googleSheet`, mặc định `DEFAULT_GOOGLE_SHEET_*`).
+- Mọi link (`href`, `sheetRowHref`, `sheetLinks.editUrl`, link issue qua `sheetTabHref`) đi qua `isSafeHref`; link Sheet mở tab mới `rel="noopener noreferrer"`.
+- Badge nav = `open.critical + open.warning` (`countNavAlerts`), lỗi `alerts/counts` → ẩn badge; prop đi qua `AdminSidebar` và `AdminTopbar → AdminNavDrawer`. Mục nav đặt sau "Đăng ký nhận tin".
+- Báo cáo ngày: mã SP link tới danh sách SP lọc theo mã (DTO dòng báo cáo không có id SP). Nhãn đã chốt viết hoa chữ đầu ở đầu câu: "Hoa hồng tiềm năng (ước tính theo số bán toàn shop)".
+- Settings: `getAutomationStatus()` lỗi → không truyền `sheetStatusValues` (ẩn xem trước).
+
+## Quyết định sau review (2026-12-05)
+
+- **Báo cáo ngày phân trang ở server:** `GET /api/admin/daily-reports` nhận thêm `page`/`size` (`size` mặc định/trần theo `ADMIN_PAGE_SIZE_*` như các danh sách admin khác); API sắp xếp toàn bộ dòng rồi mới cắt trang; response thêm `total`/`page`/`size` (`report.rows` chỉ còn một trang). Web dùng `CollectionPagination`; link sắp xếp và link trang ghim ngày đang xem (`date`), đổi ngày/sắp xếp thì về trang 1.
+- **Badge nav:** trên 99 hiện "99+"; nhãn đọc vẫn là số thật ("134 cảnh báo cần xử lý").
+- **Trang vượt quá trang cuối** (danh sách cảnh báo, lịch sử đồng bộ, bảng báo cáo ngày): hiện "Trang này không có mục nào. Về trang 1" thay vì "Không có gì cần xử lý".
+- **Nút chạy tay:** chữ "Đang chạy…" nằm trên nút đúng loại đang chạy (`runningActionOf`: `lastDaily` đang chạy → nút báo cáo ngày; `lastSync` đang chạy → "Chạy ngay" hoặc "Chạy thử" theo `apply`); không xác định được loại thì chỉ khoá nút + dòng trạng thái. Tự làm mới tạm dừng khi tab trình duyệt ẩn, hiện lại thì làm mới một lần rồi chạy tiếp.
+- **Tên tab Sheet:** `tabTitleOfRange` chuyển sang shared, API (`sheet-tab-links`) và web (`sheetTabNames`) dùng chung → "1. outfit!A:Z" hiện "1. outfit".
+- **Độ dài ô tìm:** hằng chung `ADMIN_LIST_SEARCH_MAX_LENGTH` (shared) cho schema cảnh báo, parse query và `maxLength` của ô tìm.
+- **Banner Sheet:** nằm ngay dưới tiêu đề (`<h1>`) ở cả trang sửa outfit (prop `notice` của `OutfitEditor`) và trang sửa BST.
+- **Giữ nguyên:** badge chỉ cập nhật khi tải lại trang hoặc `router.refresh()`.
+- **Side panel lỗi:** `getAutomationStatus`/`getAlertCounts` gọi `apiGet` trực tiếp; 401 → login, lỗi khác (kể cả 404) → `null`, không biến cả khu admin thành trang "không tìm thấy".
 
 ## Next Steps
 

@@ -22,14 +22,14 @@ export const createAdminAlertsRoutes = ({ env }: AppContext): Router => {
   return router;
 };
 
-export const createAdminDailyReportRoutes = (): Router => {
+export const createAdminDailyReportRoutes = ({ env }: AppContext): Router => {
   const router = Router();
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
   });
   router.get('/', async (req, res) => {
-    res.json(await getDailyReport(parseDailyReportQuery(req.query)));
+    res.json(await getDailyReport(parseDailyReportQuery(req.query), env));
   });
   return router;
 };

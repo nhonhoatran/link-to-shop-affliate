@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AdminOutfitDto } from '@under30ss/shared';
 import { newItemId } from '@/hooks/admin/editor-state';
 import { useOutfitActions } from '@/hooks/admin/use-outfit-actions';
@@ -26,7 +26,8 @@ import { OutfitDetailsForm } from './outfit-details-form';
 import { OutfitEditorToolbar } from './outfit-editor-toolbar';
 import { scopeErrors } from './validation-messages';
 
-export function OutfitEditor({ initial, siteUrl }: { initial: AdminOutfitDto; siteUrl: string }) {
+/** `notice` sits right under the title bar (e.g. the "synced from Google Sheet" banner). */
+export function OutfitEditor({ initial, siteUrl, notice }: { initial: AdminOutfitDto; siteUrl: string; notice?: ReactNode }) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   useElementHeightVar(rootRef, '[data-editor-actions]', '--editor-actions-height');
@@ -131,6 +132,7 @@ export function OutfitEditor({ initial, siteUrl }: { initial: AdminOutfitDto; si
         onToggleFeatured={() => void actions.setFeatured(!state.featured)}
         onDelete={() => void onDelete()}
       />
+      {notice}
       <FormError message={actions.message} />
       <div ref={panelsRef}>
         <EditorTabs

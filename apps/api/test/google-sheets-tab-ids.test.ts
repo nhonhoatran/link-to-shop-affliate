@@ -1,5 +1,6 @@
+import { tabTitleOfRange } from '@under30ss/shared';
 import { describe, expect, it } from 'vitest';
-import { createGoogleSheetsClient, tabTitleOfRange } from '../src/services/google-sheets/google-sheets-client';
+import { createGoogleSheetsClient } from '../src/services/google-sheets/google-sheets-client';
 
 const CONFIG = { spreadsheetId: 'sheet-id-1234567890abc', apiKey: 'AIzaSyTestKey1234567890' };
 

@@ -47,12 +47,6 @@ const KEPT_FORMULA = /^\s*=(?:IMAGE|HYPERLINK)\(/i;
 export const toSheetRange = (range: string): string =>
   range.includes('!') || range.startsWith("'") ? range : `'${range.replace(/'/g, "''")}'`;
 
-/** Tab title of a configured range: "0. product", "'0. product'!A1:Z" and "Tab!A:Z" all name their tab. */
-export const tabTitleOfRange = (range: string): string => {
-  const head = (range.includes('!') ? range.slice(0, range.lastIndexOf('!')) : range).trim();
-  return head.length >= 2 && head.startsWith("'") && head.endsWith("'") ? head.slice(1, -1).replace(/''/g, "'") : head;
-};
-
 /**
  * Merges the displayed grid with the formula grid: a cell uses the formula only when it is an `=IMAGE(` or `=HYPERLINK(` one.
  * (FORMULA renders numbers and percentages raw, e.g. 10% as 0.1, so it cannot replace the displayed values.)

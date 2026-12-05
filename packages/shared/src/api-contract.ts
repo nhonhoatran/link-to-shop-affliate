@@ -112,6 +112,9 @@ export type PublicSettingsResponse = PublicSettingsDto;
 // Technical bound only: keeps `skip` finite so a huge `?page=` cannot overflow the database query.
 export const MAX_LIST_PAGE = 100_000;
 
+// Technical bound on the search box of admin lists.
+export const ADMIN_LIST_SEARCH_MAX_LENGTH = 100;
+
 export const adminOutfitListQuerySchema = z.object({
   // Matches title or slug; digits (optionally "#15") also match the outfit number.
   q: z.string().trim().max(100).optional(),

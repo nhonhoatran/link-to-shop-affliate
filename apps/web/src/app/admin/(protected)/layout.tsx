@@ -5,10 +5,12 @@ import { AdminToastProvider } from '@/components/admin/shell/admin-toast-provide
 import { AdminTopbar } from '@/components/admin/shell/admin-topbar';
 import styles from '@/components/admin/shell/admin-shell.module.css';
 import { getAdminSettings, getCurrentAdmin } from '../_lib/admin-api';
+import { countNavAlerts, getAlertCounts } from '../_lib/admin-automation-api';
 import { readAdminTheme, readSidebarState } from '../_lib/admin-preferences';
 
 export default async function ProtectedAdminLayout({ children }: { children: ReactNode }) {
-  const [admin, settings, store] = await Promise.all([getCurrentAdmin(), getAdminSettings(), cookies()]);
+  const [admin, settings, store, alertCounts] = await Promise.all([getCurrentAdmin(), getAdminSettings(), cookies(), getAlertCounts()]);
+  const alertCount = countNavAlerts(alertCounts);
   const theme = readAdminTheme(store);
   const sidebar = readSidebarState(store);
   return (
@@ -17,8 +19,8 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
         <a href="#admin-main" className={styles.skip}>
           Bỏ qua tới nội dung
         </a>
-        <AdminSidebar siteName={settings.siteName} email={admin.email} theme={theme} sidebar={sidebar} />
-        <AdminTopbar siteName={settings.siteName}>
+        <AdminSidebar siteName={settings.siteName} email={admin.email} theme={theme} sidebar={sidebar} alertCount={alertCount} />
+        <AdminTopbar siteName={settings.siteName} alertCount={alertCount}>
           <AdminSidebarFooter email={admin.email} theme={theme} />
         </AdminTopbar>
         <main id="admin-main" className={styles.main}>

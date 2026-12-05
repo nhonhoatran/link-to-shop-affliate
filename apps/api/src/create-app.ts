@@ -65,7 +65,7 @@ export const createApp = (ctx: AppContext): Express => {
   admin.use('/import-tokens', createAdminImportTokenRoutes(ctx));
   admin.use('/automation', createAdminAutomationRoutes(ctx));
   admin.use('/alerts', createAdminAlertsRoutes(ctx));
-  admin.use('/daily-reports', createAdminDailyReportRoutes());
+  admin.use('/daily-reports', createAdminDailyReportRoutes(ctx));
 
   const api = Router();
   api.use('/health', createHealthRoutes());

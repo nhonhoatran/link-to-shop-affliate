@@ -1,0 +1,78 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+/* Same filled look as .btnToggle[aria-pressed='true'] in admin.module.css, for links that mark the open view. */
+.chip[aria-current='page'] {
+  background: var(--admin-primary);
+  color: var(--admin-primary-contrast);
+  border-color: var(--admin-primary);
+}
+
+.status {
+  margin-bottom: var(--space-4);
+}
+
+.statusLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.actions {
+  margin-top: var(--space-3);
+}
+
+.actions .note {
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.statusLine + .statusLine {
+  margin-top: var(--space-1);
+}
+
+.message {
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.detail {
+  margin: var(--space-1) 0 0;
+}
+
+.outfits {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.dateNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.sortLink {
+  color: inherit;
+}
+
+.sortLink[aria-current='true'] {
+  color: var(--admin-text);
+}

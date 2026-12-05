@@ -23,5 +23,8 @@ export const ADMIN_PATHS = {
   settings: '/admin/settings',
   users: '/admin/users',
   importTokens: '/admin/import-tokens',
+  /** Sheet automation status, open alerts, daily report and sync run history. */
+  alerts: '/admin/alerts',
+  alertRun: (id: string) => `/admin/alerts/runs/${encodeURIComponent(id)}`,
   login: LOGIN_PATH,
 } as const;

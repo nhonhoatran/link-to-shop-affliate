@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_LIST_PAGE, type Paginated } from './api-contract';
+import { ADMIN_LIST_SEARCH_MAX_LENGTH, MAX_LIST_PAGE, type Paginated } from './api-contract';
 import { normalizeSearchText } from './search-text';
 
 export const ALERT_SEVERITIES = ['critical', 'warning', 'info'] as const;
@@ -72,7 +72,7 @@ export const alertListQuerySchema = z.object({
   group: alertGroupSchema.optional(),
   severity: alertSeveritySchema.optional(),
   state: z.enum(ALERT_STATES).default('open'),
-  q: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(ADMIN_LIST_SEARCH_MAX_LENGTH).optional(),
   page: z.coerce.number().int().min(1).max(MAX_LIST_PAGE).default(1),
   // Default and maximum are enforced by the API from ADMIN_PAGE_SIZE_* env.
   size: z.coerce.number().int().min(1).optional(),

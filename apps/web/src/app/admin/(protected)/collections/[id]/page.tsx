@@ -9,6 +9,7 @@ import {
   parsePageParam,
 } from '@/components/admin/collections/collection-list-query';
 import { CollectionOutfitsPanel } from '@/components/admin/collections/collection-outfits-panel';
+import { SheetManagedBanner } from '@/components/admin/sheet-managed-banner';
 import styles from '@/components/admin/admin.module.css';
 import { ADMIN_PATHS } from '@/lib/admin-paths';
 import { getAdminCollection, getCollectionOutfits } from '../../../_lib/admin-collection-api';
@@ -40,6 +41,7 @@ export default async function AdminCollectionEditPage({
           <CollectionDeleteAction id={collection.id} name={collection.name} usage={collection.usage} />
         </div>
       </div>
+      <SheetManagedBanner sheetKey={collection.sheetKey} kind="collection" />
       <div className={styles.stack}>
         <CollectionForm key={collection.id} initial={collection} />
         <CollectionOutfitsPanel

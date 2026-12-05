@@ -8,7 +8,7 @@ import { useModalDialog } from '@/hooks/use-modal-dialog';
 import { AdminNav } from '../admin-nav';
 import styles from './admin-shell.module.css';
 
-export function AdminNavDrawer({ siteName, children }: { siteName: string; children: ReactNode }) {
+export function AdminNavDrawer({ siteName, alertCount, children }: { siteName: string; alertCount?: number; children: ReactNode }) {
   const { dialogRef, open, close, onDialogClose, onDialogClick } = useModalDialog();
   const pathname = usePathname();
 
@@ -35,7 +35,7 @@ export function AdminNavDrawer({ siteName, children }: { siteName: string; child
               <DecorativeIcon icon={X} />
             </button>
           </div>
-          <AdminNav />
+          <AdminNav alertCount={alertCount} />
           <div className={styles.drawerFooter}>{children}</div>
         </div>
       </dialog>

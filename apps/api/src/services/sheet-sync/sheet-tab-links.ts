@@ -1,8 +1,8 @@
-import { SYNC_TABS, sheetEditUrl, type SheetLinksDto, type SheetTabLinkDto, type SyncTab } from '@under30ss/shared';
+import { SYNC_TABS, sheetEditUrl, tabTitleOfRange, type SheetLinksDto, type SheetTabLinkDto, type SyncTab } from '@under30ss/shared';
 import { SheetSyncRunModel, type SheetSyncRunDoc } from '../../models/sheet-sync-run-model';
 import { errorTag } from '../automation/automation-lifecycle';
 import { loadGoogleSheetSettings, type GoogleSheetSettings } from '../google-sheets/google-sheet-settings-service';
-import { tabTitleOfRange, type GoogleSheetsClient } from '../google-sheets/google-sheets-client';
+import type { GoogleSheetsClient } from '../google-sheets/google-sheets-client';
 
 type StoredSheetLinks = NonNullable<SheetSyncRunDoc['sheetLinks']>;
 
