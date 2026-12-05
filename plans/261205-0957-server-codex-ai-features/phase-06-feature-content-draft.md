@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P2. Status: Pending. Phụ thuộc: P4 (code), P5 (nghiệm thu thật).
+- Priority: P2. Status: Done phần code (2026-12-05); nghiệm thu thật chờ P5. Phụ thuộc: P4 (code), P5 (nghiệm thu thật).
 - Nút "AI viết nháp" trong panel "Bộ nội dung đăng" đổ caption, hashtag, comment ghim vào 3 ô đang có. Người sửa rồi bấm Lưu như cũ. Không tick "Duyệt 3".
 
 ## Key Insights
@@ -58,9 +58,9 @@ Sửa: `apps/api/src/services/ai/ai-feature-registry.ts` (1 dòng), `apps/web/sr
 
 ## Todo List
 
-- [ ] Input + postProcess + test API
-- [ ] applyAiContent + test
-- [ ] Nút + xác nhận ghi đè + test UI
+- [x] Input + postProcess + test API
+- [x] applyAiContent + test
+- [x] Nút + xác nhận ghi đè + test UI
 - [ ] Nghiệm thu thật (chờ P5)
 
 ## Success Criteria
@@ -82,6 +82,23 @@ Rollback: tắt "Nội dung bộ" trên Settings › AI.
 
 - api tự đọc dữ liệu theo `outfitId`, không nhận nội dung từ client vào prompt.
 - Output render qua React (escape), không `dangerouslySetInnerHTML`.
+
+## Kết quả (2026-12-05)
+
+Đã làm:
+- API `services/ai/ai-input-content.ts`: input dựng từ DB theo `outfitId` (`title`, `number`, món không ẩn `name/variant/productCode/description/price/isFlashSale`, `savedContent` gồm caption/hashtag/comment đã lưu). Không gửi `affiliateUrl`, `handoffNote`. Outfit không tồn tại → 404, không tạo job.
+- Hậu xử lý: bỏ URL/domain lạ trong 3 ô, cắt quanh token `{{link}}` chứ không cắt xuyên qua nó (`https://site.vn/{{link}}` → `{{link}}`); có bỏ thì thêm cảnh báo "Đã bỏ đường dẫn lạ do AI tự viết". Danh sách đuôi domain chỉ khớp chữ thường, bỏ "co", "ly" để không ăn nhầm chữ Việt.
+- DTO job thêm `warnings` và `outfitTitle` (tra tên outfit một lần cho cả trang). Trang Lịch sử AI hiện tên outfit làm link, outfit đã xoá thì hiện "Outfit đã xoá".
+- `GET /api/admin/ai/status?health=0`: chỉ đọc công tắc, không gọi worker. Trang vận hành dùng bản này; lỗi đọc trạng thái thì nút bị khoá kèm lý do, trang vẫn mở được.
+- Prompt mặc định đổi sang `vi-content.v2`, mô tả đúng các trường dữ liệu đang gửi.
+- Web: nút "Viết nháp bằng AI" ngay dưới hàng "Gợi ý" của comment ghim (khối riêng vì nút AI có dòng lỗi, nút Huỷ, dòng trạng thái). Ô trống → điền thẳng; có chữ → hộp xác nhận (Thay / Giữ lại). Token thay bằng `SITE_URL/<số>` ở cả 3 ô; chưa có số → bỏ token, báo "Comment ghim chưa có link vì outfit chưa có số". Ô AI để trống không xoá chữ đang có. Ô vượt giới hạn lưu → cảnh báo kèm số ký tự tối đa. Không gửi PUT nào cho tới khi bấm Lưu; form chuyển "Có thay đổi chưa lưu".
+- Khác plan: báo xong bằng dòng trạng thái (checklist mức 3) thay vì toast; thiếu `{{link}}` vẫn làm job lỗi vì schema output đã chốt ở P1.
+
+Kiểm thử: web 1169/1169, shared 350/350, API trên Linux (Docker node 24) toàn bộ qua, `ai-feature-content` 10 test; tsc sạch; lint 0 lỗi. Review code: `reports/code-reviewer-261205-1715-phase-06-review.md` (H1 xoá nhầm token đã sửa). Kiểm UI: `reports/ui-verify-261205-1715-phase-06-content-draft.md`.
+
+Câu chữ mới cần người duyệt: "Viết nháp bằng AI", "AI đã điền nháp, kiểm tra rồi bấm Lưu", "Đã giữ nội dung hiện tại", hộp "Thay nội dung đang có?" / "Caption, hashtag và comment ghim đang có sẽ được thay bằng bản AI. Nội dung chỉ được lưu khi bấm Lưu." / "Thay" / "Giữ lại", "Comment ghim chưa có link vì outfit chưa có số", "<ô> dài quá <N> ký tự, hãy rút gọn trước khi Lưu", "AI nhắc kiểm tra: …", "Kết quả AI không đọc được, hãy chạy lại", "Đã bỏ đường dẫn lạ do AI tự viết", "Outfit đã xoá", "Chưa đọc được trạng thái AI, hãy tải lại trang."
+
+Còn chờ: nghiệm thu thật với 2 outfit mẫu (sau P5).
 
 ## Next Steps
 

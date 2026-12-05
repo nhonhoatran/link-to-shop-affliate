@@ -20,11 +20,11 @@ Thêm 4 tính năng AI vào admin, theo thứ tự rẻ trước: (1) nháp capt
 | # | Phase | Effort | Status |
 |---|-------|--------|--------|
 | 1 | [Hợp đồng shared + package `codex-runner`](./phase-01-shared-contracts-and-codex-runner.md) | 6h | Done (2026-12-05) |
-| 2 | [Settings › AI (API + tab web)](./phase-02-ai-settings.md) | 5h | Pending |
+| 2 | [Settings › AI (API + tab web)](./phase-02-ai-settings.md) | 5h | Done |
 | 3 | [Container `ai-worker` + compose cô lập](./phase-03-ai-worker-container.md) | 6h | Done |
 | 4 | [Hàng đợi job, ảnh đính kèm, UI job dùng chung](./phase-04-api-job-queue-and-job-ui.md) | 9h | Done |
 | 5 | [Smoke thật với provider](./phase-05-live-smoke-test.md) — chặn đến khi nhập key mới | 2h | Blocked |
-| 6 | [TN1: AI viết nháp bộ nội dung](./phase-06-feature-content-draft.md) | 4h | Pending |
+| 6 | [TN1: AI viết nháp bộ nội dung](./phase-06-feature-content-draft.md) | 4h | Done (code; nghiệm thu thật chờ P5) |
 | 7 | [TN4: AI điền prompt ảnh](./phase-07-feature-image-prompts.md) | 4h | Pending |
 | 8 | [TN2: AI kiểm ảnh (Duyệt 2)](./phase-08-feature-image-check.md) | 5h | Pending |
 | 9 | [TN3: nhập poster trên web](./phase-09-feature-poster-import-web.md) | 11h | Pending |

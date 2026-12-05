@@ -22,7 +22,7 @@ Tab AI so với tab Cài đặt. Trang Cài đặt là một form chia tab, đ�
 Nút AI so với nút hành động bất đồng bộ trên trang vận hành. Tham chiếu: `ops/ops-link-check.tsx` (tự chọn, mức 7). Đây là nút gần loại nhất: gọi API, có trạng thái chờ, kết quả, lỗi, và không tick mốc.
 
 - [ ] Nút — `btn btnSecondary` trong `btnGroup`. Lúc chờ thì `disabled` và nhãn đổi thành chữ "đang…", nhãn đặt trong `ops-copy.ts` — mức 3 (`LINK_CHECK_RUN_LABEL`/`PENDING_LABEL`).
-- [ ] Vị trí nút viết nháp nội dung — cùng `btnGroup` với "Gợi ý comment ghim" trong `ops-content-form.tsx`. Khi chưa dùng được thì giải thích bằng `aria-describedby` trỏ tới `<span className={styles.hint}>`, như `SUGGEST_PINNED_REASON_ID` — mức 3.
+- [ ] Vị trí nút viết nháp nội dung — hàng riêng ngay dưới hàng "Gợi ý" trong `ops-content-form.tsx`, bọc trong khung flex cột `gap: var(--space-2)` như `.linkCheck` (ở đây `.aiDraft`), vì `AiRunButton` là khối nhiều dòng, không đặt chung một `btnGroup` được. Lỗi trên hàng nút, ghi chú dưới. Khi chưa dùng được thì giải thích bằng `aria-describedby` trỏ tới `<span className={styles.hint}>`, như `SUGGEST_PINNED_REASON_ID` — mức 3 (sửa 2026-12-05 sau kiểm UI P6).
 - [ ] Ghi đè nội dung đang có — xác nhận bằng `ConfirmDialog` sẵn có, như `ops-content-form.tsx` đã dùng.
 - [ ] Lỗi — `FormError` + `describeApiFailure(...).message`. Hết phiên thì `useRedirectOnUnauthorized` — dùng ở 13 file.
 - [ ] Xong — `StatusMessage` (aria-live, 11 file) hoặc `useAdminToast` (12 file). Trên trang vận hành dùng `StatusMessage`, như link-check — mức 3.
