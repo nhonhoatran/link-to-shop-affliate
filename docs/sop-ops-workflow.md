@@ -238,71 +238,61 @@ Chưa kiểm chứng: tiêu đề cột trong Google Sheet thật. Drive chưa k
 
 ## Đồng bộ trực tiếp từ Google Sheet
 
-Tuỳ chọn. Khi đã cấu hình, API đọc Sheet đã chia sẻ "Bất kỳ ai có đường liên kết" bằng API key (chỉ đọc) và chạy đúng preview/apply như dán tay. Khi chưa cấu hình, nút ẩn và luồng dán tay vẫn dùng được.
+Từ 2026-12-05, đồng bộ là **tự động**: khi bật, hệ thống đọc lại 5 tab mỗi 30 phút (mặc định) và tự tạo hoặc cập nhật SP, outfit, món, BST. Không cần bấm nút. Trang nhập tay (dán TSV, "Lấy từ Google Sheet") vẫn dùng được để xem trước hoặc sửa tay.
+
+| Tài liệu | Dùng để |
+|----------|---------|
+| [Quy tắc nhập liệu Google Sheet](./google-sheet-data-rules.md) | Cột, định dạng, chữ trạng thái, xoá dòng, bảng loại cảnh báo. Đọc trước khi nhập |
+| [Kiến trúc tự động đồng bộ](./sheet-automation-architecture.md) | Scheduler, lease, quota, dừng server, quyền sở hữu trường |
 
 ### Cấu hình (trang Cài đặt)
 
-Cấu hình nằm ở **Cài đặt**, tab **Google Sheet** (`/admin/settings?tab=google`) (lưu trong tài liệu `settings`, trường `googleSheet`). Không có biến môi trường. Lưu xong có hiệu lực ngay, không cần khởi động lại API: mỗi lần đọc Sheet, API đọc lại cấu hình.
+- **Cài đặt › Google Sheet** (`/admin/settings?tab=google`): link Sheet, API key và 5 tên tab. Lưu xong có hiệu lực ngay, không cần khởi động lại API.
+- **Cài đặt › Tự động & cảnh báo** (`/admin/settings?tab=automation`): công tắc "Tự động đồng bộ từ Sheet" (mặc định **tắt**), chu kỳ, chữ trạng thái "đã đăng", giới hạn gỡ đăng và các ngưỡng cảnh báo.
 
 | Ô | Mặc định | Ghi chú |
 |---|----------|---------|
-| Link Google Sheet | — | Dán nguyên link hoặc ID. API tự tách ID (đoạn giữa `/d/` và `/`). Để trống thì tắt đồng bộ trực tiếp |
-| API key | — | Chỉ ghi. Sau khi lưu, giao diện chỉ hiện 4 ký tự cuối. Để trống khi lưu thì giữ key cũ. Nút "Xoá key đã lưu" xoá key khi bấm Lưu |
-| Tên tab danh mục sản phẩm | `0. product` | Để trống thì dùng mặc định |
-| Tên tab món của outfit | `2. outfit_product` | Để trống thì dùng mặc định |
+| Link Google Sheet | — | Dán nguyên link hoặc ID. Để trống thì tắt đồng bộ |
+| API key | — | Chỉ ghi. Sau khi lưu chỉ hiện 4 ký tự cuối. Để trống khi lưu thì giữ key cũ |
+| Tên tab SP | `0. product` | |
+| Tên tab outfit | `1. outfit` | |
+| Tên tab món của outfit | `2. outfit_product` | |
+| Tên tab BST | `3. collection` | |
+| Tên tab món trong BST | `4. collection_outfit` | |
 
-- Đồng bộ bật khi có cả link Sheet và API key.
-- API key không đi vào log và không trả qua API (`GET /api/admin/settings` chỉ có `apiKeyHint`; settings public không có trường này). `GET /api/admin/sheet-import/google` chỉ trả `configured` và hai tên tab.
+- Đồng bộ tự động chạy khi có link Sheet, API key và công tắc bật.
+- API key không đi vào log và không trả qua API. `GET /api/admin/settings` chỉ có `apiKeyHint`.
 - Ai có link Sheet đều xem được nội dung Sheet. Không để dữ liệu nhạy cảm trong Sheet này.
 
 ### Thiết lập (4 bước)
 
-1. Vào Google Cloud Console, tạo hoặc chọn một project. Vào APIs & Services > Library, bật **Google Sheets API**.
-2. Vào APIs & Services > Credentials > Create credentials > **API key**. Ở *API restrictions* chỉ chọn **Google Sheets API**. Không gắn tài khoản dịch vụ.
-3. Mở Sheet > Chia sẻ > *Quyền truy cập chung*: **Bất kỳ ai có đường liên kết**, vai trò **Người xem**.
-4. Vào admin **Cài đặt > Đồng bộ Google Sheet**: dán link Sheet và API key, kiểm tra tên tab khớp với Sheet, bấm Lưu. Trang Nhập Sheet hiện nút "Lấy từ Google Sheet" ngay.
+1. Google Cloud Console: bật **Google Sheets API**, tạo **API key** và giới hạn chỉ cho Google Sheets API. Không gắn tài khoản dịch vụ.
+2. Sheet > Chia sẻ > *Quyền truy cập chung*: **Bất kỳ ai có đường liên kết**, vai trò **Người xem**.
+3. Admin **Cài đặt › Google Sheet**: dán link Sheet và API key, kiểm tra 5 tên tab khớp với Sheet, bấm Lưu.
+4. Chạy thử trước khi bật (xem [Triển khai, các bước bật](./deployment-guide.md#đồng-bộ-google-sheet)).
 
-### Cách API đọc Sheet
+### Đọc Sheet
 
-- API key gửi trong header `x-goog-api-key`, không nằm trên URL. Host cố định `sheets.googleapis.com`; địa chỉ không lấy từ request hay từ nội dung Sheet.
-- Mỗi lần đọc tab gọi `values.get` hai lần: `FORMATTED_VALUE` (giá trị hiển thị) và `FORMULA`. Ô nào trong bản FORMULA bắt đầu bằng `=IMAGE(` hoặc `=HYPERLINK(` thì lấy công thức, các ô khác lấy bản hiển thị. Lý do: FORMULA trả số và phần trăm dạng thô (10% thành 0.1).
-- Tên tab được gửi trong dấu nháy đơn (`'0. product'`), dấu nháy trong tên được nhân đôi. Range có `!` hoặc đã có nháy thì gửi nguyên.
-- Giới hạn vùng đọc: tối đa **5.000 hàng** và **60 cột**, và tối đa **8 MiB** phản hồi (kiểm theo `content-length` và theo số byte nhận được). Vượt thì 502 "Vùng đọc quá lớn… thu hẹp tên tab/vùng đọc trong Cài đặt".
-- Lưới chuỗi thu được đi qua cùng bộ xử lý như dán tay ([Nhập từ Google Sheet](#nhập-từ-google-sheet)). Redirect bị tắt, mỗi request có timeout 15 giây.
+- Mỗi lượt gọi `values.get` hai lần cho mỗi tab (giá trị hiển thị và công thức). Ô `=IMAGE(` và `=HYPERLINK(` lấy từ công thức.
+- Giới hạn vùng đọc: 5.000 dòng, 60 cột, 8 MiB mỗi tab. Vượt thì tab báo lỗi và lượt dừng ở tab đó.
+- Một lượt đọc khoảng 11 request (1 metadata và 2 cho mỗi tab).
 
-### Endpoint
+### Endpoint nhập tay
 
 | Phương thức, đường dẫn | Nội dung |
 |------------------------|----------|
 | `GET /api/admin/sheet-import/google` | `{ configured, productRange, mappingRange }` |
-| `POST /api/admin/sheet-import/google/products/preview` hoặc `…/apply` | Body `{}`. Trả `SheetImportResult` |
-| `POST /api/admin/sheet-import/google/mapping/preview` hoặc `…/apply` | Body `{ outfitNumber }`. Trả `SheetImportResult` |
+| `POST /api/admin/sheet-import/google/products/{preview\|apply}` | Body `{}`. Trả `SheetImportResult` |
+| `POST /api/admin/sheet-import/google/mapping/{preview\|apply}` | Body `{ outfitNumber }`. Trả `SheetImportResult` |
 
-| Mã | Khi nào | Nội dung |
-|----|---------|----------|
-| 409 `CONFLICT` | Chưa cấu hình (mọi route POST) | "Chưa cấu hình đồng bộ Google Sheet — vào Cài đặt > Đồng bộ Google Sheet…" |
-| 502 `INTERNAL_ERROR` | Google báo lỗi | 403: Sheet chưa chia sẻ "Bất kỳ ai có đường liên kết", hoặc key chưa được phép dùng Sheets API. 400 lý do `API_KEY_INVALID`: key sai. 404/400 khác: sai ID hoặc sai tên tab. 429: bị giới hạn tần suất. Khác: "Google Sheets báo lỗi (HTTP …)". Lỗi mạng cũng trả 502 kèm câu tiếng Việt |
+- 409 `CONFLICT`: chưa cấu hình. 502: Google báo lỗi (403: Sheet chưa chia sẻ hoặc key chưa được phép; 400 `API_KEY_INVALID`: key sai; 404 hoặc 400 khác: sai ID hoặc tên tab; 429: bị giới hạn tần suất).
+- Trang `/admin/products/import` hiện nút "Lấy từ Google Sheet" khi đã cấu hình.
 
-### Giao diện
+### Gỡ cron cũ
 
-- Trang `/admin/products/import` (chọn loại dữ liệu: danh mục SP hoặc món của outfit) hiện nút "Lấy từ Google Sheet" bên cạnh "Xem trước", khi API báo đã cấu hình. Nút chạy xem trước/áp dụng như với dán tay. Với danh mục SP, nội dung ô dán bị bỏ qua. Với món outfit, cần nhập số outfit.
-- Trạng thái cấu hình được đọc ở phía server. Lỗi khi đọc trạng thái (trừ 401) được coi là chưa cấu hình: nút ẩn, dán tay vẫn chạy.
+Trước đây đồng bộ tab SP chạy bằng cron với script `apps/api/src/scripts/sync-sheet-products.ts`. Script đó **không dùng lease**, nên có thể chạy chồng lên lượt tự động. Khi bật đồng bộ tự động, **gỡ dòng cron trước**. Script vẫn còn trong code để không phá lệnh cũ, nhưng không nên lên lịch song song với đồng bộ tự động.
 
-### Script cron (tab sản phẩm)
-
-File: `apps/api/src/scripts/sync-sheet-products.ts`. Script kết nối MongoDB, áp dụng tab SP, in một dòng tóm tắt (số tạo, cập nhật, không đổi, bỏ qua, lỗi và outfit được làm mới), rồi in từng hàng lỗi ra stderr.
-
-- Mã thoát `0`: không có hàng lỗi. Mã thoát `1`: lỗi cấu hình, lỗi kết nối, hoặc có ít nhất một hàng lỗi (các hàng đúng vẫn được áp dụng).
-- Dev: `pnpm --filter @under30ss/api sheet:sync-products`.
-- Container: `docker compose … exec -T api node dist/scripts/sync-sheet-products.js`. `dist` nằm sẵn trong image API (`apps/api/Dockerfile`, build bằng `tsconfig.build.json` có cả `src/scripts`).
-
-Ví dụ crontab trên VPS, chạy mỗi giờ (đường dẫn repo và file env là ví dụ, sửa theo nơi đặt thực tế):
-
-```bash
-0 * * * * cd /opt/under30ss && docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml --env-file .env.prod exec -T api node dist/scripts/sync-sheet-products.js >> /var/log/under30ss-sheet-sync.log 2>&1
-```
-
-Chưa kiểm chứng: lệnh cron này chưa chạy thử trên VPS. Script chỉ đồng bộ tab SP. Mapping outfit chạy tay trong trang nhập.
+Chưa kiểm chứng trên server: việc gỡ cron và các bước bật thật.
 
 ## Tải ảnh từ link
 

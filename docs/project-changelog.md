@@ -4,6 +4,48 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Tự động đồng bộ Google Sheet và cảnh báo (2026-12-05)
+
+Phạm vi: `packages/shared`, `apps/api`, `apps/web`, `infra/docker-compose.prod.yml` và tài liệu. Trạng thái: đã có trên nhánh `feat/sheet-auto-sync`, **chưa bật trên server**. Chi tiết: [Kiến trúc tự động đồng bộ](./sheet-automation-architecture.md), [Quy tắc nhập liệu](./google-sheet-data-rules.md).
+
+### Tính năng
+
+- Đồng bộ tự động đủ 5 tab Sheet (SP, outfit, món, BST, món trong BST), mặc định mỗi 30 phút, công tắc "Tự động đồng bộ từ Sheet" (mặc định tắt). Thay cho bấm tay và cron.
+- Trang **Thống kê & cảnh báo** (`/admin/alerts`) với ba chế độ xem: cảnh báo, báo cáo ngày, lịch sử đồng bộ. Huy hiệu trên menu đếm cảnh báo đang mở.
+- Báo cáo ngày (số liệu SP, chênh lệch giá, tồn kho, hoa hồng tiềm năng, kiểm link và ảnh). Công tắc riêng, mặc định tắt.
+- Cài đặt mới: tab **Tự động & cảnh báo** (chu kỳ, chữ trạng thái "đã đăng", giới hạn gỡ đăng, ngưỡng cảnh báo). Tab **Google Sheet** có đủ 5 tên tab.
+- Chạy thử (không ghi), Chạy ngay, Chạy báo cáo ngày ngay.
+
+### Thay đổi kỹ thuật
+
+- Scheduler trong tiến trình `api` (tick 60 giây), một lease Mongo `job_leases` cho cả đồng bộ và báo cáo ngày.
+- Collection mới: `sheet_sync_runs`, `ops_alerts`, `daily_reports`, `product_snapshots`, `link_health`, `sheet_image_failures`, `job_leases`.
+- Trường mới: `sheetSource` trên outfit và BST (định danh bằng `sheet:outfit:<số>`, `sheet:collection:<mã>`, không dùng `importReference`).
+- Route mới dưới `/api/admin`: `automation/*`, `alerts`, `alerts/counts`, `daily-reports`.
+- Dừng server: lượt đang chạy ghi `failed` với lý do "dừng do khởi động lại server" trong tối đa 45 giây. Service `api` có `stop_grace_period: 60s`.
+- Route nhập tay (`sheet-import/*`) không đổi.
+
+### Không đổi
+
+- Script `sync-sheet-products` vẫn có trong code. Không còn là cách đồng bộ chính, và nên gỡ khỏi cron.
+- Phần nhập TSV và "Lấy từ Google Sheet" trên trang nhập vẫn dùng như cũ.
+
+### Lưu ý khi nâng cấp
+
+- Chạy `db.ops_alerts.dropIndex('resolvedAt_1_severityRank_1_lastSeenAt_-1')` và `db.sheet_sync_runs.dropIndex('kind_1_startedAt_-1')` (bỏ qua lỗi `IndexNotFound`). Đây là index của bản thử trước, đã có bản thay thế.
+- Gỡ cron `sync-sheet-products` trước khi bật tự động. Các bước bật đầy đủ: [Triển khai](./deployment-guide.md#đồng-bộ-google-sheet).
+
+### Kiểm chứng
+
+- Chưa chạy lại toàn bộ test trong đợt này. Số lượng test đếm bằng `vitest list` và `playwright test --list`, không phải kết quả chạy: shared 186, api 671, web 987, e2e 140 (danh sách).
+- Chưa kiểm chứng: Google Sheet thật, cron trên VPS, RAM và thời lượng lượt thật, báo cáo ngày đầu tiên.
+
+### Đã biết (chưa xử lý)
+
+- Trang BST trên web xếp outfit theo ngày cập nhật, chưa theo cột Thứ tự trong Sheet.
+- Cột "Ngày đăng" chưa được kiểm định dạng.
+- Chưa có nút "Bỏ qua" cảnh báo sai.
+
 ## Trang Cài đặt chia tab (2026-12-04)
 
 Phạm vi: `apps/web`. Chi tiết: [Kiến trúc, bảng route admin](./system-architecture.md).

@@ -357,12 +357,12 @@ Quy tắc: không bỏ qua test đang fail để qua build. Không dùng mock th
 
 ## Kiểm thử
 
-| Phạm vi | Công cụ | Vị trí | Số test (2026-11-07) |
+| Phạm vi | Công cụ | Vị trí | Số test (2026-12-05) |
 |---------|---------|--------|----------------------|
-| `packages/shared` | Vitest | `packages/shared/src/**/*.test.ts` | 126 |
-| `apps/api` | Vitest, supertest, mongodb-memory-server | `apps/api/src/**/*.test.ts`, `apps/api/test/**/*.test.ts` | 183 |
-| `apps/web` | Vitest, jsdom, Testing Library | `apps/web/src/**/*.test.{ts,tsx}`, `apps/web/test/**/*.test.{ts,tsx}` | 572 |
-| E2E | Playwright (Chromium) | `e2e/*.spec.ts`, `e2e/*.teardown.ts` | 88 (xem bên dưới) |
+| `packages/shared` | Vitest | `packages/shared/src/**/*.test.ts` | 186 |
+| `apps/api` | Vitest, supertest, mongodb-memory-server | `apps/api/src/**/*.test.ts`, `apps/api/test/**/*.test.ts` | 671 |
+| `apps/web` | Vitest, jsdom, Testing Library | `apps/web/src/**/*.test.{ts,tsx}`, `apps/web/test/**/*.test.{ts,tsx}` | 987 |
+| E2E | Playwright (Chromium) | `e2e/*.spec.ts`, `e2e/*.teardown.ts` | 140 (xem bên dưới) |
 
 Chi tiết:
 
@@ -384,7 +384,7 @@ Chi tiết:
 
   - Biến môi trường: `E2E_ADMIN_PASSWORD` (bắt buộc, không có giá trị mặc định, không lưu trong repo), `E2E_ADMIN_EMAIL` (mặc định `admin@under30ss.local`), `E2E_BASE_URL` (mặc định `http://localhost:8080`), `E2E_ALLOW_CONTENT_RESET` (xem dưới).
   - Test chỉ đăng nhập thành công, không thử sai, nên không chạm rate limit. Playwright chạy `retries: 0`.
-  - Số test: 88 (admin-flow 1, public 41, admin-shell 18, visual 4, cleanup 1; content: setup 1, collections 4, editor desktop 2, editor mobile 3, render 7, footer và nav 5, content-cleanup 1).
+  - Số test: 140 (admin-flow 1, admin-shell 18, cleanup 1, content-cleanup 1, content-collections 4, content-editorial-sections-render 9, content-footer-and-nav 5, content-home-editor-flow 2, content-home-editor-mobile 3, content-home-sections-render 7, content-newsletter-admin 8, content-newsletter-signup 6, content-setup 1, public 66, sop-ops 4, visual 4). Đếm bằng `playwright test --list`, chưa chạy. Số này tăng khi thêm spec mới.
   - Cache dev: dưới `next dev`, request đầu tiên tới trang public sau khi đăng, reset hoặc đổi settings có thể còn nội dung cũ; request kế tiếp đúng. Production (`next build` + `next start`) đã kiểm chứng là đọc mới. Web gọi `revalidateTag(tag, { expire: 0 })` (`apps/web/src/app/api/revalidate/route.ts`), theo [tài liệu Next.js](https://nextjs.org/docs/app/api-reference/functions/revalidateTag). Spec phải `expect.poll` (đọc lại trang), không `waitForTimeout` cố định để chờ dữ liệu.
   - Đăng nhập admin: `adminApi()` và `signInContext()` đăng nhập một lần mỗi worker. Limiter 20 lần/IP/15 phút, nên chạy đầy đủ `pnpm e2e` là đủ, không lặp lại nhiều lần liên tiếp.
 - **Lighthouse.** Mục tiêu SEO và accessibility ≥ 95 (kế hoạch P7). Không có script tự động trong repo, chạy tay bằng Lighthouse CLI. Kết quả đo và điều kiện xem [Roadmap, trạng thái](./development-roadmap.md#trạng-thái-phase).

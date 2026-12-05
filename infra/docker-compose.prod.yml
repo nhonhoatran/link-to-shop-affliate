@@ -16,6 +16,8 @@ services:
       # The password is embedded in a URI: use URL-safe characters only (letters, digits, - _ . ~).
       MONGODB_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-under30ss}?authSource=admin
       SESSION_COOKIE_SECURE: "true"
+    # Must stay above SHUTDOWN_WAIT_MS (45 s, automation-lifecycle.ts) so a stopped sheet run is recorded before Docker kills the process.
+    stop_grace_period: 60s
 
   caddy:
     environment:

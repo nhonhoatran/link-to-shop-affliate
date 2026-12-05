@@ -372,22 +372,62 @@ Tên các thao tác và đường dẫn API: [Kiến trúc, mục Trang chủ v�
 
 ## Đồng bộ Google Sheet
 
-Tuỳ chọn, dùng cho danh mục SP và món outfit. Chi tiết nghiệp vụ và giới hạn: [SOP vận hành](./sop-ops-workflow.md#đồng-bộ-trực-tiếp-từ-google-sheet).
+Tuỳ chọn. Nội dung và luật nhập: [Quy tắc nhập liệu](./google-sheet-data-rules.md). Luồng kỹ thuật: [Kiến trúc tự động đồng bộ](./sheet-automation-architecture.md). Thao tác hằng ngày: [SOP](./sop-ops-workflow.md#đồng-bộ-trực-tiếp-từ-google-sheet).
 
-1. Bật Google Sheets API trong Google Cloud, tạo API key chỉ cho phép Google Sheets API. Các bước chi tiết nằm trong SOP vận hành.
-2. Chia sẻ Sheet: **Bất kỳ ai có đường liên kết**, quyền **Người xem**.
-3. Đăng nhập admin, vào **Cài đặt > Đồng bộ Google Sheet**: dán link Sheet và API key, bấm Lưu. Không cần biến môi trường, không cần khởi động lại API.
-4. Kiểm tra: `GET /api/admin/sheet-import/google` (đăng nhập admin) phải trả `configured: true`.
+### Điều kiện
 
-Lưu ý khi chuẩn bị Sheet: tab món của outfit (đặt tên trong Cài đặt, mặc định `2. outfit_product`) phải có cột tiêu đề "Mã outfit", vì khi đọc từ Google cột này bắt buộc. Vùng đọc tối đa 5.000 hàng, 60 cột và 8 MiB. Vượt thì API báo lỗi và yêu cầu thu hẹp range. Tên tab không cần dấu nháy, API tự đặt.
+- Google Sheets API bật trong Google Cloud, API key giới hạn chỉ cho Google Sheets API.
+- Sheet chia sẻ **Bất kỳ ai có đường liên kết**, quyền **Người xem**.
+- Không cần biến môi trường mới. Cấu hình nằm trong Cài đặt, có hiệu lực ngay.
+- Service `api` có `stop_grace_period: 60s` (`infra/docker-compose.prod.yml`). Lượt Sheet đang chạy có tối đa 45 giây để ghi trạng thái khi server khởi động lại.
 
-Cron đồng bộ tab SP (tuỳ chọn). Script thoát mã `1` khi lỗi hoặc có hàng lỗi, nên có thể ghi log và báo lỗi theo mã thoát:
+### Scheduler trong api
 
-```bash
-0 * * * * cd /opt/under30ss && docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml --env-file .env.prod exec -T api node dist/scripts/sync-sheet-products.js >> /var/log/under30ss-sheet-sync.log 2>&1
-```
+- Không dùng cron. Scheduler chạy trong tiến trình `api`, đọc Cài đặt mỗi 60 giây.
+- Hai công tắc độc lập, mặc định đều tắt: **Tự động đồng bộ từ Sheet** (`autoSyncEnabled`) và **Bật báo cáo & cảnh báo hằng ngày** (`dailyReportEnabled`). Tắt hết thì scheduler không làm gì.
+- Rollback: tắt công tắc tương ứng trong **Cài đặt › Tự động & cảnh báo**. Không cần redeploy. Không cần xoá dữ liệu.
 
-Đường dẫn `/opt/under30ss` là ví dụ. Lệnh này chưa chạy thử trên VPS. Khoá trong `.env.prod` không đưa vào git.
+### Quota Google Sheets API
+
+- Mỗi lượt đồng bộ khoảng **11 request**: 1 metadata và 2 cho mỗi tab, 5 tab.
+- Chu kỳ mặc định 30 phút: 48 lượt mỗi ngày, khoảng 528 request mỗi ngày.
+- Giới hạn đọc của Google: 60 request mỗi phút cho mỗi người dùng trong project. Một lượt không chạm giới hạn này.
+- Nếu hạ chu kỳ xuống mức thấp, kiểm tra lại số request. Mức sàn là 5 phút.
+
+### Các bước bật (theo thứ tự)
+
+Thực hiện sau khi đã deploy bản có scheduler. Làm từng bước, không bỏ bước.
+
+| Bước | Việc làm | Điều kiện để đi tiếp |
+|------|----------|----------------------|
+| a0 | Xoá index cũ (nếu có). Lệnh chạy lại không đổi kết quả, và bỏ qua lỗi `IndexNotFound` (code 27) | Đã chạy xong |
+| a | Nhập đủ 5 tên tab trong **Cài đặt › Google Sheet** | Đủ 5 tên, khớp Sheet |
+| b | Bấm **Chạy thử (không ghi)**. Đọc lịch sử lượt: số tạo, sửa, liên kết, các vấn đề | Không có lỗi đọc cả tab |
+| c | Xác nhận với chủ repo: các outfit sẽ được liên kết (outfit có sẵn trên web cùng số), và danh sách chữ trạng thái đăng | Chủ repo đồng ý |
+| d | Bấm **Chạy ngay** một lần | Lượt `ok` hoặc `partial` có lý do rõ |
+| e0 | **Gỡ cron cũ** `sync-sheet-products` (nếu đã đặt trên VPS) | Crontab không còn dòng đó |
+| e | Bật **Tự động đồng bộ từ Sheet** | |
+| e2 | Bật **Bật báo cáo & cảnh báo hằng ngày**. Mặc định tắt và độc lập với đồng bộ, nên bước này cần làm riêng. Không bật thì job ngày không tự chạy | |
+| f | Theo dõi 24 giờ: RAM bằng `docker stats`, thời lượng mỗi lượt, lượt có chồng nhau không, báo cáo ngày đầu tiên có trên `/admin/alerts` | Không lượt chồng nhau, mọi lượt `ok` hoặc `partial` có lý do |
+| g | Ghi số đo vào `plans/…/reports/` | |
+
+Ghi chú về thứ tự:
+
+- Bước e0 (gỡ cron) đặt **trước** bước e, khác với thứ tự trong kế hoạch ban đầu. Lý do: script cron không dùng lease, chạy cùng lúc với lượt tự động có thể ghi chồng lên tab SP.
+- Trước bước d, sao lưu Mongo bằng `infra/backup/backup-mongo-and-bucket.sh` (xem [Sao lưu](#sao-lưu)).
+- Bước c cần được xác nhận trước khi bật. Lượt đầu tiên có thể liên kết outfit tạo tay và ghi đè tên, trạng thái, món theo Sheet.
+
+### Rollback
+
+- Tắt **Tự động đồng bộ từ Sheet** (và báo cáo ngày nếu cần). Đây là rollback tức thì, không redeploy.
+- Nếu dữ liệu sai hàng loạt: khôi phục Mongo từ bản sao lưu gần nhất, theo mục [Khôi phục](#khôi-phục).
+- Giới hạn gỡ đăng (`maxUnpublishPerRun`, mặc định 3) đã chặn gỡ hàng loạt. Xem [Quy tắc nhập liệu](./google-sheet-data-rules.md#giới-hạn-gỡ-đăng).
+
+### Lưu ý tên tab
+
+Tên tab không cần dấu nháy, API tự xử lý. Tên tab phải khớp đúng với Sheet, kể cả khoảng trắng và dấu chấm.
+
+Chưa kiểm chứng trên server: toàn bộ các bước trên, chi phí RAM, thời lượng lượt thật.
 
 ## Tham chiếu biến môi trường
 

@@ -16,7 +16,6 @@ export const alertGroupSchema = z.enum(ALERT_GROUPS);
 /** Every alert type and the group it belongs to; the group is never stored apart from its type. */
 export const ALERT_TYPE_GROUPS = {
   'sheet-run-failed': 'sheet-data',
-  'sheet-stale': 'sheet-data',
   'sheet-row-error': 'sheet-data',
   'sheet-row-warning': 'sheet-data',
   'sheet-row-removed': 'sheet-data',

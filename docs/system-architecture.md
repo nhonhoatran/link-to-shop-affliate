@@ -757,11 +757,12 @@ Luồng: văn bản (dán TSV hoặc tệp CSV/TSV) → tách bảng (`sheet-tab
 
 ### Đồng bộ Google Sheet
 
-- Tuỳ chọn, chỉ đọc. Sheet chia sẻ "Bất kỳ ai có đường liên kết", API đọc bằng API key (header `x-goog-api-key`). Link Sheet, key và tên tab lưu ở `settings.googleSheet`, sửa trên **Cài đặt > Đồng bộ Google Sheet**; key chỉ ghi, DTO admin chỉ có `apiKeyHint`. Mã: `apps/api/src/services/google-sheets/` (`google-sheet-settings-service.ts`: đọc/ghi cấu hình; `google-sheets-client.ts`: hai lần `values.get`; `google-sheet-sync-service.ts`: nối vào `importProductSheet` và `importMappingSheet`, đọc lại cấu hình mỗi lần gọi).
-- Host cố định `sheets.googleapis.com`, redirect bị tắt, timeout 15 giây.
-- Ô `=IMAGE(` hoặc `=HYPERLINK(` lấy từ bản FORMULA, các ô khác lấy bản hiển thị. Hai bản được gộp theo ô. Tên tab gửi trong dấu nháy. Giới hạn: 5.000 hàng, 60 cột, 8 MiB.
-- Script cron: `apps/api/src/scripts/sync-sheet-products.ts` (tab SP, mã thoát `1` khi lỗi hoặc có hàng lỗi).
-- Chi tiết, cấu hình và cách thiết lập: [SOP, đồng bộ Google Sheet](./sop-ops-workflow.md#đồng-bộ-trực-tiếp-từ-google-sheet).
+- Tự động, không dùng cron: scheduler trong tiến trình `api` đọc Settings mỗi 60 giây. Một lease Mongo `job_leases` (`sheet-automation`, TTL 10 phút) cho cả đồng bộ và job báo cáo ngày, nên không chạy song song. Mã: `apps/api/src/services/automation/` (scheduler, lease), `services/sheet-sync/` (lượt đồng bộ 5 tab), `services/daily/` (báo cáo ngày, kiểm link, cảnh báo giá và tồn kho), `services/alerts/` (cảnh báo mở và tự đóng).
+- Mô hình mới: `sheet_sync_runs`, `ops_alerts`, `daily_reports`, `product_snapshots`, `link_health`, `sheet_image_failures`, `job_leases`. Trường `sheetSource` trên outfit và BST; `settings.sheetSync` và `settings.googleSheet`.
+- Route mới dưới `/api/admin`: `automation/*`, `alerts`, `alerts/counts`, `daily-reports`. Route nhập tay (`sheet-import/*`, `sheet-import/google/*`) vẫn còn.
+- Quyền sở hữu: Sheet ghi các trường nó có (tên, trạng thái, ảnh mẫu, món, thành viên BST). Slug, SEO, nổi bật, ảnh thay tay và món thêm tay giữ nguyên.
+- API key chỉ ghi; DTO admin chỉ có `apiKeyHint`. Sheets API chỉ đọc, mỗi lượt khoảng 11 request.
+- Luồng tick, lease, dừng server, quota và bảng route đầy đủ: [Kiến trúc tự động đồng bộ Sheet](./sheet-automation-architecture.md). Luật nhập liệu theo tab: [Quy tắc nhập liệu Google Sheet](./google-sheet-data-rules.md).
 
 ### Kiểm tra đích đến (link check)
 
