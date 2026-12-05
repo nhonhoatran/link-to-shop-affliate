@@ -1,16 +1,17 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_CODEX_MODEL } from '@under30ss/shared';
-import { runBoundedProcess } from '../../src/main/bounded-process';
+import { DEFAULT_CODEX_MODEL, POSTER_ANALYSIS_JSON_SCHEMA } from '@under30ss/shared';
+import type * as runner from '@under30ss/codex-runner';
+import { isolateCodex, runCodexExec } from '@under30ss/codex-runner';
 import { analyzePoster } from '../../src/main/codex-adapter';
-import { isolateCodex } from '../../src/main/codex-isolation';
 import { cleanupDirectories, imageFixture, posterFixture, settingsFixture, temporaryDirectory } from './test-fixtures';
 
-vi.mock('../../src/main/bounded-process', () => ({ runBoundedProcess: vi.fn() }));
-vi.mock('../../src/main/codex-isolation', () => ({ isolateCodex: vi.fn() }));
+vi.mock('@under30ss/codex-runner', async (importOriginal) => ({
+  ...(await importOriginal<typeof runner>()), isolateCodex: vi.fn(), runCodexExec: vi.fn(),
+}));
 beforeEach(() => {
-  vi.mocked(runBoundedProcess).mockReset();
+  vi.mocked(runCodexExec).mockReset();
   vi.mocked(isolateCodex).mockReset().mockResolvedValue({ executable: 'test-codex.exe', args: ['--no-daemon'], env: {} });
 });
 afterEach(cleanupDirectories);
@@ -21,64 +22,60 @@ const setup = async () => {
   const workRoot = path.join(directory, 'agent-work'); await mkdir(workRoot);
   return { source, workRoot, settings: settingsFixture(), signal: new AbortController().signal };
 };
-const answer = (events: unknown[] = [{ type: 'turn.completed' }], result: unknown = posterFixture(), exitCode = 0) => {
-  vi.mocked(runBoundedProcess).mockImplementation(async (input) => {
-    const output = input.args[input.args.indexOf('--output-last-message') + 1]!;
-    await writeFile(output, JSON.stringify(result));
-    for (const event of events) input.onStdout?.(`${JSON.stringify(event)}\n`);
-    return { stdout: '', stderr: '', exitCode };
-  });
-};
+const answer = (result: unknown = posterFixture()) => vi.mocked(runCodexExec).mockImplementation(async () => JSON.stringify(result));
 
 describe('Codex image analysis adapter', () => {
   it('rejects a website import token pasted into the prompt before starting the AI subprocess', async () => {
     const fixture = await setup();
     fixture.settings.prompt.text = `Do not send this credential: u30_import_${'x'.repeat(32)}`;
     await expect(analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal)).rejects.toThrow('token website');
-    expect(isolateCodex).not.toHaveBeenCalled(); expect(runBoundedProcess).not.toHaveBeenCalled();
+    expect(isolateCodex).not.toHaveBeenCalled(); expect(runCodexExec).not.toHaveBeenCalled();
   });
-  it('attaches only the copied image and schema, sends the prompt through stdin and cleans up its workspace', async () => {
-    const fixture = await setup(); answer(); fixture.settings.cli.model = 'selected-model';
+  it('hands the isolated runtime only the copied image and schema, sends the prompt and cleans up its workspace', async () => {
+    const fixture = await setup(); fixture.settings.cli.model = 'selected-model'; fixture.settings.cli.profile = 'chosen-profile';
+    let schemaOnDisk: unknown;
+    vi.mocked(runCodexExec).mockImplementation(async (input) => {
+      schemaOnDisk = JSON.parse(await readFile(input.schemaPath, 'utf8'));
+      return JSON.stringify(posterFixture());
+    });
     expect(await analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal)).toEqual(posterFixture());
-    const input = vi.mocked(runBoundedProcess).mock.calls[0]![0];
-    expect(input.stdin).toBe(fixture.settings.prompt.text);
-    expect(input.args).toEqual(expect.arrayContaining(['--sandbox', 'read-only', '--ephemeral', '--ignore-rules', '--model', 'selected-model']));
-    expect(input.args).not.toContain(fixture.source);
-    expect(path.basename(input.args[input.args.indexOf('--image') + 1]!)).toBe('input.png');
+    const input = vi.mocked(runCodexExec).mock.calls[0]![0];
+    expect(input).toMatchObject({ prompt: fixture.settings.prompt.text, model: 'selected-model', executable: 'test-codex.exe',
+      timeoutMs: fixture.settings.limits.analysisTimeoutMs, maxOutputBytes: fixture.settings.limits.maxOutputBytes,
+      failurePrefix: 'Codex chưa phân tích được ảnh.' });
+    expect(input.images).toHaveLength(1);
+    expect(path.basename(input.images[0]!)).toBe('input.png');
+    expect(input.images).not.toContain(fixture.source);
+    expect(schemaOnDisk).toEqual(JSON.parse(JSON.stringify(POSTER_ANALYSIS_JSON_SCHEMA)));
+    expect(vi.mocked(isolateCodex).mock.calls[0]![0]).toMatchObject({ profile: 'chosen-profile',
+      timeoutMs: fixture.settings.limits.analysisTimeoutMs, maxOutputBytes: fixture.settings.limits.maxOutputBytes });
     expect(await readdir(fixture.workRoot)).toEqual([]);
     expect((await readFile(fixture.source)).length).toBeGreaterThan(0);
+  });
+  it('omits the profile when none is configured', async () => {
+    const fixture = await setup(); answer();
+    await analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal);
+    expect(vi.mocked(isolateCodex).mock.calls[0]![0].profile).toBeUndefined();
   });
   it.each(['', 'gpt-6-astra'])('always passes the supported default model explicitly for legacy model %s', async (model) => {
     const fixture = await setup(); answer(); fixture.settings.cli.model = model;
     await analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal);
-    const args = vi.mocked(runBoundedProcess).mock.calls[0]![0].args;
-    expect(args).toEqual(expect.arrayContaining(['--model', DEFAULT_CODEX_MODEL]));
+    expect(vi.mocked(runCodexExec).mock.calls[0]![0].model).toBe(DEFAULT_CODEX_MODEL);
   });
-  it('accepts a nonfatal error item but rejects fatal stream errors even when a final file exists', async () => {
+  it('rejects malformed output and duplicate item identities, always cleaning the workspace', async () => {
     const fixture = await setup();
-    answer([{ type: 'item.completed', item: { type: 'error' } }, { type: 'turn.completed' }]);
-    await expect(analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal)).resolves.toMatchObject({ version: 'poster-analysis.v1' });
-    answer([{ type: 'error', message: 'Gateway rejected the turn' }, { type: 'turn.completed' }]);
-    await expect(analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal)).rejects.toThrow('Gateway rejected');
-  });
-  it('rejects tool calls, malformed output and duplicate item identities', async () => {
-    const fixture = await setup();
-    answer([{ type: 'item.started', item: { type: 'command_execution' } }]);
-    await expect(analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal)).rejects.toThrow('ngoài phạm vi');
-    const duplicate = posterFixture(); duplicate.items.push({ ...duplicate.items[0]! }); answer(undefined, duplicate);
+    const duplicate = posterFixture(); duplicate.items.push({ ...duplicate.items[0]! }); answer(duplicate);
     await expect(analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal)).rejects.toThrow('trùng');
-    answer(undefined, { arbitrary: true });
+    answer({ arbitrary: true });
     await expect(analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal)).rejects.toThrow();
     expect(await readdir(fixture.workRoot)).toEqual([]);
   });
-  it('bounds the final result file and redacts provider credentials from failures', async () => {
-    const fixture = await setup(); fixture.settings.limits.maxOutputBytes = 4096;
-    vi.mocked(runBoundedProcess).mockImplementation(async (input) => {
-      await writeFile(input.args[input.args.indexOf('--output-last-message') + 1]!, ' '.repeat(5000) + JSON.stringify(posterFixture()));
-      return { exitCode: 0, stdout: '', stderr: '' };
-    });
-    await expect(analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal)).rejects.toThrow('giới hạn');
-    vi.mocked(runBoundedProcess).mockResolvedValue({ exitCode: 1, stdout: '', stderr: 'Bearer imp_1234567890abcdef' });
-    await expect(analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal)).rejects.toThrow('[REDACTED]');
+  it('redacts provider credentials from runtime failures and still cleans up', async () => {
+    const fixture = await setup();
+    vi.mocked(runCodexExec).mockRejectedValue(new Error('Codex chưa phân tích được ảnh. Bearer imp_1234567890abcdef'));
+    const error = await analyzePoster(fixture.source, fixture.settings, fixture.workRoot, fixture.signal).catch((caught: Error) => caught);
+    expect((error as Error).message).toContain('[REDACTED]');
+    expect((error as Error).message).not.toContain('imp_1234567890abcdef');
+    expect(await readdir(fixture.workRoot)).toEqual([]);
   });
 });

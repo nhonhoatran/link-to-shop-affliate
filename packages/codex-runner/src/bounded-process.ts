@@ -7,18 +7,28 @@ export interface BoundedProcessInput {
   timeoutMs: number; maxOutputBytes: number; signal: AbortSignal; stdin?: string;
   onStdout?: (text: string) => void;
 }
+
+const usesProcessGroup = process.platform !== 'win32';
+
 const terminateTree = (child: ReturnType<typeof spawn>) => {
   if (process.platform === 'win32' && child.pid) {
     const executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
     const killer = spawn(executable, ['/pid', String(child.pid), '/t', '/f'], { shell: false, windowsHide: true, stdio: 'ignore' });
     killer.on('error', () => { child.kill(); });
-  } else child.kill('SIGKILL');
+    return;
+  }
+  // The npm `codex` wrapper spawns the native binary; killing only the wrapper would leave that child running.
+  if (usesProcessGroup && child.pid) {
+    try { process.kill(-child.pid, 'SIGKILL'); return; } catch { /* group already gone; fall back to the direct child */ }
+  }
+  child.kill('SIGKILL');
 };
+
 export const runBoundedProcess = (input: BoundedProcessInput): Promise<{ stdout: string; stderr: string; exitCode: number | null }> =>
   new Promise((resolve, reject) => {
     if (input.signal.aborted) return reject(new Error('Đã hủy tác vụ'));
     const child = spawn(input.executable, input.args, { cwd: input.cwd, env: input.env, shell: false,
-      windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+      windowsHide: true, detached: usesProcessGroup, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     let size = 0;

@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { copyFile, mkdir, open, readFile, rename, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, open, rename, rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { readBoundedText } from '@under30ss/codex-runner';
 import type { z } from 'zod';
+
+export { readBoundedText };
 
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT';
 const retryableRenameCodes = new Set(['EPERM', 'EBUSY', 'EACCES']);
@@ -31,13 +34,6 @@ export const writeAtomicJson = async (file: string, value: unknown, backup = tru
     }
     await renameAtomicFile(temporary, file);
   } finally { await rm(temporary, { force: true }); }
-};
-
-export const readBoundedText = async (file: string, maxBytes: number): Promise<string> => {
-  if ((await stat(file)).size > maxBytes) throw new Error('Tệp vượt giới hạn đọc');
-  const bytes = await readFile(file);
-  if (bytes.length > maxBytes) throw new Error('Tệp thay đổi và vượt giới hạn đọc');
-  return bytes.toString('utf8');
 };
 
 export const readRecoverableJson = async <T>(file: string, schema: z.ZodType<T>, maxBytes: number): Promise<T> => {

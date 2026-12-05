@@ -16,6 +16,7 @@
     "package": "pnpm build && electron-builder --win portable --x64"
   },
   "dependencies": {
+    "@under30ss/codex-runner": "workspace:*",
     "@under30ss/shared": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

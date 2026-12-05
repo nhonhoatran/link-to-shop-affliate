@@ -1,4 +1,4 @@
-import type { OpsStage, OpsStepKey } from '@under30ss/shared';
+import { IMAGE_CHECK_ITEMS as SHARED_IMAGE_CHECK_ITEMS, type OpsStage, type OpsStepKey } from '@under30ss/shared';
 
 export interface OpsStepCopy {
   /** Checklist label on the operations page. */
@@ -58,14 +58,7 @@ export const OPS_STAGE_LABELS: Record<OpsStage, string> = {
 } as Record<OpsStage, string>;
 
 /** SOP: what to compare between the generated photo and the real product before approval 2. */
-export const IMAGE_CHECK_ITEMS: readonly string[] = [
-  'Màu từng món đúng màu đã chọn',
-  'Cổ áo, tay áo, độ dài áo đúng sản phẩm',
-  'Quần có đỉa hay cạp chun (cạp chun thì không đeo thắt lưng)',
-  'Màu dây và màu khoá thắt lưng',
-  'Form rộng hay ôm đúng mô tả shop',
-  'Không có chữ, logo, watermark lạ',
-];
+export const IMAGE_CHECK_ITEMS: readonly string[] = SHARED_IMAGE_CHECK_ITEMS.map((item) => item.label);
 
 export const AUTO_CHECK_TITLE = 'Tự kiểm';
 export const IMAGE_CHECK_TITLE = 'So ảnh với hàng thật trước khi duyệt';

@@ -2,16 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { percentRectSchema, type DesktopDraft, type PercentRect } from '@under30ss/shared';
+import { pixelCrop, type DesktopDraft, type PercentRect } from '@under30ss/shared';
 
-export const pixelCrop = (rect: PercentRect, width: number, height: number) => {
-  percentRectSchema.parse(rect);
-  const left = Math.min(width - 1, Math.floor((rect.x / 100) * width));
-  const top = Math.min(height - 1, Math.floor((rect.y / 100) * height));
-  const right = Math.max(left + 1, Math.min(width, Math.ceil(((rect.x + rect.width) / 100) * width)));
-  const bottom = Math.max(top + 1, Math.min(height, Math.ceil(((rect.y + rect.height) / 100) * height)));
-  return { left, top, width: right - left, height: bottom - top };
-};
 export const normalizeSourceImage = async (bytes: Buffer, directory: string, maxPixels: number) => {
   const target = path.join(directory, 'source.png');
   await mkdir(directory, { recursive: true });

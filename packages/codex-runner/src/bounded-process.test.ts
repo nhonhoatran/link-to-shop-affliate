@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { runBoundedProcess } from '../../src/main/bounded-process';
-import { codexEnvironment, codexExecutable } from '../../src/main/codex-isolation';
+import { runBoundedProcess } from './bounded-process';
+import { codexEnvironment, codexExecutable } from './codex-isolation';
 
 const run = (code: string, overrides: Partial<Parameters<typeof runBoundedProcess>[0]> = {}) => runBoundedProcess({
   executable: process.execPath, args: ['-e', code], cwd: process.cwd(), env: codexEnvironment(),
@@ -46,5 +46,18 @@ describe('bounded native child process', () => {
       CODEX_API_KEY: 'separate-ai-credential', PATH: 'runtime' });
     expect(environment).not.toHaveProperty('OPENAI_API_KEY');
     expect(environment.CODEX_API_KEY).toBe('separate-ai-credential');
+  });
+  // Process groups only exist on POSIX; Windows uses taskkill /t. Run on Linux (container tests in phase 3).
+  it.skipIf(process.platform === 'win32')('kills the whole process group, including a grandchild, on abort', async () => {
+    const controller = new AbortController();
+    const grandchild = 'setInterval(()=>{},1000)';
+    const code = `const c=require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(grandchild)}],{stdio:'ignore'});`
+      + 'process.stdout.write(String(c.pid)); setInterval(()=>{},1000);';
+    let grandchildPid = 0;
+    const pending = run(code, { signal: controller.signal, onStdout: (text) => { grandchildPid = Number(text); controller.abort(); } });
+    await expect(pending).rejects.toThrow('Đã hủy');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(grandchildPid).toBeGreaterThan(0);
+    expect(() => process.kill(grandchildPid, 0)).toThrow();
   });
 });

@@ -1,19 +1,9 @@
 import path from 'node:path';
-import { approvedDesktopDraftSchema, desktopDraftSchema, slugifyVietnamese, type DesktopDraft, type PosterAnalysis } from '@under30ss/shared';
+import { approvedDesktopDraftSchema, desktopDraftSchema, draftFromAnalysis, type DesktopDraft } from '@under30ss/shared';
 import { createDraftAssets } from './image-assets';
 import { type SessionStore, fileView, findStoredFile, type StoredSession } from './session-store';
 
-export const draftFromAnalysis = (analysis: PosterAnalysis, filename: string): DesktopDraft => {
-  const title = (analysis.title || path.parse(filename).name).slice(0, 120);
-  let slug = slugifyVietnamese(title).slice(0, 65).replace(/-+$/, '') || 'look';
-  if (['featured', 'slugs', 'feed'].includes(slug)) slug = `look-${slug}`;
-  return desktopDraftSchema.parse({ title, slug, seoDescription: analysis.description || '',
-    collection: { name: title.slice(0, 80), slug, description: analysis.description || '' },
-    modelCrop: analysis.modelCrop, reviewReasons: analysis.reviewReasons,
-    items: analysis.items.map((item) => ({ ...item, name: item.name || '', subtitle: item.subtitle || '',
-      description: item.description || '', affiliateUrl: '' })),
-  });
-};
+export { draftFromAnalysis };
 const ensureEditable = (record: StoredSession, fileId: string, revision: number) => {
   const file = findStoredFile(record, fileId);
   if (file.revision !== revision) throw new Error('Bản nháp đã thay đổi; tải lại trước khi lưu');

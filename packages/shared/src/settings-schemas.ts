@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adminAiSettingsSchema, aiSettingsInputSchema } from './ai-settings-schema';
 import { adminGoogleSheetSettingsSchema, googleSheetSettingsInputSchema } from './google-sheet-settings-schema';
 import { imageRefSchema, imageWithUrlSchema } from './outfit-schemas';
 import { externalHttpUrlSchema, safeHrefSchema } from './safe-href';
@@ -103,13 +104,16 @@ export const settingsInputSchema = z.object({
   newsletterConsent: newsletterConsentSchema.optional(),
   // Absent leaves the saved Google Sheet settings untouched (the API key is write-only).
   googleSheet: googleSheetSettingsInputSchema.optional(),
+  // Absent leaves the saved AI settings untouched (the provider API key is write-only).
+  ai: aiSettingsInputSchema.optional(),
 });
 
 export const adminSettingsSchema = settingsInputSchema
-  .omit({ ogImage: true, googleSheet: true })
+  .omit({ ogImage: true, googleSheet: true, ai: true })
   .extend({
     ogImage: imageWithUrlSchema.optional(),
     googleSheet: adminGoogleSheetSettingsSchema.optional(),
+    ai: adminAiSettingsSchema.optional(),
     updatedAt: z.string().optional(),
     // Read-only: null until a consent sentence has been saved.
     newsletterConsentVersion: z.number().int().min(1).nullable().optional(),

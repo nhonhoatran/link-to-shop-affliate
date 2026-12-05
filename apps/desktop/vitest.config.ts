@@ -2,7 +2,10 @@ import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-const alias = { '@under30ss/shared': resolve(__dirname, '../../packages/shared/src/index.ts') };
+const alias = {
+  '@under30ss/shared': resolve(__dirname, '../../packages/shared/src/index.ts'),
+  '@under30ss/codex-runner': resolve(__dirname, '../../packages/codex-runner/src/index.ts'),
+};
 export default defineConfig({
   plugins: [react()],
   resolve: { alias },
