@@ -109,15 +109,37 @@ describe('useAiJob', () => {
     expect(urls()[2]).toBe('GET /api/admin/ai/jobs/64b7f0c2a1b2c3d4e5f60002');
   });
 
-  it('gives up with a message after three failed polls', async () => {
+  it('keeps polling with backoff after errors and resumes the normal pace when a poll succeeds', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ job: makeJob() }, 201));
-    fetchMock.mockImplementation(async () => jsonResponse({ error: { code: 'INTERNAL', message: 'Máy chủ lỗi' } }, 500));
+    fetchMock
+      .mockImplementationOnce(async () => jsonResponse({ error: { code: 'INTERNAL', message: 'Máy chủ lỗi' } }, 500))
+      .mockImplementationOnce(async () => jsonResponse({ error: { code: 'INTERNAL', message: 'Máy chủ lỗi' } }, 500))
+      .mockImplementationOnce(async () => jsonResponse(makeJob({ status: 'running', queuePosition: null, elapsedMs: 0 })))
+      .mockImplementationOnce(async () => jsonResponse(makeJob({ status: 'done', queuePosition: null })));
     const { result } = renderHook(() => useAiJob('content'));
     await act(() => result.current.start({ outfitId: OUTFIT_ID }));
-    await advance(7000);
+    await advance(2100);
     expect(result.current.error).toBe('Máy chủ lỗi');
-    const calls = fetchMock.mock.calls.length;
-    await advance(10_000);
-    expect(fetchMock).toHaveBeenCalledTimes(calls);
+    await advance(3000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await advance(1100);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await advance(8000);
+    expect(result.current.status).toBe('running');
+    expect(result.current.error).toBeNull();
+    await advance(2100);
+    expect(result.current.status).toBe('done');
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it('caps the backoff at 10 seconds', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ job: makeJob() }, 201));
+    fetchMock.mockImplementation(async () => jsonResponse({ error: { code: 'INTERNAL', message: 'x' } }, 500));
+    const { result } = renderHook(() => useAiJob('content'));
+    await act(() => result.current.start({ outfitId: OUTFIT_ID }));
+    await advance(2000 + 4000 + 8000 + 10_000);
+    const before = fetchMock.mock.calls.length;
+    await advance(10_100);
+    expect(fetchMock.mock.calls.length).toBe(before + 1);
   });
 });

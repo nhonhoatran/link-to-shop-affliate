@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import type { AiFeature, AiJobStatus } from '@under30ss/shared';
+import type { AiFeature, AiJobDto, AiJobStatus } from '@under30ss/shared';
 import { formatAdminDate } from '@/lib/format-admin-date';
 import { useRedirectOnUnauthorized } from '@/hooks/admin/use-redirect-on-unauthorized';
 import { aiApiUrl } from '@/lib/ai/ai-api-urls';
@@ -36,6 +36,11 @@ const COPY: Record<Action, { button: string; pending: string; title: string; mes
     done: 'Đã xếp lần chạy mới vào hàng',
     stale: 'Lần chạy này vừa đổi trạng thái, không cần chạy lại nữa',
   },
+};
+
+const OK_STATUSES: Record<Action, AiJobStatus[]> = {
+  cancel: ['cancelled'],
+  retry: ['pending', 'running', 'done'],
 };
 
 const actionOf = (status: AiJobStatus): Action | null =>
@@ -77,8 +82,9 @@ export function AiJobRowActions({ id, feature, status, createdAt, timeZone }: Ai
     setPending(true);
     try {
       const url = action === 'cancel' ? aiApiUrl.cancel(id) : aiApiUrl.retry(id);
-      await apiFetch(url, { method: 'POST', json: {} });
-      toast.success(copy.done);
+      const job = await apiFetch<AiJobDto>(url, { method: 'POST', json: {} });
+      if (OK_STATUSES[action].includes(job.status)) toast.success(copy.done);
+      else setStaleNotice(copy.stale);
       router.refresh();
     } catch (failure) {
       if (!redirectToLogin(failure)) setError(describeApiFailure(failure).message);

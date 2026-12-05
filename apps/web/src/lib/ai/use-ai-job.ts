@@ -9,7 +9,7 @@ import { aiApiUrl } from './ai-api-urls';
 
 const POLL_INTERVAL_MS = 2000;
 const ELAPSED_TICK_MS = 1000;
-const MAX_POLL_FAILURES = 3;
+const MAX_POLL_BACKOFF_MS = 10_000;
 
 export type AiJobStartBody = Omit<CreateAiJobInput, 'feature' | 'retryOf'>;
 export type AiJobViewStatus = 'idle' | AiJobStatus;
@@ -51,17 +51,17 @@ export function useAiJob(feature: AiFeature, options: { onDone?: (job: AiJobDto)
         const next = await apiFetch<AiJobDto>(aiApiUrl.job(jobId));
         if (stopped) return;
         failures = 0;
+        setError(null);
         accept(next);
         if (!isActive(next.status)) return;
       } catch (failure) {
         if (stopped || redirectToLogin(failure)) return;
         failures += 1;
-        if (failures >= MAX_POLL_FAILURES) {
-          setError(describeApiFailure(failure).message);
-          return;
-        }
+        setError(describeApiFailure(failure).message);
       }
-      timer = setTimeout(() => void poll(), POLL_INTERVAL_MS);
+      // 2 s, then doubling per failed poll up to the cap; back to 2 s after one success.
+      const delay = Math.min(POLL_INTERVAL_MS * 2 ** failures, MAX_POLL_BACKOFF_MS);
+      timer = setTimeout(() => void poll(), failures === 0 ? POLL_INTERVAL_MS : delay);
     };
     timer = setTimeout(() => void poll(), POLL_INTERVAL_MS);
     return () => {

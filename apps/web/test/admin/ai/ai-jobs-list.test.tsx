@@ -119,6 +119,16 @@ describe('AiJobRowActions', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('does not claim success when the server says the job already finished', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue(jsonResponse(makeJob({ status: 'done', queuePosition: null })));
+    render(<AiJobRowActions id="j6" feature="content" status="running" {...when} />);
+    await user.click(screen.getByRole('button', { name: /^Huỷ: / }));
+    await user.click(await dialogButton('Huỷ lần chạy'));
+    expect(await screen.findByText('Lần chạy này vừa đổi trạng thái, không cần huỷ nữa')).toBeInTheDocument();
+    expect(screen.queryByText('Đã huỷ lần chạy AI')).not.toBeInTheDocument();
+  });
+
   it('renders nothing for finished jobs', () => {
     const { container } = render(<AiJobRowActions id="j3" feature="content" status="done" {...when} />);
     expect(container).toBeEmptyDOMElement();
