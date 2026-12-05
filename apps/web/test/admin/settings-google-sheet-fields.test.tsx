@@ -26,7 +26,8 @@ describe('Google Sheet settings', () => {
     fetchMock.mockResolvedValue(jsonResponse({ ...base, googleSheet: { spreadsheetId: SHEET_ID, apiKeyHint: 'WXYZ' } }));
     render(<SettingsForm initial={base} initialTab="google" />);
 
-    await user.type(screen.getByLabelText('Link Google Sheet'), `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=0`);
+    await user.click(screen.getByLabelText('Link Google Sheet'));
+    await user.paste(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=0`);
     await user.type(screen.getByLabelText('API key'), KEY);
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
 
