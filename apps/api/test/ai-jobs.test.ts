@@ -157,7 +157,7 @@ describe('cancel and retry', () => {
     expect((await kit.api.post(`/api/admin/ai/jobs/${running.id}/cancel`)).status).toBe(409);
   });
 
-  it('retries a failed job as a new record with the same input, and refuses to retry a finished one', async () => {
+  it('retries a failed job as a new record with freshly built input, and refuses to retry a finished one', async () => {
     kit.worker.reply = () => ({ status: 500, body: { ok: false, code: 'codex_failed', message: 'boom', retryable: false } });
     const failed = await kit.waitStatus((await kit.createJob(ping)).id, 'failed');
     expect(failed.error).toBe('boom');
@@ -168,8 +168,8 @@ describe('cancel and retry', () => {
     expect(retry.body).toMatchObject({ retryOf: failed.id, feature: 'connectionTest' });
     expect(retry.body.id).not.toBe(failed.id);
     const done = await kit.waitStatus(retry.body.id, 'done');
-    const [original, repeated] = await Promise.all([AiJobModel.findById(failed.id).lean(), AiJobModel.findById(done.id).lean()]);
-    expect(repeated!.input).toEqual(original!.input);
+    const repeated = await AiJobModel.findById(done.id).lean();
+    expect(repeated!.input).toEqual({ echo: expect.stringMatching(/^ping-[0-9a-f]{8}$/) });
 
     expect((await kit.api.post(`/api/admin/ai/jobs/${done.id}/retry`)).status).toBe(409);
   });

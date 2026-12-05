@@ -119,11 +119,12 @@ export const retryAiJob = async (rt: AiRuntime, actor: AiActor, id: string): Pro
   if ((await findAiAttachments(source.attachmentIds.map(String))).length !== source.attachmentIds.length) {
     throw conflict('Ảnh đính kèm đã bị dọn, hãy tạo job mới và tải lại ảnh', { attachmentIds: 'Attachments expired' });
   }
-  return enqueue(rt, actor, runtime, {
+  const request = {
     feature: source.feature,
     outfitId: source.outfitId ? String(source.outfitId) : undefined,
     attachmentIds: source.attachmentIds.map(String),
-    input: source.input,
-    retryOf: String(source._id),
-  });
+  };
+  // Rebuilt from current data and settings: a job that failed because the outfit changed must be fixable by "Chạy lại".
+  const input = await AI_FEATURE_HANDLERS[source.feature]!.buildInput(request, rt.ctx);
+  return enqueue(rt, actor, runtime, { ...request, input, retryOf: String(source._id) });
 };

@@ -11,6 +11,7 @@ import type { AiJobRecord } from '../../models/ai-job-model';
 import { findAiAttachments } from './ai-attachment-service';
 import { AI_FEATURE_HANDLERS } from './ai-feature-registry';
 import { normalizeImageForAi } from './ai-image-normalize';
+import { AiRequestError } from './ai-request-error';
 import type { AiRuntimeSettings } from './ai-settings-service';
 import type { RunPayload } from './ai-worker-client';
 
@@ -23,7 +24,7 @@ const MAX_SOURCE_IMAGE_BYTES = 64 * BYTES_PER_MB;
 const CORRUPT_IMAGE_MESSAGE = 'Ảnh đính kèm bị hỏng, hãy tải lại';
 const HUGE_IMAGE_MESSAGE = 'Ảnh đính kèm quá lớn, hãy tải ảnh nhỏ hơn';
 
-export class AiRequestError extends Error {}
+export { AiRequestError };
 
 export const snapshotOf = (job: Pick<AiJobRecord, 'feature'>, { settings }: AiRuntimeSettings) => {
   const custom = settings.features[job.feature as AiPromptFeature]?.prompt;
