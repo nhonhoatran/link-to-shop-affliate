@@ -28,6 +28,7 @@ export const AI_DISABLED_REASON = {
   noKey: 'Chưa nhập API key cho AI.',
   noWorker: 'Chưa cấu hình máy chạy AI.',
   featureOff: 'Tính năng này đang tắt.',
+  unknown: 'Chưa đọc được trạng thái AI, hãy tải lại trang.',
 } as const;
 
 export const formatElapsed = (ms: number): string => {
@@ -51,6 +52,7 @@ export const AI_JOBS_PAGE_TITLE = 'Lịch sử AI';
 export const AI_JOBS_EMPTY = 'Chưa có lần chạy AI nào.';
 export const AI_JOBS_NO_MATCH = 'Không có lần chạy AI nào khớp bộ lọc.';
 export const AI_JOBS_ERROR_MAX = 120;
+export const AI_JOB_OUTFIT_DELETED = 'Outfit đã xoá';
 
 export const summarizeError = (error: AiJobDto['error']): string =>
   !error ? '' : error.length > AI_JOBS_ERROR_MAX ? `${error.slice(0, AI_JOBS_ERROR_MAX)}…` : error;

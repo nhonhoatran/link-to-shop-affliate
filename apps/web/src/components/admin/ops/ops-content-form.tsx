@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { opsContentSchema, outfitOpsUrl, type OutfitOpsDto } from '@under30ss/shared';
+import { opsContentSchema, outfitOpsUrl, type AiStatusDto, type OutfitOpsDto } from '@under30ss/shared';
 import { useFormSubmit } from '@/hooks/admin/use-form-submit';
 import type { SaveStatus } from '@/hooks/admin/use-outfit-actions';
 import { useSaveShortcut } from '@/hooks/admin/use-save-shortcut';
@@ -24,6 +24,7 @@ import { ConfirmDialog } from '../confirm-dialog';
 import { FormError } from '../field-error';
 import { SaveStatusText } from '../save-status-text';
 import { useAdminToast } from '../shell/use-admin-toast';
+import { OpsAiContentButton } from './ops-ai-content-button';
 import { OPS_CONTENT_SAVED_MESSAGE, OPS_CONTENT_TITLE, SUGGEST_PINNED_LABEL, SUGGEST_PINNED_NEEDS_NUMBER } from './ops-copy';
 
 interface OpsContentFormProps {
@@ -36,6 +37,7 @@ interface OpsContentFormProps {
   siteUrl: string;
   /** Today (YYYY-MM-DD) in the admin time zone; fills the post date when the TikTok link is first entered. */
   today: string;
+  aiStatus: AiStatusDto | null;
   onSaved: (ops: OutfitOpsDto) => void;
 }
 
@@ -43,7 +45,7 @@ const SUGGEST_PINNED_REASON_ID = 'ops-pinned-suggest-reason';
 
 const snapshotOf = (values: OpsContentValues): string => JSON.stringify(values);
 
-export function OpsContentForm({ outfitId, outfitTitle, number, items, ops, siteUrl, today, onSaved }: OpsContentFormProps) {
+export function OpsContentForm({ outfitId, outfitTitle, number, items, ops, siteUrl, today, aiStatus, onSaved }: OpsContentFormProps) {
   const router = useRouter();
   const toast = useAdminToast();
   const formRef = useRef<HTMLFormElement>(null);
@@ -121,6 +123,7 @@ export function OpsContentForm({ outfitId, outfitTitle, number, items, ops, site
             </span>
           )}
         </div>
+        <OpsAiContentButton outfitId={outfitId} number={number} siteUrl={siteUrl} aiStatus={aiStatus} current={values} onApply={patch} />
         <AdminFormField id="ops-tiktok-url" label="Link TikTok" error={fieldErrors.tiktokUrl}>
           {(control) => (
             <input

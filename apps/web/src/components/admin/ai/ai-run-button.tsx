@@ -11,12 +11,18 @@ import { AiJobProgress } from './ai-job-progress';
 interface AiRunButtonProps {
   feature: AiPromptFeature;
   label: string;
-  aiStatus: AiStatusDto;
+  /** null when the status could not be read; the button is then disabled with that reason. */
+  aiStatus: AiStatusDto | null;
   body?: AiJobStartBody;
   onDone?: (job: AiJobDto) => void;
+  /** Replaces the generic "done" line, e.g. with what the caller did with the result. */
+  doneMessage?: string;
+  /** Runs before each new start, e.g. to clear notes about the previous result. */
+  onStart?: () => void;
 }
 
-const disabledReason = (feature: AiPromptFeature, aiStatus: AiStatusDto): string | null => {
+const disabledReason = (feature: AiPromptFeature, aiStatus: AiStatusDto | null): string | null => {
+  if (!aiStatus) return AI_DISABLED_REASON.unknown;
   if (!aiStatus.hasApiKey) return AI_DISABLED_REASON.noKey;
   if (!aiStatus.workerConfigured) return AI_DISABLED_REASON.noWorker;
   if (!aiStatus.features[feature]) return AI_DISABLED_REASON.featureOff;
@@ -24,7 +30,7 @@ const disabledReason = (feature: AiPromptFeature, aiStatus: AiStatusDto): string
 };
 
 /** One in-place button: run, wait in the queue, watch progress, cancel, retry. Job state lives in `useAiJob`. */
-export function AiRunButton({ feature, label, aiStatus, body, onDone }: AiRunButtonProps) {
+export function AiRunButton({ feature, label, aiStatus, body, onDone, doneMessage, onStart }: AiRunButtonProps) {
   const ai = useAiJob(feature, onDone ? { onDone } : {});
   const hintId = useId();
   const reason = disabledReason(feature, aiStatus);
@@ -36,10 +42,19 @@ export function AiRunButton({ feature, label, aiStatus, body, onDone }: AiRunBut
           {label}
         </button>
         <span id={hintId} className={styles.hint}>
-          {reason} <Link href={AI_SETTINGS_HREF}>{AI_SETTINGS_LINK_LABEL}</Link>
+          {reason}
+          {aiStatus ? (
+            <>
+              {' '}
+              <Link href={AI_SETTINGS_HREF}>{AI_SETTINGS_LINK_LABEL}</Link>
+            </>
+          ) : null}
         </span>
       </div>
     );
   }
-  return <AiJobProgress ai={ai} label={label} onStart={() => void ai.start(body)} />;
+  return <AiJobProgress ai={ai} label={label} onStart={() => {
+        onStart?.();
+        void ai.start(body);
+      }} {...(doneMessage !== undefined ? { doneMessage } : {})} />;
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { unstable_rethrow } from 'next/navigation';
 import { apiUrl, type OutfitResponse } from '@under30ss/shared';
 import { OpsWorkspace } from '@/components/admin/ops/ops-workspace';
 import styles from '@/components/admin/admin.module.css';
@@ -7,13 +8,22 @@ import { ADMIN_PATHS } from '@/lib/admin-paths';
 import { todayInTimeZone } from '@/lib/ops/today-in-time-zone';
 import { getWebEnv } from '@/lib/web-env';
 import { adminGet } from '../../../../_lib/admin-api';
+import { getAdminAiSwitches } from '../../../../_lib/admin-ai-api';
 import { getOutfitOps } from '../../../../_lib/admin-ops-api';
 
 export const metadata: Metadata = { title: 'Vận hành outfit' };
 
 export default async function AdminOutfitOpsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [outfit, ops] = await Promise.all([adminGet<OutfitResponse>(apiUrl.adminOutfit(id)), getOutfitOps(id)]);
+  const [outfit, ops, aiStatus] = await Promise.all([
+    adminGet<OutfitResponse>(apiUrl.adminOutfit(id)),
+    getOutfitOps(id),
+    // The AI buttons are optional: a failing status call disables them instead of breaking the page.
+    getAdminAiSwitches().catch((error: unknown) => {
+      unstable_rethrow(error);
+      return null;
+    }),
+  ]);
   const env = getWebEnv();
 
   return (
@@ -56,6 +66,7 @@ export default async function AdminOutfitOpsPage({ params }: { params: Promise<{
           siteUrl={env.SITE_URL.replace(/\/+$/, '')}
           timeZone={env.ADMIN_TIME_ZONE}
           today={todayInTimeZone(env.ADMIN_TIME_ZONE)}
+          aiStatus={aiStatus}
         />
       </div>
     </div>

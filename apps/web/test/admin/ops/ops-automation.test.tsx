@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutfitOpsDto } from '@under30ss/shared';
 import { OpsWorkspace, type OpsWorkspaceProps } from '@/components/admin/ops/ops-workspace';
 import { jsonResponse } from '../admin-outfit-fixture';
+import { READY_STATUS } from '../ai/ai-job-fixture';
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -29,6 +30,7 @@ const renderWorkspace = (ops: Partial<OutfitOpsDto> = {}) =>
       siteUrl="https://under30ss.vn"
       timeZone="Asia/Ho_Chi_Minh"
       today="2026-11-30"
+      aiStatus={READY_STATUS}
     />,
   );
 

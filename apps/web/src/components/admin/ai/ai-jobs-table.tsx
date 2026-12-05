@@ -6,6 +6,7 @@ import styles from '../admin.module.css';
 import listStyles from '../admin-list.module.css';
 import {
   AI_FEATURE_LABELS,
+  AI_JOB_OUTFIT_DELETED,
   AI_JOB_STATUS_LABEL,
   AI_JOBS_EMPTY,
   AI_JOBS_NO_MATCH,
@@ -21,7 +22,13 @@ interface AiJobsTableProps {
 }
 
 const subject = (job: AiJobDto) => {
-  if (job.outfitId) return <Link href={ADMIN_PATHS.outfitEdit(job.outfitId)}>Mở outfit</Link>;
+  if (job.outfitId) {
+    return job.outfitTitle !== null ? (
+      <Link href={ADMIN_PATHS.outfitEdit(job.outfitId)} className={listStyles.titleLink}>
+        {job.outfitTitle}
+      </Link>
+    ) : AI_JOB_OUTFIT_DELETED;
+  }
   return job.attachmentCount > 0 ? `${job.attachmentCount} ảnh` : '';
 };
 

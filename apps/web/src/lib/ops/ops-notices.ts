@@ -60,9 +60,13 @@ export const buildHandoffNoteTemplate = (input: {
   ].join('\n');
 };
 
+/** Public short link `<origin>/<số>`; empty without a number. */
+export const outfitShortUrl = (origin: string, number: number | undefined): string =>
+  number === undefined ? '' : `${origin.replace(/\/+$/, '')}/${number}`;
+
 /** "Link từng món: <origin>/<số>" for the pinned comment; empty without a number. */
 export const buildPinnedCommentSuggestion = (origin: string, number: number | undefined): string =>
-  number === undefined ? '' : `Link từng món: ${origin.replace(/\/+$/, '')}/${number}`;
+  number === undefined ? '' : `Link từng món: ${outfitShortUrl(origin, number)}`;
 
 /** Fields of the content form as strings; the API stores the empty string for "not set". */
 export type OpsContentValues = Required<OpsContent>;

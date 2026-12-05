@@ -15,4 +15,5 @@ export const getAdminAiJobs = ({ feature, status, page }: AdminAiJobsParams): Pr
   return adminGet<AiJobListDto>(`${aiApiUrl.jobs}?${params}`);
 };
 
-export const getAdminAiStatus = (): Promise<AiStatusDto> => adminGet<AiStatusDto>(aiApiUrl.status);
+/** Switches only (no worker health round trip), for pages that show AI buttons. */
+export const getAdminAiSwitches = (): Promise<AiStatusDto> => adminGet<AiStatusDto>(`${aiApiUrl.status}?health=0`);

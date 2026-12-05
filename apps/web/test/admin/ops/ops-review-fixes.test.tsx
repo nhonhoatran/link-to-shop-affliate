@@ -5,6 +5,7 @@ import type { OutfitOpsDto } from '@under30ss/shared';
 import { OpsWorkspace, type OpsWorkspaceProps } from '@/components/admin/ops/ops-workspace';
 import { AdminToastContext } from '@/components/admin/shell/use-admin-toast';
 import { jsonResponse } from '../admin-outfit-fixture';
+import { READY_STATUS } from '../ai/ai-job-fixture';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 
@@ -30,6 +31,7 @@ const renderWorkspace = (number: number | null = 15, ops: OutfitOpsDto = { stage
         siteUrl="https://under30ss.vn/"
         timeZone="Asia/Ho_Chi_Minh"
         today="2026-11-30"
+        aiStatus={READY_STATUS}
       />
     </AdminToastContext.Provider>,
   );

@@ -49,20 +49,23 @@ describe('AiJobsFilters', () => {
 describe('AiJobsTable', () => {
   const items = [
     makeJob({ id: '64b7f0c2a1b2c3d4e5f60011', status: 'done', durationMs: 12_400, queuePosition: null }),
-    makeJob({ id: '64b7f0c2a1b2c3d4e5f60012', status: 'failed', queuePosition: null, error: 'x'.repeat(300), outfitId: null, feature: 'posterImport', attachmentCount: 3 }),
+    makeJob({ id: '64b7f0c2a1b2c3d4e5f60012', status: 'failed', queuePosition: null, error: 'x'.repeat(300), outfitId: null, outfitTitle: null, feature: 'posterImport', attachmentCount: 3 }),
+    makeJob({ id: '64b7f0c2a1b2c3d4e5f60013', status: 'done', queuePosition: null, outfitTitle: null }),
   ];
 
-  it('renders rows with feature names, outfit link, duration and a shortened error', () => {
+  it('renders rows with feature names, the outfit title as a link, duration and a shortened error', () => {
     render(<AiJobsTable items={items} filtered={false} timeZone="Asia/Ho_Chi_Minh" />);
     const rows = screen.getAllByRole('row');
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
     expect(within(rows[1]!).getByText('Viết nội dung outfit')).toBeInTheDocument();
-    expect(within(rows[1]!).getByRole('link', { name: 'Mở outfit' })).toHaveAttribute('href', `/admin/outfits/${OUTFIT_ID}`);
+    expect(within(rows[1]!).getByRole('link', { name: 'Áo khoác đi làm' })).toHaveAttribute('href', `/admin/outfits/${OUTFIT_ID}`);
     expect(within(rows[1]!).getByText('12 giây')).toBeInTheDocument();
     expect(within(rows[2]!).getByText('3 ảnh')).toBeInTheDocument();
     expect(within(rows[2]!).getByText(`${'x'.repeat(120)}…`)).toBeInTheDocument();
     expect(within(rows[2]!).getByRole('button', { name: /^Chạy lại: Nhập từ poster lúc / })).toBeInTheDocument();
     expect(within(rows[1]!).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(rows[3]!).getByText('Outfit đã xoá')).toBeInTheDocument();
+    expect(within(rows[3]!).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('shows the empty and no-match sentences', () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { OpsStepKey, OutfitOpsDto, OutfitStatus } from '@under30ss/shared';
+import type { AiStatusDto, OpsStepKey, OutfitOpsDto, OutfitStatus } from '@under30ss/shared';
 import { buildStepFacts, type FactItem } from '@/lib/ops/ops-facts';
 import { buildOpsNotices, type HandoffItem } from '@/lib/ops/ops-notices';
 import type { PromptItem } from '@/lib/ops/image-prompts';
@@ -36,10 +36,11 @@ export interface OpsWorkspaceProps {
   timeZone: string;
   /** Today (YYYY-MM-DD) in the admin time zone, computed on the server. */
   today: string;
+  aiStatus: AiStatusDto | null;
 }
 
 /** Holds the saved operations record so the progress, the notices and the content form stay in step. */
-export function OpsWorkspace({ outfit, initialOps, siteUrl, timeZone, today }: OpsWorkspaceProps) {
+export function OpsWorkspace({ outfit, initialOps, siteUrl, timeZone, today, aiStatus }: OpsWorkspaceProps) {
   const [ops, setOps] = useState(initialOps);
   const notices = buildOpsNotices({ number: outfit.number, status: outfit.status, steps: ops.steps, metricsDueOn: ops.metricsDueOn, today });
   const shotItems = outfit.items.filter((item) => !item.hidden);
@@ -87,6 +88,7 @@ export function OpsWorkspace({ outfit, initialOps, siteUrl, timeZone, today }: O
         ops={ops}
         siteUrl={siteUrl}
         today={today}
+        aiStatus={aiStatus}
         onSaved={setOps}
       />
       <OpsPromptsPanel items={shotItems} />
