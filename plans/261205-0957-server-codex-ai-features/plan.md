@@ -25,7 +25,7 @@ Thêm 4 tính năng AI vào admin, theo thứ tự rẻ trước: (1) nháp capt
 | 4 | [Hàng đợi job, ảnh đính kèm, UI job dùng chung](./phase-04-api-job-queue-and-job-ui.md) | 9h | Done |
 | 5 | [Smoke thật với provider](./phase-05-live-smoke-test.md) — chặn đến khi nhập key mới | 2h | Blocked |
 | 6 | [TN1: AI viết nháp bộ nội dung](./phase-06-feature-content-draft.md) | 4h | Done (code; nghiệm thu thật chờ P5) |
-| 7 | [TN4: AI điền prompt ảnh](./phase-07-feature-image-prompts.md) | 4h | Pending |
+| 7 | [TN4: AI điền prompt ảnh](./phase-07-feature-image-prompts.md) | 4h | Done (code; nghiệm thu thật chờ P5) |
 | 8 | [TN2: AI kiểm ảnh (Duyệt 2)](./phase-08-feature-image-check.md) | 5h | Pending |
 | 9 | [TN3: nhập poster trên web](./phase-09-feature-poster-import-web.md) | 11h | Pending |
 | 10 | [Kiểm thử, tài liệu, triển khai](./phase-10-tests-docs-deploy.md) | 6h | Pending |
