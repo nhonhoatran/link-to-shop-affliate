@@ -14,6 +14,7 @@ export interface WordRow {
 
 export interface SheetSyncValues {
   autoSyncEnabled: boolean;
+  dailyReportEnabled: boolean;
   healthCheckEnabled: boolean;
   removedRowAction: RemovedRowAction;
   publishStatusWords: WordRow[];
@@ -30,6 +31,7 @@ export const fromAdminSheetSync = (saved: SheetSyncSettings | undefined): SheetS
   const settings = saved ?? DEFAULT_SHEET_SYNC_SETTINGS;
   return {
     autoSyncEnabled: settings.autoSyncEnabled,
+    dailyReportEnabled: settings.dailyReportEnabled,
     healthCheckEnabled: settings.healthCheckEnabled,
     removedRowAction: settings.removedRowAction,
     publishStatusWords: settings.publishStatusWords.map((word) => newWordRow(word)),
@@ -51,6 +53,7 @@ const toNumberEntries = (numbers: SheetSyncValues['numbers']): [SheetSyncNumberK
 
 export const toSheetSyncInput = (values: SheetSyncValues): SheetSyncSettingsInput => ({
   autoSyncEnabled: values.autoSyncEnabled,
+  dailyReportEnabled: values.dailyReportEnabled,
   healthCheckEnabled: values.healthCheckEnabled,
   removedRowAction: values.removedRowAction,
   publishStatusWords: toWords(values.publishStatusWords),

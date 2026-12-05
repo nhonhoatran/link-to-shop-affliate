@@ -54,6 +54,25 @@ describe('Settings › Tự động & cảnh báo', () => {
     await waitFor(() => expect(screen.getByLabelText(INTERVAL)).toHaveValue('15'));
   });
 
+  it('turns the daily report on from its panel, separately from the auto sync', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue(jsonResponse(base));
+    render(<SettingsForm initial={base} initialTab="automation" />);
+
+    const daily = within(screen.getByRole('region', { name: 'Báo cáo hằng ngày' })).getByLabelText('Bật báo cáo & cảnh báo hằng ngày');
+    expect(daily).not.toBeChecked();
+    await user.click(daily);
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentSheetSync()).toEqual({ ...DEFAULT_SHEET_SYNC_SETTINGS, dailyReportEnabled: true });
+  });
+
+  it('says the snapshot retention also covers the daily reports', () => {
+    render(<SettingsForm initial={base} initialTab="automation" />);
+    expect(screen.getByText(/cả số liệu sản phẩm lẫn báo cáo hằng ngày/)).toBeInTheDocument();
+  });
+
   it('leaves a blank number out so the server uses its default', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse(base));

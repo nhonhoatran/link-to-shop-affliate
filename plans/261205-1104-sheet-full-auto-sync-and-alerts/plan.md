@@ -70,5 +70,5 @@ Chủ repo giao chọn theo best practice; giữ nguyên mặc định bên dư�
 4. "Thứ tự trong collection": web hiện xếp outfit trong BST theo mới nhất (`public-collection-service.ts:59`); mặc định chỉ dùng để chọn ảnh bìa. Cần hiển thị theo thứ tự Sheet → phase riêng.
 5. Đổi "Link trang" của BST sau khi đã tạo: mặc định giữ slug cũ (tránh gãy link) + cảnh báo.
 6. "Ngày đăng": mặc định không ghi vào web (chỉ kiểm định dạng). Có map vào `ops.content.postedAt`?
-7. Hoa hồng tiềm năng tính từ lượt bán toàn shop có hữu ích không, hay ẩn đi?
+7. Hoa hồng tiềm năng tính từ lượt bán toàn shop có hữu ích không, hay ẩn đi? → Đã chốt: giữ, nhãn "hoa hồng tiềm năng (ước tính theo số bán toàn shop)" (P8).
 8. Cần nút "Bỏ qua" cảnh báo (false positive) không? Mặc định chưa có, cảnh báo chỉ tự đóng.

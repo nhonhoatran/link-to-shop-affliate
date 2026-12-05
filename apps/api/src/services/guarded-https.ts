@@ -4,7 +4,7 @@ import net, { BlockList } from 'node:net';
 import type { ClientRequest, IncomingMessage } from 'node:http';
 
 /** Why a guarded request stopped; callers translate this into their own user-facing wording. */
-export type GuardedFailure = 'not-https' | 'blocked' | 'connect' | 'timeout' | 'too-many-redirects' | 'too-large';
+export type GuardedFailure = 'not-https' | 'blocked' | 'connect' | 'not-found' | 'timeout' | 'too-many-redirects' | 'too-large';
 
 export class GuardedHttpError extends Error {
   constructor(public readonly reason: GuardedFailure) {
@@ -140,7 +140,8 @@ export const guardedGet = async <T>(
         (response) => resolve({ response, req }),
       );
       active = req;
-      req.on('error', () => reject(new GuardedHttpError('connect')));
+      // ENOTFOUND = the name does not exist (EAI_AGAIN, a temporary DNS failure, stays a plain connect error).
+      req.on('error', (error: NodeJS.ErrnoException) => reject(new GuardedHttpError(error.code === 'ENOTFOUND' ? 'not-found' : 'connect')));
       req.end();
     });
 

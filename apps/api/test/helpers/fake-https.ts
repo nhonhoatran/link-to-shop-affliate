@@ -12,6 +12,8 @@ export interface FakeResponse {
   chunks?: Buffer[];
   /** Never answers (timeout tests). */
   hang?: boolean;
+  /** Fails the request with this socket error code (e.g. ECONNRESET) instead of answering. */
+  errorCode?: string;
 }
 
 export interface FakeNetwork {
@@ -46,6 +48,7 @@ export const createFakeNetwork = (dnsMap: Record<string, string[]>, routes: Reco
     const route = routes[key];
     if (!route) return void req.emit('error', new Error(`no route for ${key}`));
     if (route.hang) return;
+    if (route.errorCode) return void req.emit('error', Object.assign(new Error(route.errorCode), { code: route.errorCode }));
     const response = Readable.from(route.chunks ?? []) as unknown as IncomingMessage;
     Object.assign(response, { statusCode: route.status ?? 200, headers: route.headers ?? {} });
     responses.push(response);

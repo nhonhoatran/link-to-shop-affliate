@@ -6,6 +6,13 @@ export function SettingsAutomationDailyFields(props: SettingsAutomationFieldsPro
   const { values, onChange } = props;
   return (
     <AdminPanel id="settings-sheet-daily" title="Báo cáo hằng ngày">
+      <SettingsCheckboxField
+        id="settings-sheet-daily-enabled"
+        label="Bật báo cáo & cảnh báo hằng ngày"
+        hint="Bật để mỗi ngày, sau giờ bên dưới, hệ thống tự chụp số liệu sản phẩm, lập báo cáo và báo giá đổi, sắp hết hàng, link chết. Chạy được cả khi đồng bộ tự động đang tắt."
+        checked={values.dailyReportEnabled}
+        onChange={(dailyReportEnabled) => onChange({ dailyReportEnabled })}
+      />
       <SettingsAutomationNumberField name="dailyReportHour" {...props} />
       <SettingsCheckboxField
         id="settings-sheet-sync-health-check"

@@ -16,6 +16,7 @@ export interface SeedItem {
   price?: number;
   isFlashSale?: boolean;
   affiliateUrl?: string;
+  hidden?: boolean;
 }
 
 /** Inserts straight into Mongo so tests control `number`, `status` and `updatedAt`. */
@@ -37,6 +38,7 @@ export const seedOutfit = async (
       ...(item.price !== undefined ? { price: item.price } : {}),
       ...(item.isFlashSale ? { isFlashSale: true } : {}),
       ...(item.affiliateUrl !== undefined ? { affiliateUrl: item.affiliateUrl } : {}),
+      ...(item.hidden ? { hidden: true } : {}),
     })),
   });
   return String(record._id);

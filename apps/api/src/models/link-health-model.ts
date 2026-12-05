@@ -19,6 +19,8 @@ export interface LinkHealthDoc {
   lastStatus: LinkHealthStatus;
   lastHttpStatus?: number;
   lastCheckedAt: Date;
+  /** Last probe that counted as a failure; a failure day is counted once however often the job reruns that day. */
+  lastFailedAt?: Date;
 }
 
 const linkHealthSchema = new Schema<LinkHealthDoc>(
@@ -30,6 +32,7 @@ const linkHealthSchema = new Schema<LinkHealthDoc>(
     lastStatus: { type: String, enum: LINK_HEALTH_STATUSES, required: true },
     lastHttpStatus: Number,
     lastCheckedAt: { type: Date, required: true },
+    lastFailedAt: Date,
   },
   { collection: 'link_health', timestamps: false },
 );

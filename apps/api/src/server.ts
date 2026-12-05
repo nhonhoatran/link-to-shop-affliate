@@ -3,6 +3,7 @@ import { getEnv } from './config/env-config';
 import { connectMongo, disconnectMongo } from './db/mongo-connection';
 import { loadDotenv } from './lib/load-dotenv';
 import { startSheetAutomation, stopSheetAutomation } from './services/automation/sheet-automation-scheduler';
+import { createDailyJob } from './services/daily/daily-job-service';
 import { warmUpDummyHash } from './services/password-service';
 import { createRevalidator } from './services/revalidate-web-service';
 import { backfillSearchText, formatBackfillSummary } from './services/search-text-backfill-service';
@@ -24,7 +25,7 @@ const main = async (): Promise<void> => {
     (error: unknown) => console.error('[api] searchText backfill failed:', error instanceof Error ? error.message : error),
   );
 
-  startSheetAutomation(ctx);
+  startSheetAutomation(ctx, [createDailyJob(ctx.env)]);
 
   const shutdown = (signal: string): void => {
     console.log(`[api] ${signal} received, shutting down`);

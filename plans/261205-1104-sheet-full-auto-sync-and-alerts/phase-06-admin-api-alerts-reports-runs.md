@@ -77,6 +77,7 @@ Rollback: revert commit (chỉ thêm route).
 
 - Mount trong router `admin` sau `requireAdmin`; POST đi qua `createOriginCheck` toàn cục (`create-app.ts:42-49`). Đường dẫn khai báo trong `API_PATHS` (P1).
 - Escape regex cho `q`; không trả `sheetSource` URL ngoài phạm vi admin.
+- Từ review P5 (2026-12-05): `AutomationStatusDto` thêm `dailyReportEnabled` (để P8 hiện "báo cáo ngày đang tắt"); tick scheduler đang trả `'disabled'` khi `autoSyncEnabled=false` dù job ngày bật — sửa nhãn kết quả cho đúng (vd tách sync/daily). `POST …/daily-runs` gọi `runDailyJob(ctx, { trigger: 'manual', … })` **trong lease `sheet-automation`** (như nút sync tay), chạy được cả khi `dailyReportEnabled` tắt.
 
 ## Next Steps
 

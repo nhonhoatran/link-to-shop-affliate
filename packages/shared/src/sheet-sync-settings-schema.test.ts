@@ -11,7 +11,7 @@ describe('sheet sync settings', () => {
     for (const raw of [undefined, null, 'x', 5, [], {}]) expect(resolveSheetSyncSettings(raw)).toEqual(DEFAULT_SHEET_SYNC_SETTINGS);
     expect(DEFAULT_SHEET_SYNC_SETTINGS).toMatchObject({
       autoSyncEnabled: false, syncIntervalMinutes: 30, publishStatusWords: ['Đã đăng'], removedRowAction: 'draft',
-      maxUnpublishPerRun: 3, maxImageFetchesPerRun: 20, imageRetryHours: 6, dailyReportHour: 7, healthCheckEnabled: true,
+      maxUnpublishPerRun: 3, maxImageFetchesPerRun: 20, imageRetryHours: 6, dailyReportEnabled: false, dailyReportHour: 7, healthCheckEnabled: true,
       healthCheckDelayMs: 1500, deadAfterFailedDays: 2, lowStockThreshold: 10, virtualStockThreshold: 1_000_000,
       virtualStockKeywords: ['số ảo'], priceChangeAlertPercent: 10, snapshotRetentionDays: 180,
       resolvedAlertRetentionDays: 90, syncRunRetentionDays: 30,
@@ -22,9 +22,10 @@ describe('sheet sync settings', () => {
   it('keeps valid stored fields and falls back per field for broken ones without throwing', () => {
     const resolved = resolveSheetSyncSettings({
       autoSyncEnabled: true, syncIntervalMinutes: 2, publishStatusWords: [], removedRowAction: 'delete',
-      dailyReportHour: 9, lowStockThreshold: 'many', unknownField: 1,
+      dailyReportEnabled: 'yes', dailyReportHour: 9, lowStockThreshold: 'many', unknownField: 1,
     });
     expect(resolved).toEqual({ ...DEFAULT_SHEET_SYNC_SETTINGS, autoSyncEnabled: true, dailyReportHour: 9 });
+    expect(resolveSheetSyncSettings({ dailyReportEnabled: true }).dailyReportEnabled).toBe(true);
   });
 
   it.each([
@@ -33,7 +34,7 @@ describe('sheet sync settings', () => {
     ['dailyReportHour', 24], ['healthCheckDelayMs', 199], ['deadAfterFailedDays', 8],
     ['lowStockThreshold', 1_000_001], ['virtualStockThreshold', 999], ['priceChangeAlertPercent', 0],
     ['snapshotRetentionDays', 6], ['resolvedAlertRetentionDays', 366], ['syncRunRetentionDays', 0],
-    ['removedRowAction', 'delete'], ['autoSyncEnabled', 'yes'],
+    ['removedRowAction', 'delete'], ['autoSyncEnabled', 'yes'], ['dailyReportEnabled', 1],
   ])('rejects %s = %s', (field, value) => {
     expect(sheetSyncSettingsInputSchema.safeParse({ [field]: value }).success).toBe(false);
   });

@@ -27,7 +27,7 @@ Chế độ **Cảnh báo** (mặc định):
 - Mỗi dòng: nhãn mức (màu + chữ, không chỉ màu), câu mô tả dễ hiểu, "Cách sửa" (vd "Mở Sheet tab 1. outfit, dòng 7, điền cột Ảnh mẫu"), đối tượng là link (SP → trang SP, outfit → trang sửa, dòng Sheet → mở Sheet), lần đầu thấy / lần cuối thấy. Cảnh báo tồn kho liệt kê outfit chứa SP (số + tên + trạng thái, link).
 - Trống → "Không có gì cần xử lý" + thời điểm kiểm gần nhất.
 
-Chế độ **Báo cáo ngày**: chọn ngày bằng nút ‹ ngày trước / ngày sau ›; thẻ tổng (lượt bán tăng, hoa hồng tiềm năng — có chú thích "theo lượt bán toàn shop, không phải thu nhập thật", SP tăng/giảm giá, hết hàng, sắp hết, link chưa xác minh); bảng SP: mã, tên, giá trước → sau (%), đã bán trước → sau (+), tồn (hoặc "ảo"), hoa hồng tiềm năng; sắp xếp bằng link tiêu đề cột.
+Chế độ **Báo cáo ngày**: chọn ngày bằng nút ‹ ngày trước / ngày sau ›; thẻ tổng (lượt bán tăng, hoa hồng tiềm năng — nhãn đã chốt (câu hỏi mở #7, 2026-12-05): **"hoa hồng tiềm năng (ước tính theo số bán toàn shop)"**, giữ hiển thị, dùng đúng nhãn này ở thẻ tổng và tiêu đề cột; SP tăng/giảm giá, hết hàng, sắp hết, link chưa xác minh); bảng SP: mã, tên, giá trước → sau (%), đã bán trước → sau (+), tồn (hoặc "ảo"), hoa hồng tiềm năng; sắp xếp bằng link tiêu đề cột.
 
 Chế độ **Lịch sử đồng bộ**: bảng lượt chạy (loại, kích hoạt, bắt đầu, thời lượng, trạng thái, tạo/sửa/lỗi); bấm → `/admin/alerts/runs/[id]`: đếm theo tab + danh sách issue lọc theo tab/mức.
 

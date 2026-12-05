@@ -9,7 +9,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Pending. Phụ thuộc: P2 (P3/P4 để có dữ liệu outfit liên quan).
+- Priority: P1. Status: Done (2026-12-05). Phụ thuộc: P2 (P3/P4 để có dữ liệu outfit liên quan).
 - Việc hằng ngày, chạy 1 lần/ngày sau `dailyReportHour`: snapshot SP → báo cáo chênh lệch → cảnh báo giá (c), tồn kho (d), link/ảnh chết (b) → dọn dữ liệu cũ.
 
 ## Key Insights
@@ -60,13 +60,13 @@ Sửa: `apps/api/src/services/outfit-link-check-service.ts` (import probe), `app
 
 ## Todo List
 
-- [ ] Tồn kho ảo
-- [ ] Snapshot + báo cáo ngày
-- [ ] Cảnh báo giá + tồn kho (+ outfit liên quan)
-- [ ] Tách url probe, test cũ xanh
-- [ ] Kiểm link/ảnh tuần tự + link_health
-- [ ] Dọn dữ liệu
-- [ ] Nối scheduler + test giờ
+- [x] Tồn kho ảo
+- [x] Snapshot + báo cáo ngày
+- [x] Cảnh báo giá + tồn kho (+ outfit liên quan)
+- [x] Tách url probe, test cũ xanh
+- [x] Kiểm link/ảnh tuần tự + link_health
+- [x] Dọn dữ liệu
+- [x] Nối scheduler + test giờ
 
 ## Success Criteria
 
@@ -94,3 +94,21 @@ Rollback: `healthCheckEnabled=false` tắt phần mạng; revert commit không �
 ## Next Steps
 
 P6 mở API đọc cảnh báo/báo cáo/lượt chạy.
+
+## Quyết định khi làm (2026-12-05)
+
+- Scheduler hook: `createDailyJob(env, clock?)` (`daily-job-service.ts`) trả `AutomationJob`; `server.ts` gọi `startSheetAutomation(ctx, [createDailyJob(ctx.env)])`. `runDailyJob(ctx, { trigger?, renew?, now?, sleep? })` export cho nút tay P6 (trigger `manual`); chạy lại cùng ngày ghi đè, không nhân đôi.
+- `daily_reports` được lưu **cuối cùng** (sau cảnh báo + kiểm link, kèm `openAlerts` và `unverifiedLinks` cuối): có báo cáo = job ngày đã chạy xong; bị ngắt (RunAbortedError) thì không có báo cáo, tick sau làm lại cả ngày. `isDue` = giờ địa phương (`ADMIN_TIME_ZONE`) ≥ `dailyReportHour` và chưa có báo cáo hôm nay; không phụ thuộc `autoSyncEnabled`.
+- Run `kind: daily`: `ok` / `partial` (có bước lỗi, `error` ghi tên bước) / `failed` (bị ngắt). `tabs`/`issues` để trống.
+- Cảnh báo: scope `daily:price|stock|links`. Subject SP: `{kind:product, key: code}`; outfit: `{kind:outfit, key: _id của outfit}` (ảnh mẫu Drive). `details.outfits` = `[{id, number?, title, status}]`. URL không đưa vào cảnh báo (Drive có thể mang id riêng).
+- `link_health`: số ngày lỗi đếm theo **ngày lịch** (chạy lại cùng ngày không cộng thêm); `unverified` không cộng không reset; 200 trả `text/*` cho ảnh = `unverified`. Chỉ http**s** mới là đích kiểm. Dọn `link_health` không còn đích chỉ khi lượt kiểm chạy đủ.
+- Báo cáo: `soldDelta` của dòng giữ nguyên (có thể âm); tổng và hoa hồng tiềm năng chỉ tính phần tăng. Đơn vị hoa hồng trống hoặc chưa rõ → không có `potentialCommission` (UI ghi "chưa rõ đơn vị"). Dòng báo cáo gồm mọi SP trong snapshot ngày.
+- `pruneFailures` (`sheet_image_failures`) vẫn do P3 dọn trong bước outfit; retention P5 không đụng.
+- Sau review (2026-12-05): thêm setting `dailyReportEnabled` (mặc định `false`, công tắc "Bật báo cáo & cảnh báo hằng ngày" ở panel Báo cáo hằng ngày); `isDue` chỉ đúng khi bật, độc lập `autoSyncEnabled`; `runDailyJob` chạy tay vẫn được khi tắt. Lượt `schedule` hôm nay đã kết thúc `ok`/`partial` mà không có báo cáo (bước lỗi) → không tự chạy lại mỗi tick (tránh dội ~60 request mỗi phút), chờ ngày sau hoặc chạy tay; lượt `failed` (bị ngắt) vẫn làm lại. `link_health.lastFailedAt` để một ngày lỗi chỉ đếm 1 lần kể cả khi xen probe `unverified` trong ngày.
+- Chốt sau review (2026-12-05):
+  - Kiểm link/ảnh hằng ngày chỉ tính **lỗi** khi có bằng chứng rõ: HTTP 404, 410, hoặc tên miền không tồn tại (`ENOTFOUND` → lý do mới `not-found` trong `guarded-https`). Mọi trường hợp khác không phải 2xx/3xx cuối (403, 429, 5xx kể cả 503 challenge, timeout, reset kết nối, vượt số lần chuyển hướng, ảnh trả HTML, không phải https/địa chỉ nội bộ) → `unverified`. Vẫn lưu `lastHttpStatus`. Áp dụng qua `checkLinkHealth`/`probeImageHealth`; nút kiểm link tay ở ops (`checkLink`) giữ quy tắc cũ.
+  - `daily_reports` dọn cùng mốc `snapshotRetentionDays` (không thêm setting); gợi ý trường này trên `/settings` ghi rõ áp dụng cho cả báo cáo hằng ngày.
+  - Món `hidden` trong outfit không làm SP thành đích kiểm link (khớp `loadOutfitUsage`).
+  - Lượt `partial` không có báo cáo chờ hôm sau hoặc chạy tay — không thêm setting thử lại.
+  - Cùng một URL nằm ở 2 loại đích (vd ảnh SP trùng link affiliate SP khác): chỉ giữ loại gặp trước, subject của loại sau không có cảnh báo — chấp nhận (hiếm), để nguyên.
+  - `AutomationStatusDto.dailyReportEnabled` + nhãn tick `'disabled'` → P6.

@@ -36,7 +36,11 @@ export const SHEET_SYNC_NUMBER_FIELDS: Record<SheetSyncNumberKey, NumberFieldCop
   lowStockThreshold: { label: 'Báo sắp hết hàng khi tồn kho còn', unit: 'sản phẩm trở xuống' },
   virtualStockThreshold: { label: 'Tồn kho được coi là số ảo', unit: 'sản phẩm trở lên' },
   priceChangeAlertPercent: { label: 'Báo khi giá thay đổi từ', unit: '%' },
-  snapshotRetentionDays: { label: 'Giữ số liệu hằng ngày của sản phẩm', unit: 'ngày' },
+  snapshotRetentionDays: {
+    label: 'Giữ số liệu hằng ngày của sản phẩm',
+    unit: 'ngày',
+    hint: 'Áp dụng cho cả số liệu sản phẩm lẫn báo cáo hằng ngày: cái nào cũ hơn số ngày này thì tự xoá.',
+  },
   resolvedAlertRetentionDays: { label: 'Giữ cảnh báo đã hết', unit: 'ngày' },
   syncRunRetentionDays: { label: 'Giữ lịch sử đồng bộ', unit: 'ngày' },
 };
