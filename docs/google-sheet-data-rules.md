@@ -290,7 +290,7 @@ Hiện chưa có nút "Bỏ qua" cảnh báo. Cảnh báo sai (nếu có) chỉ 
 
 ## Bảng loại cảnh báo
 
-Mười ba loại cảnh báo. Tên loại (cột đầu) là mã dùng trong hệ thống và trong lịch sử đồng bộ. Thông báo là nội dung thực tế hiện trên trang.
+Mười hai loại cảnh báo. Tên loại (cột đầu) là mã dùng trong hệ thống và trong lịch sử đồng bộ. Thông báo là nội dung thực tế hiện trên trang.
 
 ### Dữ liệu Sheet
 

@@ -16,7 +16,7 @@ describe('anchorToRatio', () => {
 describe('buildMappingTsv', () => {
   it('starts with the SOP header', () => {
     expect(buildMappingTsv(15, []).split('\n')).toEqual([MAPPING_TSV_HEADER.join('\t')]);
-    expect(MAPPING_TSV_HEADER.join('\t')).toBe('Mã outfit\tMã SP\tBiến thể\tThứ tự\tTên hiển thị\tCó trên lookbook\tX\tY');
+    expect(MAPPING_TSV_HEADER.join('\t')).toBe('Mã outfit\tMã SP\tBiến thể\tThứ tự\tTên hiển thị\tCó trên lookbook\tBên\tX\tY');
   });
 
   it('writes one row per item, hidden ones flagged "Không", empty X/Y without an anchor', () => {
@@ -26,8 +26,8 @@ describe('buildMappingTsv', () => {
         item({ productCode: 'P23', name: 'Ẩn', order: 1, hidden: true }),
       ]),
     );
-    expect(rows[1]).toEqual(['15', 'P1', 'Kem', '1', 'Blazer', 'Có', '0.503', '0.223']);
-    expect(rows[2]).toEqual(['15', 'P23', '', '2', 'Ẩn', 'Không', '', '']);
+    expect(rows[1]).toEqual(['15', 'P1', 'Kem', '1', 'Blazer', 'Có', 'trái', '0.503', '0.223']);
+    expect(rows[2]).toEqual(['15', 'P23', '', '2', 'Ẩn', 'Không', 'trái', '', '']);
   });
 
   it('numbers the order 1..n in reading order (left column, then right), regardless of stored order values', () => {
@@ -39,17 +39,17 @@ describe('buildMappingTsv', () => {
         item({ name: 'L1', order: 2 }),
       ]),
     ).slice(1);
-    expect(rows.map((row) => [row[4], row[3]])).toEqual([
-      ['L1', '1'],
-      ['L2', '2'],
-      ['R1', '3'],
-      ['R2', '4'],
+    expect(rows.map((row) => [row[4], row[3], row[6]])).toEqual([
+      ['L1', '1', 'trái'],
+      ['L2', '2', 'trái'],
+      ['R1', '3', 'phải'],
+      ['R2', '4', 'phải'],
     ]);
   });
 
   it('keeps tabs and line breaks out of the cells and leaves the outfit code empty without a number', () => {
     const [, row] = lines(buildMappingTsv(undefined, [item({ name: 'Áo\tdài\nxanh' })]));
-    expect(row).toHaveLength(8);
+    expect(row).toHaveLength(9);
     expect(row![0]).toBe('');
     expect(row![4]).toBe('Áo dài xanh');
   });

@@ -84,12 +84,12 @@ describe('copy mapping for the Sheet', () => {
     await user.click(within(rowOf('Bước 4')).getByRole('button', { name: 'Sao chép mapping cho Sheet' }));
     const tsv = writeText.mock.calls[0]![0] as string;
     const lines = tsv.split('\n');
-    expect(lines[0]).toBe('Mã outfit\tMã SP\tBiến thể\tThứ tự\tTên hiển thị\tCó trên lookbook\tX\tY');
+    expect(lines[0]).toBe('Mã outfit\tMã SP\tBiến thể\tThứ tự\tTên hiển thị\tCó trên lookbook\tBên\tX\tY');
     expect(lines).toHaveLength(4);
-    expect(lines[1]).toBe('15\tP1\tKem\t1\tÁo blazer\tCó\t0.503\t0.2');
+    expect(lines[1]).toBe('15\tP1\tKem\t1\tÁo blazer\tCó\ttrái\t0.503\t0.2');
     // "Thứ tự" counts across both columns in reading order: the right-column item comes third.
-    expect(lines[3]).toBe('15\tP2\t\t3\tGiày\tCó\t0.4\t0.9');
-    expect(lines[2]).toContain('\tKhông\t\t');
+    expect(lines[3]).toBe('15\tP2\t\t3\tGiày\tCó\tphải\t0.4\t0.9');
+    expect(lines[2]).toMatch(/\tKhông\t(trái|phải)\t\t$/);
     Reflect.deleteProperty(navigator, 'clipboard');
   });
 });
