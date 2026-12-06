@@ -8,7 +8,7 @@
 
 ## Overview
 
-- Priority: P1. Status: **Blocked** — chờ chủ repo nhập API key mới trong Settings › AI (không dùng key từng xuất hiện trong hội thoại, xem `plans/reports/research-261118-ai-folder-to-collections.md` dòng 28–36).
+- Priority: P1. Status: **Tạm dừng** (task đóng 2026-12-06, không triển khai AI). Trước đó: Blocked — chờ chủ repo nhập API key mới trong Settings › AI (không dùng key từng xuất hiện trong hội thoại, xem `plans/reports/research-261118-ai-folder-to-collections.md` dòng 28–36).
 - Xác minh trên provider thật các giả định mà test với Codex giả không chứng minh được, và đo tài nguyên.
 
 ## Key Insights

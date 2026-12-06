@@ -7,7 +7,7 @@
 
 ## Overview
 
-- Priority: P1. Status: Pending. Phụ thuộc: P1–P9.
+- Priority: P1. Status: Tạm dừng — task đóng 2026-12-06, không triển khai AI. Phụ thuộc: P1–P9.
 - Chạy toàn bộ kiểm thử, review độc lập, kiểm UI, cập nhật tài liệu, triển khai production và nghiệm thu thật trên server.
 
 ## Key Insights

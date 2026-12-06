@@ -1,7 +1,7 @@
 ---
 title: "AI trên server qua Codex CLI: nội dung, prompt ảnh, kiểm ảnh, nhập poster"
 description: "Codex CLI chạy trong container ai-worker cô lập; 4 tính năng AI trong admin chỉ tạo NHÁP, cấu hình toàn bộ trên Settings › AI."
-status: in-progress
+status: paused
 priority: P2
 effort: 58h
 branch: main
@@ -10,6 +10,8 @@ created: 2026-12-05
 ---
 
 # AI trên server qua Codex CLI
+
+> **Tạm đóng (2026-12-06):** dừng triển khai AI theo quyết định của chủ repo. Code P1–P4, P6–P9 đã lên `main` và đang chạy trên server, nhưng worker AI không build, không chạy, không có `AI_WORKER_TOKEN`; các nút AI trong admin hiện lý do không dùng được. P5 và P10 không làm tiếp. Mở lại khi cần: làm P5 (bật `swapaccount=1` trong GRUB, khởi động lại máy, đặt `memswap_limit` cho `ai-worker`, rồi nhập API key mới trên Settings › AI) rồi P10. Chi tiết server: `reports/ai-live-smoke-server-kernel.md`.
 
 ## Overview
 
@@ -23,12 +25,12 @@ Thêm 4 tính năng AI vào admin, theo thứ tự rẻ trước: (1) nháp capt
 | 2 | [Settings › AI (API + tab web)](./phase-02-ai-settings.md) | 5h | Done |
 | 3 | [Container `ai-worker` + compose cô lập](./phase-03-ai-worker-container.md) | 6h | Done |
 | 4 | [Hàng đợi job, ảnh đính kèm, UI job dùng chung](./phase-04-api-job-queue-and-job-ui.md) | 9h | Done |
-| 5 | [Smoke thật với provider](./phase-05-live-smoke-test.md) — chặn đến khi nhập key mới | 2h | Blocked |
+| 5 | [Smoke thật với provider](./phase-05-live-smoke-test.md) — chặn đến khi nhập key mới | 2h | Tạm dừng (task đóng 2026-12-06) |
 | 6 | [TN1: AI viết nháp bộ nội dung](./phase-06-feature-content-draft.md) | 4h | Done (code; nghiệm thu thật chờ P5) |
 | 7 | [TN4: AI điền prompt ảnh](./phase-07-feature-image-prompts.md) | 4h | Done (code; nghiệm thu thật chờ P5) |
 | 8 | [TN2: AI kiểm ảnh (Duyệt 2)](./phase-08-feature-image-check.md) | 5h | Done (code; nghiệm thu thật chờ P5) |
 | 9 | [TN3: nhập poster trên web](./phase-09-feature-poster-import-web.md) | 11h | Done (code; nghiệm thu thật chờ P5) |
-| 10 | [Kiểm thử, tài liệu, triển khai](./phase-10-tests-docs-deploy.md) | 6h | Pending |
+| 10 | [Kiểm thử, tài liệu, triển khai](./phase-10-tests-docs-deploy.md) | 6h | Tạm dừng (task đóng 2026-12-06) |
 
 Sở hữu file: [file-ownership-matrix.md](./file-ownership-matrix.md).
 
