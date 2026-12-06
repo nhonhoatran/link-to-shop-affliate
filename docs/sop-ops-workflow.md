@@ -391,7 +391,7 @@ Dòng thông tin tự động dưới mỗi mốc, tính từ dữ liệu đang 
 
 Nút ở mốc Bước 4 (`apps/web/src/lib/ops/ops-mapping-tsv.ts`, dùng `CopyTextButton`). Nội dung là TSV:
 
-- Tiêu đề: `Mã outfit`, `Mã SP`, `Biến thể`, `Thứ tự`, `Tên hiển thị`, `Có trên lookbook`, `X`, `Y`.
+- Tiêu đề: `Mã outfit`, `Mã SP`, `Biến thể`, `Thứ tự`, `Tên hiển thị`, `Có trên lookbook`, `Bên`, `X`, `Y`. Đúng thứ tự cột của tab `2. outfit_product`, nên dán đè lên các cột đó không bị lệch. Cột `Bên` ghi `trái` hoặc `phải`.
 - Mỗi món một dòng, kể cả món ẩn (cột "Có trên lookbook" ghi `Không`).
 - Thứ tự theo vị trí trên poster: cột trái từ trên xuống, rồi đến cột phải. "Thứ tự" đánh số 1..n liên tục qua cả hai cột, không đánh lại theo từng cột.
 - X, Y là tỉ lệ 0–1 của toạ độ anchor, làm tròn tới 3 chữ số thập phân (50.3% thành 0.503; số 0 cuối bị bỏ, ví dụ 0.5). Món không có anchor để trống X, Y.
