@@ -15,6 +15,10 @@ const isTimeZone = (value: string): boolean => {
 const emptyToUndefined = (value: unknown): unknown => (typeof value === 'string' && value.trim() === '' ? undefined : value);
 // Compose passes unset optional variables as empty strings.
 const optionalText = z.preprocess(emptyToUndefined, z.string().optional());
+const pemKey = z.preprocess(
+  (value) => (typeof value === 'string' ? emptyToUndefined(value.trim().replace(/^"|"$/g, '').replace(/\\n/g, '\n').trim()) : value),
+  z.string().includes('-----BEGIN', { error: 'must be a PEM private key' }).optional(),
+);
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -73,6 +77,16 @@ export const envSchema = z.object({
   AI_WORKER_TOKEN: optionalText,
   // Safety ceiling for the request body; keep equal to the worker's own limit of the same name.
   AI_WORKER_MAX_REQUEST_MB: positiveInt.default(40),
+
+  // Dedicated affiliate metrics CLI credentials. Website Sheet imports keep their settings-based API key.
+  GOOGLE_SHEETS_SPREADSHEET_ID: optionalText,
+  GOOGLE_SERVICE_ACCOUNT_EMAIL: optionalText,
+  GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: pemKey,
+  GOOGLE_SERVICE_ACCOUNT_JSON_PATH: optionalText,
+  AFFILIATE_AI_PROVIDER: z.enum(['openrouter', 'deepseek']).default('openrouter'),
+  AFFILIATE_AI_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+  AFFILIATE_AI_API_KEY: optionalText,
+  AFFILIATE_AI_MODEL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
 
   ALLOWED_ORIGIN: z.string().min(1),
 });
