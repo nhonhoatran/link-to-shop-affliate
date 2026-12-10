@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly affiliate Google Sheet refresh
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=120
+Unit=under30ss-affiliate.service
+
+[Install]
+WantedBy=timers.target
