@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { FooterInput, PublicAnnouncementDto } from '@under30ss/shared';
 import { getPublicSettings } from '@/lib/seo/public-data-loaders';
+import { GoogleAnalytics } from './google-analytics';
 import { NAV_LABELS, SHELL_COPY } from './public-copy';
 import { buildPublicNavItems, type PublicNavItem } from './public-nav-items';
 import { SiteAnnouncementBar } from './site-announcement-bar';
@@ -10,6 +11,7 @@ import styles from './public-shell.module.css';
 
 interface ShellSettings {
   siteName: string;
+  ga4MeasurementId?: string | undefined;
   contactEmail?: string | undefined;
   contactPhone?: string | undefined;
   description: string;
@@ -24,6 +26,7 @@ async function loadShellSettings(): Promise<ShellSettings> {
     const settings = await getPublicSettings();
     return {
       siteName: settings.siteName,
+      ga4MeasurementId: settings.ga4MeasurementId,
       contactEmail: settings.contactEmail,
       contactPhone: settings.contactPhone,
       description: settings.seoDescription,
@@ -43,10 +46,11 @@ async function loadShellSettings(): Promise<ShellSettings> {
   }
 }
 
-export async function PublicShell({ children }: { children: ReactNode }) {
-  const { siteName, description, navItems, footer, announcement, contactEmail, contactPhone } = await loadShellSettings();
+export async function PublicShell({ children, enableAnalytics = false }: { children: ReactNode; enableAnalytics?: boolean }) {
+  const { ga4MeasurementId, siteName, description, navItems, footer, announcement, contactEmail, contactPhone } = await loadShellSettings();
   return (
     <div className={styles.shell}>
+      {enableAnalytics && <GoogleAnalytics measurementId={ga4MeasurementId} />}
       <a href="#main" className={styles.skipLink}>
         {SHELL_COPY.skipLink}
       </a>

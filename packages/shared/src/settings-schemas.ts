@@ -84,8 +84,11 @@ export type HomeMode = (typeof HOME_MODES)[number];
 export const DEFAULT_HOME_MODE: HomeMode = 'feed';
 export const homeModeSchema = z.enum(HOME_MODES);
 
+export const ga4MeasurementIdSchema = z.string().trim().toUpperCase().regex(/^G-[A-Z0-9]+$/);
+
 export const settingsInputSchema = z.object({
   siteName: z.string().min(1).max(80),
+  ga4MeasurementId: ga4MeasurementIdSchema.optional(),
   contactEmail: contactEmailSchema.optional(),
   contactPhone: contactPhoneSchema.optional(),
   seoTitle: z.string().min(1).max(120),
@@ -126,6 +129,7 @@ export const adminSettingsSchema = settingsInputSchema
 // The chrome fields are optional only so the type can land before the API fills them; the API always sets them.
 export const publicSettingsSchema = z.object({
   siteName: z.string(),
+  ga4MeasurementId: ga4MeasurementIdSchema.optional(),
   contactEmail: contactEmailSchema.optional(),
   contactPhone: contactPhoneSchema.optional(),
   seoTitle: z.string(),

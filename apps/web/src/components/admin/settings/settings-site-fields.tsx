@@ -6,7 +6,7 @@ import { MediaThumb } from '../media-thumb';
 import type { FieldErrors } from '../validation-messages';
 import type { SettingsFormState } from './settings-form-state';
 
-type SiteValues = Pick<SettingsFormState, 'siteName' | 'seoTitle' | 'seoDescription' | 'uploadMaxMb' | 'ogImage'>;
+type SiteValues = Pick<SettingsFormState, 'siteName' | 'ga4MeasurementId' | 'seoTitle' | 'seoDescription' | 'uploadMaxMb' | 'ogImage'>;
 
 interface SettingsSiteFieldsProps {
   values: SiteValues;
@@ -19,6 +19,21 @@ export function SettingsSiteFields({ values, errors, onChange }: SettingsSiteFie
     <AdminPanel id="settings-site" title="Thông tin site">
       <AdminFormField id="settings-site-name" label="Tên site" error={errors.siteName}>
         {(control) => <input {...control} value={values.siteName} maxLength={80} onChange={(e) => onChange({ siteName: e.target.value })} />}
+      </AdminFormField>
+      <AdminFormField
+        id="settings-ga4"
+        label="Mã đo lường Google Analytics 4"
+        hint="Dán mã G-XXXXXXXXXX để đo lượt truy cập trang công khai. Để trống để tắt."
+        error={errors.ga4MeasurementId}
+      >
+        {(control) => (
+          <input
+            {...control}
+            autoComplete="off"
+            value={values.ga4MeasurementId}
+            onChange={(e) => onChange({ ga4MeasurementId: e.target.value })}
+          />
+        )}
       </AdminFormField>
       <AdminFormField id="settings-seo-title" label="Tiêu đề SEO mặc định" error={errors.seoTitle}>
         {(control) => <input {...control} value={values.seoTitle} maxLength={120} onChange={(e) => onChange({ seoTitle: e.target.value })} />}

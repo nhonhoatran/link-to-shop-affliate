@@ -53,6 +53,7 @@ export interface GoogleSheetValues extends Record<GoogleSheetRangeKey, string> {
 
 export interface SettingsFormState {
   siteName: string;
+  ga4MeasurementId: string;
   contactEmail: string;
   contactPhone: string;
   seoTitle: string;
@@ -93,6 +94,7 @@ export const fromGoogleSheet = (saved: AdminGoogleSheetSettingsDto | undefined):
 export function fromAdminSettings(initial: AdminSettingsDto): SettingsFormState {
   return {
     siteName: initial.siteName,
+    ga4MeasurementId: initial.ga4MeasurementId ?? '',
     contactEmail: initial.contactEmail ?? '',
     contactPhone: initial.contactPhone ?? '',
     seoTitle: initial.seoTitle,
@@ -163,6 +165,7 @@ export function toSettingsInput(state: SettingsFormState): unknown {
   const privacyLabel = consent.privacyLabel.trim();
   const input: SettingsInput = {
     siteName: state.siteName,
+    ga4MeasurementId: state.ga4MeasurementId.trim() || undefined,
     contactEmail: state.contactEmail.trim(),
     contactPhone: state.contactPhone.trim(),
     seoTitle: state.seoTitle,

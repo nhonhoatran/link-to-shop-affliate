@@ -26,6 +26,22 @@ const settings = {
 };
 
 describe('SettingsForm', () => {
+  it('rejects pasted scripts and submits a normalized GA4 ID', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue(jsonResponse({}));
+    render(<SettingsForm initial={settings} />);
+    const field = screen.getByLabelText('Mã đo lường Google Analytics 4');
+    expect(field).toHaveValue('');
+    await user.type(field, '<script>');
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.clear(field);
+    await user.type(field, ' g-123abc4567 ');
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body).ga4MeasurementId).toBe('G-123ABC4567');
+  });
+
   it('lets the person remove the share image and saves without it', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));

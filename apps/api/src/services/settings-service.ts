@@ -21,6 +21,7 @@ export interface ListingSettings {
 const loadSettings = (): Promise<SettingsRecord | null> => SettingsModel.findOne({ singleton: 'site' }).lean<SettingsRecord>();
 
 const OPTIONAL_KEYS = [
+  'ga4MeasurementId',
   'contactEmail',
   'contactPhone',
   'uploadMaxMb',
@@ -55,6 +56,7 @@ export const getAdminSettings = async (env: Env): Promise<AdminSettingsDto> => {
   const { siteName, seoTitle, seoDescription, ogImage, uploadMaxMb, looksPageSize, relatedOutfitsCount, updatedAt } = stored;
   return {
     siteName,
+    ga4MeasurementId: stored.ga4MeasurementId,
     seoTitle,
     seoDescription,
     ...(ogImage ? { ogImage: { key: ogImage.key, width: ogImage.width, height: ogImage.height, url: resolveUrl(ogImage.key) } } : {}),
@@ -88,7 +90,7 @@ export const getPublicSettings = async (env: Env): Promise<PublicSettingsDto> =>
   if (!stored) return { ...getDefaultSettings(), ogImageUrl: null, ...listing, ...chrome };
   const { siteName, seoTitle, seoDescription, ogImage } = stored;
   const ogImageUrl = ogImage ? createMediaUrlResolver(env)(ogImage.key) : null;
-  return { siteName, seoTitle, seoDescription, ogImageUrl, ...listing, ...(stored.homeMode ? { homeMode: stored.homeMode } : {}), ...chrome };
+  return { siteName, seoTitle, seoDescription, ga4MeasurementId: stored.ga4MeasurementId, ogImageUrl, ...listing, ...(stored.homeMode ? { homeMode: stored.homeMode } : {}), ...chrome };
 };
 
 export const updateSettings = async (input: SettingsInput, env: Env): Promise<AdminSettingsDto> => {

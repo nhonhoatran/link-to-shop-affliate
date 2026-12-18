@@ -32,9 +32,9 @@ describe('settings', () => {
     const response = await agent
       .put('/api/admin/settings')
       .set('Origin', TEST_ORIGIN)
-      .send({ siteName: 'My Shop', seoTitle: 'My Shop - looks', seoDescription: 'Desc', ogImage: og, uploadMaxMb: 5 });
+      .send({ siteName: 'My Shop', seoTitle: 'My Shop - looks', seoDescription: 'Desc', ogImage: og, uploadMaxMb: 5, ga4MeasurementId: 'G-123ABC4567' });
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ siteName: 'My Shop', uploadMaxMb: 5 });
+    expect(response.body).toMatchObject({ siteName: 'My Shop', uploadMaxMb: 5, ga4MeasurementId: 'G-123ABC4567' });
     expect(response.body.ogImage.url).toBe('http://cdn.test/media/public/model/2026/11/og.webp');
     expect(testApp.revalidateHits.at(-1)).toMatchObject({ scope: 'all', paths: [] });
 
@@ -43,6 +43,7 @@ describe('settings', () => {
       siteName: 'My Shop',
       seoTitle: 'My Shop - looks',
       seoDescription: 'Desc',
+      ga4MeasurementId: 'G-123ABC4567',
       ogImageUrl: 'http://cdn.test/media/public/model/2026/11/og.webp',
       looksPageSize: testApp.env.PUBLIC_LOOKS_PAGE_SIZE,
       relatedOutfitsCount: testApp.env.PUBLIC_RELATED_OUTFITS_COUNT,
@@ -56,6 +57,7 @@ describe('settings', () => {
       .put('/api/admin/settings')
       .set('Origin', TEST_ORIGIN)
       .send({ siteName: 'My Shop', seoTitle: 'My Shop - looks', seoDescription: 'Desc' });
+    expect(cleared.body).not.toHaveProperty('ga4MeasurementId');
     expect(cleared.body).not.toHaveProperty('ogImage');
     expect(cleared.body).not.toHaveProperty('uploadMaxMb');
   });

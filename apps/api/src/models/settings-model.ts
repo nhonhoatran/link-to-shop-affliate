@@ -4,6 +4,7 @@ import { HOME_MODES, type AnnouncementInput, type FooterInput, type HomeMode, ty
 export interface SettingsDoc {
   singleton: 'site';
   siteName: string;
+  ga4MeasurementId?: string;
   contactEmail?: string;
   contactPhone?: string;
   seoTitle: string;
@@ -41,6 +42,7 @@ const settingsSchema = new Schema<SettingsDoc>(
   {
     singleton: { type: String, enum: ['site'], default: 'site', unique: true },
     siteName: { type: String, required: true },
+    ga4MeasurementId: String,
     contactEmail: String,
     contactPhone: String,
     seoTitle: { type: String, required: true },

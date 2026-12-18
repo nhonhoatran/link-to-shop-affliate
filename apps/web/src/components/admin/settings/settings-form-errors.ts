@@ -22,6 +22,7 @@ export function localizeSettingsErrors(errors: FieldErrors, state: SettingsFormS
 }
 
 function specificMessage(key: string, state: SettingsFormState): string {
+  if (key === 'ga4MeasurementId') return 'Nhập mã GA4 bắt đầu bằng G- và theo sau là chữ hoặc số';
   if (key === 'contactEmail') return 'Nhập địa chỉ email hợp lệ';
   if (key === 'contactPhone') return 'Nhập số điện thoại, có thể dùng dấu +, khoảng trắng, dấu ngoặc, dấu chấm hoặc gạch ngang';
   if (key === 'announcement.text') return ANNOUNCEMENT_TEXT_REQUIRED;
