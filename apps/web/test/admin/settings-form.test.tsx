@@ -26,6 +26,19 @@ const settings = {
 };
 
 describe('SettingsForm', () => {
+  it('saves the remaining cron controls on the Google Sheet tab', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue(jsonResponse({}));
+    render(<SettingsForm initial={settings} initialTab="google" />);
+    await user.click(screen.getByLabelText('Tự động nhập outfit và ghép bộ sưu tập'));
+    const interval = screen.getByLabelText('Chu kỳ chạy (phút)');
+    await user.clear(interval);
+    await user.type(interval, '45');
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body).sheetSync).toMatchObject({ autoSyncEnabled: true, syncIntervalMinutes: 45 });
+  });
+
   it('rejects pasted scripts and submits a normalized GA4 ID', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(jsonResponse({}));
@@ -249,7 +262,7 @@ describe('SettingsForm', () => {
     const user = userEvent.setup();
     render(<SettingsForm initial={settings} />);
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
-    expect(tabs).toEqual(['Chung', 'Hiển thị', 'Bản tin', 'Chân trang', 'Google Sheet', 'Tự động & cảnh báo', 'AI']);
+    expect(tabs).toEqual(['Chung', 'Hiển thị', 'Bản tin', 'Chân trang', 'Google Sheet']);
     const sections = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(sections()).toEqual(['Thông tin site', 'Liên hệ']);
 

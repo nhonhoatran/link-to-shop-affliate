@@ -6,8 +6,6 @@ export const SETTINGS_TABS = [
   { id: 'newsletter', label: 'Bản tin' },
   { id: 'footer', label: 'Chân trang' },
   { id: 'google', label: 'Google Sheet' },
-  { id: 'automation', label: 'Tự động & cảnh báo' },
-  { id: 'ai', label: 'AI' },
 ] as const;
 
 export type SettingsTabId = (typeof SETTINGS_TABS)[number]['id'];
@@ -28,9 +26,7 @@ export const tabOfSettingsErrorKey = (key: string): SettingsTabId => {
   if (root === 'announcement' || DISPLAY_KEYS.has(root)) return 'display';
   if (root === 'newsletterConsent') return 'newsletter';
   if (root === 'footer' || root === 'columns' || root === 'social') return 'footer';
-  if (root === 'googleSheet') return 'google';
-  if (root === 'sheetSync') return 'automation';
-  if (root === 'ai') return 'ai';
+  if (root === 'googleSheet' || root === 'sheetSync') return 'google';
   return 'general';
 };
 

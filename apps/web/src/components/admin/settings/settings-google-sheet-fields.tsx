@@ -40,7 +40,7 @@ export function SettingsGoogleSheetFields({ values, errors, onChange }: Settings
   return (
     <AdminPanel id="settings-google-sheet" title="Đồng bộ Google Sheet">
       <p className={styles.hint}>
-        Trang Nhập Sheet và đồng bộ tự động (tab Tự động &amp; cảnh báo) đọc trực tiếp Sheet này, không cần dán. Sheet phải chia sẻ “Bất kỳ ai có đường liên kết”, quyền Người xem.
+        Đồng bộ tự động lấy outfit từ cột “Bản HTML” và ghép bộ sưu tập theo mã outfit. Chia sẻ Sheet và file HTML trên Drive với quyền Người xem cho bất kỳ ai có đường liên kết.
       </p>
       <AdminFormField
         id="settings-google-sheet-id"

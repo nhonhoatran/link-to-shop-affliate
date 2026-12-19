@@ -1,11 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useId } from 'react';
 import type { AiJobDto, AiPromptFeature, AiStatusDto } from '@under30ss/shared';
 import { useAiJob, type AiJobStartBody } from '@/lib/ai/use-ai-job';
 import styles from '../admin.module.css';
-import { AI_DISABLED_REASON, AI_SETTINGS_HREF, AI_SETTINGS_LINK_LABEL } from './ai-copy';
+import { AI_DISABLED_REASON } from './ai-copy';
 import { AiJobProgress } from './ai-job-progress';
 
 interface AiRunButtonProps {
@@ -46,12 +45,6 @@ export function AiRunButton({ feature, label, aiStatus, body, onDone, doneMessag
         </button>
         <span id={hintId} className={styles.hint}>
           {reason}
-          {aiStatus ? (
-            <>
-              {' '}
-              <Link href={AI_SETTINGS_HREF}>{AI_SETTINGS_LINK_LABEL}</Link>
-            </>
-          ) : null}
         </span>
       </div>
     );

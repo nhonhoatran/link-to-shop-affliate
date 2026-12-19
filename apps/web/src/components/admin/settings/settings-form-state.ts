@@ -7,8 +7,6 @@ import {
   type ImageWithUrl,
   type SettingsInput,
 } from '@under30ss/shared';
-import { fromAdminAi, toAiInput, type AiValues } from './settings-ai-form-state';
-import { fromAdminSheetSync, toSheetSyncInput, type SheetSyncValues } from './settings-automation-form-state';
 import { parseAdminIntegerInput } from '@/lib/parse-admin-integer-input';
 
 export interface LinkRow {
@@ -70,8 +68,6 @@ export interface SettingsFormState {
   columns: FooterColumnRow[];
   social: LinkRow[];
   googleSheet: GoogleSheetValues;
-  ai: AiValues;
-  sheetSync: SheetSyncValues;
 }
 
 // React keys only: never rendered, so values need not match between server and client.
@@ -126,8 +122,6 @@ export function fromAdminSettings(initial: AdminSettingsDto): SettingsFormState 
     })),
     social: (initial.footer?.social ?? []).map(toRow),
     googleSheet: fromGoogleSheet(initial.googleSheet),
-    ai: fromAdminAi(initial.ai),
-    sheetSync: fromAdminSheetSync(initial.sheetSync),
   };
 }
 
@@ -152,7 +146,7 @@ const toGoogleSheetInput = (sheet: GoogleSheetValues) => ({
 });
 
 /** Always sends every key: PUT replaces the whole document, so an omitted key would be wiped. */
-export function toSettingsInput(state: SettingsFormState): unknown {
+export function toSettingsInput(state: SettingsFormState): SettingsInput {
   const { announcement } = state;
   const uploadMaxMb = parseOptional(state.uploadMaxMb);
   const looksPageSize = parseOptional(state.looksPageSize);
@@ -199,8 +193,6 @@ export function toSettingsInput(state: SettingsFormState): unknown {
       ...(href === '' ? {} : { href }),
     },
     googleSheet: toGoogleSheetInput(state.googleSheet),
-    ai: toAiInput(state.ai),
-    sheetSync: toSheetSyncInput(state.sheetSync),
   };
   return input;
 }

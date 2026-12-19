@@ -1,19 +1,6 @@
-import type { AiFeature, AiJobDto, AiJobListDto, AiJobStatus, AiStatusDto } from '@under30ss/shared';
+import type { AiFeature, AiJobDto, AiJobListDto, AiStatusDto } from '@under30ss/shared';
 import { aiApiUrl } from '@/lib/ai/ai-api-urls';
 import { adminGet } from './admin-api';
-
-export interface AdminAiJobsParams {
-  feature?: AiFeature | undefined;
-  status?: AiJobStatus | undefined;
-  page: number;
-}
-
-export const getAdminAiJobs = ({ feature, status, page }: AdminAiJobsParams): Promise<AiJobListDto> => {
-  const params = new URLSearchParams({ page: String(page) });
-  if (feature) params.set('feature', feature);
-  if (status) params.set('status', status);
-  return adminGet<AiJobListDto>(`${aiApiUrl.jobs}?${params}`);
-};
 
 /** Most recent finished job of one feature for an outfit, e.g. the last image check shown again after a reload. */
 export const getLatestDoneAiJob = async (outfitId: string, feature: AiFeature): Promise<AiJobDto | null> => {

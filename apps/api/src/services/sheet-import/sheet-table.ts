@@ -73,7 +73,7 @@ export const readSheetTable = (input: string | string[][], aliases: AliasTable, 
   // Pasted/uploaded text is parsed; rows read straight from the Google Sheet are used as they are.
   const records = typeof input === 'string' ? parseDelimited(input) : input.map((cells) => cells.map(String));
   let headerIndex = -1;
-  let best = MIN_HEADER_MATCHES - 1;
+  let best = Math.min(MIN_HEADER_MATCHES, Object.keys(aliases).length) - 1;
   records.slice(0, HEADER_SCAN_ROWS).forEach((cells, index) => {
     const matches = matchRow(cells, lookup);
     if (matches > best) {

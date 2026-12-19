@@ -29,7 +29,7 @@ describe('AiRunButton', () => {
     expect(button).toBeDisabled();
     expect(screen.getByText(reason)).toBeInTheDocument();
     expect(button).toHaveAccessibleDescription(reason);
-    expect(screen.getByRole('link', { name: 'Mở Cài đặt › AI' })).toHaveAttribute('href', '/admin/settings?tab=ai');
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('shows the queue place and the wait reason, and can cancel', async () => {

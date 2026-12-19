@@ -18,18 +18,10 @@ export const ADMIN_PATHS = {
   collectionNew: '/admin/collections/new',
   collectionEdit: (id: string) => `/admin/collections/${id}`,
   newsletter: '/admin/newsletter',
-  /** History of AI runs with cancel and retry. */
-  aiJobs: '/admin/ai-jobs',
-  /** Upload posters, follow the AI analysis and create website drafts from them. */
-  aiImport: '/admin/ai-import',
-  aiImportReview: (jobId: string) => `/admin/ai-import/${encodeURIComponent(jobId)}`,
   home: '/admin/home',
   homePreview: '/admin/home-preview',
   settings: '/admin/settings',
   users: '/admin/users',
   importTokens: '/admin/import-tokens',
-  /** Sheet automation status, open alerts, daily report and sync run history. */
-  alerts: '/admin/alerts',
-  alertRun: (id: string) => `/admin/alerts/runs/${encodeURIComponent(id)}`,
   login: LOGIN_PATH,
 } as const;

@@ -181,8 +181,8 @@ describe('outfit sync: image budget', () => {
 });
 
 describe('outfit step registration', () => {
-  it('runs after the product step, and the run hands its lease renewal to the steps', async () => {
-    expect(SHEET_SYNC_STEPS.map((step) => step.tab).slice(0, 2)).toEqual(['product', 'outfit']);
+  it('runs before collection mapping, and the run hands its lease renewal to the steps', async () => {
+    expect(SHEET_SYNC_STEPS.map((step) => step.tab)).toEqual(['outfit', 'collection']);
     await storeSettings(null);
     let received: unknown;
     const probe: SyncStep = {

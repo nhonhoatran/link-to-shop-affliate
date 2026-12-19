@@ -5,7 +5,6 @@ import type { GoogleSheetsClient } from '../google-sheets/google-sheets-client';
 import type { UnpublishBudget } from './sheet-unpublish-budget';
 import { collectionSyncStep } from './sheet-sync-collection-step';
 import { outfitSyncStep } from './sheet-sync-outfit-step';
-import { productSyncStep } from './sheet-sync-product-step';
 
 export interface SyncStepEnv {
   ctx: Pick<AppContext, 'env' | 'io' | 'storage' | 'revalidate'>;
@@ -36,4 +35,4 @@ export interface SyncStep {
 }
 
 /** Processing order of the Sheet tabs; each phase registers its step here. */
-export const SHEET_SYNC_STEPS: SyncStep[] = [productSyncStep, outfitSyncStep, collectionSyncStep];
+export const SHEET_SYNC_STEPS: SyncStep[] = [outfitSyncStep, collectionSyncStep];

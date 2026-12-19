@@ -22,9 +22,15 @@ const pickSlug = async (title: string, number: number): Promise<string> => {
   return `${root}-${Date.now().toString(36)}`;
 };
 
-const sheetSourceOf = (plan: OutfitPlan, now: Date): OutfitSheetSourceDoc => ({
+type WritePlan = Pick<OutfitPlan, 'existing' | 'next'> & {
+  row: { number: number };
+  htmlHash?: string;
+};
+
+const sheetSourceOf = (plan: WritePlan, now: Date): OutfitSheetSourceDoc => ({
   key: sheetKeyOf(plan.row.number),
   lastSeenAt: now,
+  ...(plan.htmlHash ? { htmlHash: plan.htmlHash } : {}),
   ...(plan.next.modelSource ? { modelImage: plan.next.modelSource } : {}),
   items: plan.next.tracked.map(({ productCode, itemId, imageUrl, imageKey }) => ({ productCode, itemId, ...(imageUrl ? { imageUrl } : {}), ...(imageKey ? { imageKey } : {}) })),
 });
@@ -38,7 +44,7 @@ export interface CreateResult {
   permanent?: boolean;
 }
 
-export const createOutfitFromPlan = async (plan: OutfitPlan, now: Date): Promise<CreateResult> => {
+export const createOutfitFromPlan = async (plan: WritePlan, now: Date): Promise<CreateResult> => {
   const { title, status, modelImage, items } = plan.next;
   assertPublicImageKeys(modelImage, items);
   const slug = await pickSlug(title, plan.row.number);
@@ -50,7 +56,7 @@ export const createOutfitFromPlan = async (plan: OutfitPlan, now: Date): Promise
       modelImage,
       status,
       featured: false,
-      showArrows: false,
+      showArrows: Boolean(plan.htmlHash),
       collectionIds: [],
       items,
       sheetSource: sheetSourceOf(plan, now),
@@ -68,7 +74,7 @@ export const createOutfitFromPlan = async (plan: OutfitPlan, now: Date): Promise
 };
 
 /** Writes only while the outfit is still at the version that was read, so an admin edit made meanwhile is never overwritten. */
-export const updateOutfitFromPlan = async (plan: OutfitPlan, now: Date): Promise<WriteResult> => {
+export const updateOutfitFromPlan = async (plan: WritePlan, now: Date): Promise<WriteResult> => {
   const existing = plan.existing!;
   const { title, status, modelImage, items } = plan.next;
   assertPublicImageKeys(modelImage, items);
@@ -77,6 +83,7 @@ export const updateOutfitFromPlan = async (plan: OutfitPlan, now: Date): Promise
     {
       $set: {
         title,
+        ...(plan.htmlHash ? { showArrows: true } : {}),
         status,
         modelImage,
         items,

@@ -10,7 +10,7 @@ import {
 import { OutfitModel } from '../../src/models/outfit-model';
 import { SheetImageFailureModel } from '../../src/models/sheet-image-failure-model';
 import { ProductModel } from '../../src/models/product-model';
-import { outfitSyncStep } from '../../src/services/sheet-sync/sheet-sync-outfit-step';
+import { outfitSyncStep } from './legacy-outfit-step';
 import { createUnpublishBudget, type UnpublishBudget } from '../../src/services/sheet-sync/sheet-unpublish-budget';
 import type { SyncStepOutcome } from '../../src/services/sheet-sync/sheet-sync-steps';
 import { REAL_SHEET_SAMPLE, SHEET_OUTFIT_PRODUCT_TAB, SHEET_OUTFIT_TAB, type SheetGrid } from '../fixtures/real-sheet-sample';

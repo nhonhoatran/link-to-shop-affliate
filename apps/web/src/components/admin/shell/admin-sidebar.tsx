@@ -10,7 +10,6 @@ interface AdminSidebarProps {
   email: string;
   theme: AdminTheme;
   sidebar: SidebarState;
-  alertCount?: number;
 }
 
 /** Account block shared by the desktop sidebar and the mobile drawer. */
@@ -26,7 +25,7 @@ export function AdminSidebarFooter({ email, theme }: { email: string; theme: Adm
   );
 }
 
-export function AdminSidebar({ siteName, email, theme, sidebar, alertCount }: AdminSidebarProps) {
+export function AdminSidebar({ siteName, email, theme, sidebar }: AdminSidebarProps) {
   const initial = Array.from(siteName)[0] ?? '';
   return (
     <aside className={styles.sidebar}>
@@ -36,7 +35,7 @@ export function AdminSidebar({ siteName, email, theme, sidebar, alertCount }: Ad
         </span>
         <span className={styles.label}>{siteName}</span>
       </div>
-      <AdminNav alertCount={alertCount} />
+      <AdminNav />
       <AdminSidebarFooter email={email} theme={theme} />
       <AdminSidebarToggle sidebar={sidebar} />
     </aside>
