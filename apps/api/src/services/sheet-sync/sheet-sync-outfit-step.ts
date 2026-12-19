@@ -67,7 +67,7 @@ export const outfitSyncStep: SyncStep = {
           sources.add(source.url);
           const html = await downloadHtml(env, source.fetchUrl, maxBytes);
           problem = 'Bản HTML không đúng mẫu. Kiểm tra tiêu đề, ảnh nhúng và danh sách món.';
-          const { number, outfit, model, photos, cover, frame, aspectRatio } = parseOutfitHtml(html);
+          const { number, outfit, model, photos, cover, frame, aspectRatio } = parseOutfitHtml(html, ctx.env.SHEET_NEW_OUTFIT_STATUS);
           key = outfitKey(number);
           problem = 'Trùng mã outfit trong các file HTML.';
           if (seen.has(number)) throw new Error(problem);
@@ -109,9 +109,11 @@ export const outfitSyncStep: SyncStep = {
               row: { number }, existing, html: { hash: htmlHash, document: html, aspectRatio },
               next: { ...outfit, status: existing?.status ?? outfit.status, tracked: [] },
             };
-            const result = existing ? await updateOutfitFromPlan(plan, now) : (await createOutfitFromPlan(plan, now)).status;
-            if (result === 'conflict') throw new Error(problem);
-            if (existing?.status === 'published') refs.push({ slug: existing.slug, number });
+            const result = existing
+              ? { status: await updateOutfitFromPlan(plan, now), slug: existing.slug }
+              : await createOutfitFromPlan(plan, now);
+            if (result.status === 'conflict') throw new Error(problem);
+            if (plan.next.status === 'published') refs.push({ slug: result.slug, number });
           }
           counts[existing ? 'update' : 'create']++;
         } catch (error) {

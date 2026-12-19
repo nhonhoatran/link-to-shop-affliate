@@ -174,8 +174,8 @@ Trang web: `/admin/products`, `/admin/products/new`, `/admin/products/[id]`. Rou
 ## Nhập từ Google Sheet
 
 1. Trong Cài đặt → Google Sheet, cấu hình liên kết Sheet, API key, lịch chạy và tên ba tab outfit, collection, collection_outfit.
-2. Chia sẻ file HTML với quyền xem qua liên kết. Dán link Drive vào cột **Bản HTML** của tab outfit. Các cột khác trong dòng không tham gia tạo outfit.
-3. Mở Outfit → Xem trước sau lượt đồng bộ. Outfit mới ở trạng thái nháp. Kiểm tra ảnh và liên kết mua trước khi đăng.
+2. Kiểm tra ảnh và liên kết mua trước khi đưa lên Sheet. Chia sẻ file HTML với quyền xem qua liên kết. Dán link Drive vào cột **Bản HTML** của tab outfit. Các cột khác trong dòng không tham gia tạo outfit.
+3. Chờ cron hoặc chọn Outfit → Làm mới. Outfit mới mặc định được đăng ngay sau khi đồng bộ thành công. Đặt biến môi trường API `SHEET_NEW_OUTFIT_STATUS=draft` nếu cần duyệt trước khi đăng.
 4. Để cập nhật, thay nội dung file hoặc đổi link trong Sheet. Giữ mã trong tiêu đề HTML để cập nhật đúng outfit. Trạng thái đăng và slug hiện có được giữ nguyên.
 
 File theo mẫu lookbook có tiêu đề dạng `Outfit #14 Hong Kong 90s`, khung ảnh `.photo`, danh sách `const items` và bảng ảnh nhúng `const IM`. HTML gốc hiển thị trong khung cách ly. Chỉ admin đã đăng nhập xem được bản nháp. Ảnh, thông tin món và điểm neo được trích từ cùng tài liệu để dùng cho danh sách, tìm kiếm và công cụ quản trị.

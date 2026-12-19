@@ -1,3 +1,4 @@
+import { outfitStatusSchema } from '@under30ss/shared';
 import { z } from 'zod';
 
 const booleanString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -70,6 +71,7 @@ export const envSchema = z.object({
   // "Today" for post dates and the review window; same variable name as the web app.
   ADMIN_TIME_ZONE: z.string().min(1).refine(isTimeZone, 'must be an IANA time zone').default('Asia/Ho_Chi_Minh'),
   // Downloading a shop picture from a link (catalogue import, "use shop image").
+  SHEET_NEW_OUTFIT_STATUS: outfitStatusSchema.default('published'),
   REMOTE_IMAGE_FETCH_TIMEOUT_MS: positiveInt.default(10_000),
 
   // Both unset = AI features off. The token is a secret: never log it or put it in an error.

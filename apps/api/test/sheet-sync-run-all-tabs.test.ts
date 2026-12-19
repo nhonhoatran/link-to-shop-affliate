@@ -33,7 +33,7 @@ beforeEach(async () => {
 });
 
 describe('HTML outfit and collection sync', () => {
-  it('imports embedded images and links, maps the draft and only updates changed HTML', async () => {
+  it('imports embedded images and links, publishes and maps new outfits and only updates changed HTML', async () => {
     const link = 'https://drive.google.com/file/d/' + DRIVE_A + '/view?usp=sharing';
     const ranges = new Map<string, SheetGrid>([
       [toSheetRange(DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE), [['Bản HTML'], [link], [link.split('?')[0]!], [link]]],
@@ -65,16 +65,17 @@ describe('HTML outfit and collection sync', () => {
     expect([...new Set(reads)]).toEqual([...ranges.keys()]);
     expect(first?.tabs).toMatchObject({ outfit: { create: 1, skip: 2, error: 0 }, collection: { create: 1 } });
     expect(kit.downloads.filter((url) => url === driveRoute(DRIVE_A))).toHaveLength(2);
-    const draft = await outfitByNumber(14);
-    const page = '/api/public/outfits/' + draft!.slug;
+    const created = await outfitByNumber(14);
+    expect(testApp.revalidateHits.flatMap((hit) => hit.paths)).toEqual(
+      expect.arrayContaining(['/', '/14', '/look/' + created!.slug]),
+    );
+    const page = '/api/public/outfits/' + created!.slug;
     const request = supertest(testApp.app);
-    await request.get(page + '/html').expect(404);
-    const adminPage = '/api/admin/outfits/' + String(draft!._id);
+    const adminPage = '/api/admin/outfits/' + String(created!._id);
     await request.get(adminPage + '/html').expect(401);
     const admin = await loggedInAgent(testApp);
     expect((await admin.get(adminPage).expect(200)).body.hasHtml).toBe(true);
     expect((await admin.get(adminPage + '/html').expect(200)).text).toBe(html);
-    await OutfitModel.updateOne({ number: 14 }, { $set: { status: 'published' } });
     const detail = await request.get(page).expect(200);
     expect(detail.body.hasHtml).toBe(true);
     expect(detail.body.htmlAspectRatio).toBe(1080 / 1920);
@@ -84,18 +85,24 @@ describe('HTML outfit and collection sync', () => {
     expect(original.headers['content-security-policy']).toContain('sandbox allow-scripts');
     expect(original.headers['content-security-policy']).not.toContain('allow-same-origin');
 
-    expect(draft).toMatchObject({
-      status: 'draft', title: 'Hong Kong', showArrows: true,
+    expect(created).toMatchObject({
+      status: 'published', title: 'Hong Kong', showArrows: true,
       items: [{ name: 'Kính', affiliateUrl: 'https://shop.test/g', anchor: { x: 62.5, y: 25 } }],
     });
-    expect(draft?.collectionIds?.map(String)).toEqual([String((await CollectionModel.findOne().lean())?._id)]);
+    expect(created?.collectionIds?.map(String)).toEqual([String((await CollectionModel.findOne().lean())?._id)]);
     expect((await run())?.tabs?.outfit?.unchanged).toBe(1);
-    expect((await outfitByNumber(14))?.modelImage.key).toBe(draft?.modelImage.key);
+    expect((await outfitByNumber(14))?.modelImage.key).toBe(created?.modelImage.key);
     serve(html.replace('Kính', 'Áo'));
     expect((await run())?.tabs?.outfit?.update).toBe(1);
     serve(html.replace("'Kính'", 'process.exit()'));
     expect((await run())?.tabs?.outfit?.error).toBe(1);
     expect((await outfitByNumber(14))?.items[0]?.name).toBe('Áo');
     expect((await request.get(page + '/html').expect(200)).text).toBe(html.replace('Kính', 'Áo'));
+
+    await OutfitModel.updateOne({ number: 14 }, { $set: { status: 'draft' } });
+    serve(html.replace('Kính', 'Quần'));
+    expect((await run())?.tabs?.outfit?.update).toBe(1);
+    expect((await outfitByNumber(14))?.status).toBe('draft');
+    await request.get(page + '/html').expect(404);
   });
 });

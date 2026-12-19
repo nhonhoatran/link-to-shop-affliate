@@ -1,7 +1,7 @@
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 import JSON5 from 'json5';
 import { z } from 'zod';
-import { MAX_ITEMS_PER_OUTFIT, outfitInputSchema, outfitNumberSchema } from '@under30ss/shared';
+import { MAX_ITEMS_PER_OUTFIT, type OutfitStatus, outfitInputSchema, outfitNumberSchema } from '@under30ss/shared';
 
 type Element = DefaultTreeAdapterMap['element'];
 type Node = DefaultTreeAdapterMap['node'];
@@ -35,7 +35,7 @@ const decodeImage = (src?: string) => {
 };
 
 // Read literal data only. Never evaluate the script or render the remote document.
-export const parseOutfitHtml = (html: string) => {
+export const parseOutfitHtml = (html: string, status: OutfitStatus) => {
   const nodes = [...elements(parse(html))];
   const tag = (name: string) => nodes.find((node) => node.tagName === name);
   const content = (name: string) => nodes.filter((node) => node.tagName === name).map(textOf).join('\n');
@@ -58,7 +58,7 @@ export const parseOutfitHtml = (html: string) => {
   const placeholder = { key: 'pending', width: 1, height: 1 };
   const outfit = outfitInputSchema.parse({
     number, title: textOf(tag('h1')) || title?.[2], slug: 'outfit-' + number,
-    status: 'draft', featured: false, showArrows: true, modelImage: placeholder,
+    status, featured: false, showArrows: true, modelImage: placeholder,
     items: items.map((item, order) => ({
       id: item.k, name: item.name, description: item.desc, subtitle: item.en,
       affiliateUrl: item.url, side: item.side === 'L' ? 'left' : 'right', order, image: placeholder,
