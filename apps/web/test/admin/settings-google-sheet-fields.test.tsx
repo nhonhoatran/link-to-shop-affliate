@@ -58,7 +58,7 @@ describe('Google Sheet settings', () => {
     expect(sentGoogleSheet()).toEqual({ spreadsheetId: SHEET_ID, apiKey: null });
   });
 
-  it('keeps all five saved tab names when saving, and sends a newly typed one', async () => {
+  it('shows only the three automatic sync tabs and preserves saved manual import ranges', async () => {
     const user = userEvent.setup();
     const ranges = { productRange: 'SP', outfitRange: 'Outfit', mappingRange: 'Món', collectionRange: 'BST', collectionOutfitRange: 'BST outfit' };
     const saved = { ...base, googleSheet: { ...ranges, spreadsheetId: SHEET_ID, apiKeyHint: null, collectionRange: undefined } };
@@ -66,9 +66,7 @@ describe('Google Sheet settings', () => {
     render(<SettingsForm initial={saved} initialTab="google" />);
 
     expect(screen.getAllByLabelText(/^Tên tab /).map((input) => input.id)).toEqual([
-      'settings-google-product-range',
       'settings-google-outfit-range',
-      'settings-google-mapping-range',
       'settings-google-collection-range',
       'settings-google-collection-outfit-range',
     ]);

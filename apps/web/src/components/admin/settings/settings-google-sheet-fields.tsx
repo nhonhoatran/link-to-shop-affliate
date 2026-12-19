@@ -1,16 +1,14 @@
 import {
   DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE,
   DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE,
-  DEFAULT_GOOGLE_SHEET_MAPPING_RANGE,
   DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE,
-  DEFAULT_GOOGLE_SHEET_PRODUCT_RANGE,
   MAX_GOOGLE_SHEET_RANGE_LENGTH,
 } from '@under30ss/shared';
 import styles from '../admin.module.css';
 import { AdminFormField } from '../admin-form-field';
 import { AdminPanel } from '../admin-panel';
 import type { FieldErrors } from '../validation-messages';
-import { GOOGLE_SHEET_RANGE_KEYS, type GoogleSheetRangeKey, type GoogleSheetValues } from './settings-form-state';
+import { type GoogleSheetRangeKey, type GoogleSheetValues } from './settings-form-state';
 
 interface SettingsGoogleSheetFieldsProps {
   values: GoogleSheetValues;
@@ -18,10 +16,10 @@ interface SettingsGoogleSheetFieldsProps {
   onChange: (patch: Partial<GoogleSheetValues>) => void;
 }
 
-const RANGE_FIELDS: Record<GoogleSheetRangeKey, { id: string; label: string; fallback: string }> = {
-  productRange: { id: 'settings-google-product-range', label: 'Tên tab danh mục sản phẩm', fallback: DEFAULT_GOOGLE_SHEET_PRODUCT_RANGE },
+const SYNC_RANGE_KEYS = ['outfitRange', 'collectionRange', 'collectionOutfitRange'] as const satisfies readonly GoogleSheetRangeKey[];
+
+const RANGE_FIELDS: Record<(typeof SYNC_RANGE_KEYS)[number], { id: string; label: string; fallback: string }> = {
   outfitRange: { id: 'settings-google-outfit-range', label: 'Tên tab outfit', fallback: DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE },
-  mappingRange: { id: 'settings-google-mapping-range', label: 'Tên tab món của outfit', fallback: DEFAULT_GOOGLE_SHEET_MAPPING_RANGE },
   collectionRange: { id: 'settings-google-collection-range', label: 'Tên tab bộ sưu tập', fallback: DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE },
   collectionOutfitRange: {
     id: 'settings-google-collection-outfit-range',
@@ -83,7 +81,7 @@ export function SettingsGoogleSheetFields({ values, errors, onChange }: Settings
           </button>
         </div>
       ) : null}
-      {GOOGLE_SHEET_RANGE_KEYS.map((key) => (
+      {SYNC_RANGE_KEYS.map((key) => (
         <AdminFormField
           key={key}
           id={RANGE_FIELDS[key].id}
