@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { API_PATHS, type AdminOutfitListResponse } from '@under30ss/shared';
 import { OutfitListFilters } from '@/components/admin/outfit-list-filters';
 import { OutfitListTable } from '@/components/admin/outfit-list-table';
 import { parseOutfitListQuery } from '@/components/admin/outfit-list-query';
 import { PaginationLinks } from '@/components/admin/pagination-links';
+import { OutfitRefreshButton } from '@/components/admin/outfit-refresh-button';
 import styles from '@/components/admin/admin.module.css';
-import { ADMIN_PATHS } from '@/lib/admin-paths';
 import { getWebEnv } from '@/lib/web-env';
 import { adminGet } from '../../_lib/admin-api';
 
@@ -29,9 +28,7 @@ export default async function AdminOutfitListPage({
     <div className={styles.container}>
       <div className={styles.toolbar}>
         <h1 className={styles.title}>Outfit</h1>
-        <Link href={ADMIN_PATHS.outfitNew} className={`${styles.btn} ${styles.btnPrimary}`}>
-          Tạo outfit
-        </Link>
+        <OutfitRefreshButton />
       </div>
       <div className={styles.panel}>
         <OutfitListFilters query={query} />

@@ -1,8 +1,20 @@
-import { render, screen } from '@testing-library/react';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminOutfitListPage from '@/app/admin/(protected)/outfits/page';
 
-const { adminGet } = vi.hoisted(() => ({ adminGet: vi.fn() }));
+import NewOutfit from '@/app/admin/(protected)/outfits/new/page';
+import NewProduct from '@/app/admin/(protected)/products/new/page';
+
+const { adminGet, refresh, toast } = vi.hoisted(() => ({
+  adminGet: vi.fn(),
+  refresh: vi.fn(),
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh }),
+  redirect: (url: string) => { throw new Error(url); },
+}));
+vi.mock('@/components/admin/shell/use-admin-toast', () => ({ useAdminToast: () => toast }));
 vi.mock('@/app/admin/_lib/admin-api', () => ({ adminGet }));
 
 const item = {
@@ -27,6 +39,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  vi.clearAllMocks();
   adminGet.mockReset().mockResolvedValue({ items: [item], total: 41, page: 2, size: 20 });
 });
 
@@ -52,4 +65,49 @@ describe('admin outfit list page', () => {
     expect(screen.getByText(/\b6\/11\/26/)).toBeInTheDocument();
     expect(screen.getByText('Trang 2 / 3')).toBeInTheDocument();
   });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it('redirects old manual creation links to the lists', () => {
+  expect(NewOutfit).toThrow('/admin/outfits');
+  expect(NewProduct).toThrow('/admin/products');
+});
+
+it('applies the Sheet sync and refreshes only when the accepted run finishes', async () => {
+  vi.useFakeTimers();
+  const request = vi.fn()
+    .mockResolvedValueOnce(Response.json({ runId: 'run1' }))
+    .mockResolvedValueOnce(Response.json({ status: 'running' }))
+    .mockResolvedValueOnce(Response.json({ status: 'ok', tabs: { outfit: { create: 2, update: 1, skip: 0 } } }));
+  vi.stubGlobal('fetch', request);
+  await renderPage({ page: '2' });
+  expect(screen.queryByText('Tạo outfit')).toBeNull();
+  const button = screen.getByRole('button', { name: 'Làm mới' });
+  await act(async () => { fireEvent.click(button); });
+  expect(button).toBeDisabled();
+  expect(request).toHaveBeenCalledWith('/api/admin/automation/sync-runs', expect.objectContaining({
+    method: 'POST', body: JSON.stringify({ apply: true }),
+  }));
+  expect(refresh).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2500); });
+  expect(request.mock.calls.slice(1).map(([url]) => url)).toEqual(Array(2).fill('/api/admin/automation/sync-runs/run1'));
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('Tạo mới 2'));
+  expect(button).toBeEnabled();
+});
+
+it('reports a busy sync and allows retrying without refreshing prematurely', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
+    error: { code: 'CONFLICT', message: 'Đang đồng bộ' },
+  }, { status: 409 })));
+  await renderPage({});
+  const button = screen.getByRole('button', { name: 'Làm mới' });
+  fireEvent.click(button);
+  await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Đang đồng bộ'));
+  expect(refresh).not.toHaveBeenCalled();
+  expect(button).toBeEnabled();
 });

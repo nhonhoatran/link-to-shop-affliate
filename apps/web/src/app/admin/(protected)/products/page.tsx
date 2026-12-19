@@ -1,12 +1,10 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { CollectionPagination } from '@/components/admin/collections/collection-pagination';
-import { PRODUCT_ADD_LABEL, PRODUCT_LIST_TITLE } from '@/components/admin/products/product-copy';
+import { PRODUCT_LIST_TITLE } from '@/components/admin/products/product-copy';
 import { ProductListFilters } from '@/components/admin/products/product-list-filters';
 import { buildProductListHref, parseProductListQuery } from '@/components/admin/products/product-list-query';
 import { ProductListTable } from '@/components/admin/products/product-list-table';
 import styles from '@/components/admin/admin.module.css';
-import { ADMIN_PATHS } from '@/lib/admin-paths';
 import { getAdminProductList } from '../../_lib/admin-product-api';
 
 export const metadata: Metadata = { title: PRODUCT_LIST_TITLE };
@@ -25,11 +23,6 @@ export default async function AdminProductListPage({
     <div className={styles.container}>
       <div className={styles.toolbar}>
         <h1 className={styles.title}>{PRODUCT_LIST_TITLE}</h1>
-        <div className={styles.btnGroup}>
-          <Link href={ADMIN_PATHS.productNew} className={`${styles.btn} ${styles.btnPrimary}`}>
-            {PRODUCT_ADD_LABEL}
-          </Link>
-        </div>
       </div>
       <div className={styles.panel}>
         <ProductListFilters query={query} />

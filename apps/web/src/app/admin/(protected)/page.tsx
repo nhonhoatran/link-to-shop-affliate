@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { OverviewContent } from '@/components/admin/overview/overview-content';
@@ -35,9 +34,6 @@ export default async function AdminOverviewPage({
     <div className={styles.container}>
       <div className={styles.toolbar}>
         <h1 className={styles.title}>Tổng quan</h1>
-        <Link href={ADMIN_PATHS.outfitNew} className={`${styles.btn} ${styles.btnPrimary}`}>
-          Tạo outfit
-        </Link>
       </div>
       <Suspense
         fallback={

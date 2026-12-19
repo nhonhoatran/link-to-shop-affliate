@@ -4,7 +4,6 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminProductListItemDto, ProductDto, ProductUsageItemDto } from '@under30ss/shared';
 import AdminProductListPage from '@/app/admin/(protected)/products/page';
 import AdminProductEditPage from '@/app/admin/(protected)/products/[id]/page';
-import AdminProductNewPage from '@/app/admin/(protected)/products/new/page';
 
 const { adminGet } = vi.hoisted(() => ({ adminGet: vi.fn() }));
 vi.mock('@/app/admin/_lib/admin-api', () => ({ adminGet }));
@@ -52,7 +51,7 @@ describe('admin product list page', () => {
 
     expect(adminGet).toHaveBeenCalledWith('/api/admin/products?page=2&q=blazer&flashSale=true');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Thêm sản phẩm' })).toHaveAttribute('href', '/admin/products/new');
+    expect(screen.queryByRole('link', { name: 'Thêm sản phẩm' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Nhập từ Sheet' })).toBeNull();
     expect(screen.getByRole('search')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveValue('blazer');
@@ -106,7 +105,7 @@ describe('admin product list page', () => {
   it('tells apart an empty catalogue from a filter with no match', async () => {
     adminGet.mockResolvedValue({ items: [], total: 0, page: 1, size: 20 });
     const { unmount } = render(await AdminProductListPage({ searchParams: searchParams() }));
-    expect(screen.getByText(/Chưa có sản phẩm nào\. Thêm sản phẩm/)).toBeInTheDocument();
+    expect(screen.getByText('Chưa có sản phẩm nào.')).toBeInTheDocument();
     unmount();
     render(await AdminProductListPage({ searchParams: searchParams({ q: 'zzz' }) }));
     expect(screen.getByText('Chưa có sản phẩm nào khớp.')).toBeInTheDocument();
@@ -139,14 +138,5 @@ describe('admin product edit page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Xoá sản phẩm' }));
     expect(screen.getByText(/Đang có 1 outfit dùng mã này/)).toBeInTheDocument();
-  });
-});
-
-describe('admin product new page', () => {
-  it('renders the empty create form with a way back', () => {
-    render(<AdminProductNewPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Thêm sản phẩm' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Quay lại danh sách' })).toHaveAttribute('href', '/admin/products');
-    expect(screen.getByLabelText('Mã SP')).toHaveValue('');
   });
 });

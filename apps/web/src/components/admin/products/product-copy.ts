@@ -1,10 +1,9 @@
 import type { CommissionUnit } from '@under30ss/shared';
 
 export const PRODUCT_LIST_TITLE = 'Sản phẩm';
-export const PRODUCT_ADD_LABEL = 'Thêm sản phẩm';
 export const BACK_TO_LIST_LABEL = 'Quay lại danh sách';
 export const EMPTY_FILTERED = 'Chưa có sản phẩm nào khớp.';
-export const EMPTY_ALL = 'Chưa có sản phẩm nào. Thêm sản phẩm.';
+export const EMPTY_ALL = 'Chưa có sản phẩm nào.';
 export const FLASH_SALE_LABEL = 'Giá flash sale';
 export const COMMISSION_UNKNOWN_UNIT = 'chưa rõ đơn vị';
 export const OPEN_SHOP_LABEL = 'Mở trang bán';

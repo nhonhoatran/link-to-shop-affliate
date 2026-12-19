@@ -57,10 +57,10 @@ beforeEach(() => {
 });
 
 describe('admin overview page', () => {
-  it('shows counts with links to the filtered list and a create CTA', async () => {
+  it('shows counts with links to the filtered list without a create CTA', async () => {
     await renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Tổng quan' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Tạo outfit' })).toHaveAttribute('href', '/admin/outfits/new');
+    expect(screen.queryByRole('link', { name: 'Tạo outfit' })).toBeNull();
     expect(screen.getByRole('link', { name: /Tổng outfit/ })).toHaveTextContent('12');
     expect(screen.getByRole('link', { name: /Đã đăng/ })).toHaveAttribute('href', '/admin/outfits?status=published');
     expect(screen.getByRole('link', { name: /Bản nháp/ })).toHaveAttribute('href', '/admin/outfits?status=draft');
