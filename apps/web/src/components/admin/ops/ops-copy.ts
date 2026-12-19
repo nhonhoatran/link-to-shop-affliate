@@ -122,8 +122,6 @@ export const AI_IMAGE_CHECK_WHOLE_OUTFIT = 'Cả bộ';
 export const AI_IMAGE_CHECK_ITEM_GONE = 'Món đã ẩn hoặc đã xoá';
 // The model photo may have changed since, so name it as it was at run time.
 export const aiImageCheckSource = (uploaded: number): string => (uploaded > 0 ? `${uploaded} ảnh tải lên` : 'ảnh người mẫu lúc chạy kiểm');
-export const MAPPING_COPY_LABEL = 'Sao chép mapping cho Sheet';
-export const MAPPING_COPIED_MESSAGE = 'Đã sao chép mapping, dán vào tab outfit_product của Sheet';
 
 export const LINK_CHECK_RUN_LABEL = 'Chạy kiểm tra đích đến';
 export const LINK_CHECK_PENDING_LABEL = 'Đang kiểm tra…';

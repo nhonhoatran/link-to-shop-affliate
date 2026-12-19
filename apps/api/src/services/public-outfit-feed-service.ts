@@ -1,10 +1,10 @@
 import type { z } from 'zod';
-import { toPublicOutfitDto, type PublicOutfitFeedResponse, type publicOutfitFeedQuerySchema } from '@under30ss/shared';
+import type { PublicOutfitFeedResponse, publicOutfitFeedQuerySchema } from '@under30ss/shared';
 import type { Env } from '../config/env-config';
 import { CollectionModel, PUBLISHED_COLLECTION_FILTER, type CollectionRecord } from '../models/collection-model';
 import { OutfitModel, type OutfitRecord } from '../models/outfit-model';
-import { createMediaUrlResolver, toOutfit } from './outfit-mapper';
-import { PUBLIC_EXCLUDE } from './public-outfit-service';
+import { createMediaUrlResolver } from './outfit-mapper';
+import { PUBLIC_EXCLUDE, publicOutfit } from './public-outfit-service';
 import { getListingSettings } from './settings-service';
 
 /** Returns null when `collection` is given but is not a published collection. */
@@ -32,5 +32,5 @@ export const listPublishedOutfitFeed = async (
     OutfitModel.countDocuments(filter),
   ]);
   const resolveUrl = createMediaUrlResolver(env);
-  return { items: records.map((record) => toPublicOutfitDto(toOutfit(record), resolveUrl)), total, page: query.page, size };
+  return { items: records.map((record) => publicOutfit(record, resolveUrl)), total, page: query.page, size };
 };

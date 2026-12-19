@@ -14,7 +14,6 @@ Liên quan: [Kiến trúc](./system-architecture.md) · [Lịch sử thay đổi
 - [Prompt ảnh và checklist duyệt ảnh](#prompt-ảnh-và-checklist-duyệt-ảnh)
 - [Danh mục sản phẩm](#danh-mục-sản-phẩm)
 - [Nhập từ Google Sheet](#nhập-từ-google-sheet)
-- [Đồng bộ trực tiếp từ Google Sheet](#đồng-bộ-trực-tiếp-từ-google-sheet)
 - [Tải ảnh từ link](#tải-ảnh-từ-link)
 - [Xuất PNG](#xuất-png)
 - [Kiểm tra đích đến](#kiểm-tra-đích-đến)
@@ -170,129 +169,18 @@ Quy tắc:
 - `DELETE` chỉ xoá bản ghi SP (204). Món trong outfit giữ nguyên. Dialog xoá trên web hiện số outfit đang dùng mã.
 - Hoa hồng: đơn vị `percent` (%) hoặc `vnd`. Số trơn không có đơn vị được giữ giá trị nhưng cảnh báo "chưa xác minh đơn vị hoa hồng".
 
-Trang web: `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, `/admin/products/import`. Route API: [Kiến trúc, bảng route](./system-architecture.md#api-vận-hành-admin).
+Trang web: `/admin/products`, `/admin/products/new`, `/admin/products/[id]`. Route API: [Kiến trúc, bảng route](./system-architecture.md#api-vận-hành-admin).
 
 ## Nhập từ Google Sheet
 
-### Đầu vào
+1. Trong Cài đặt → Google Sheet, cấu hình liên kết Sheet, API key, lịch chạy và tên ba tab outfit, collection, collection_outfit.
+2. Chia sẻ file HTML với quyền xem qua liên kết. Dán link Drive vào cột **Bản HTML** của tab outfit. Các cột khác trong dòng không tham gia tạo outfit.
+3. Mở Outfit → Xem trước sau lượt đồng bộ. Outfit mới ở trạng thái nháp. Kiểm tra ảnh và liên kết mua trước khi đăng.
+4. Để cập nhật, thay nội dung file hoặc đổi link trong Sheet. Giữ mã trong tiêu đề HTML để cập nhật đúng outfit. Trạng thái đăng và slug hiện có được giữ nguyên.
 
-- Dán TSV từ Sheet (bật "Hiện công thức" để giữ link `IMAGE()`), hoặc chọn tệp `.csv`, `.tsv`, `.txt`. Văn bản tối đa 500.000 ký tự (`SHEET_IMPORT_MAX_CHARS`).
-- Hai tab được hỗ trợ: `0. product` (danh mục SP) và `2. outfit_product` (món của một outfit, chọn theo số outfit). Tab `1. outfit` và collection không nhập qua đây.
-- API: `POST /api/admin/sheet-import/{products|mapping}/{preview|apply}`.
+File theo mẫu lookbook có tiêu đề dạng `Outfit #14 Hong Kong 90s`, khung ảnh `.photo`, danh sách `const items` và bảng ảnh nhúng `const IM`. HTML gốc hiển thị trong khung cách ly. Chỉ admin đã đăng nhập xem được bản nháp. Ảnh, thông tin món và điểm neo được trích từ cùng tài liệu để dùng cho danh sách, tìm kiếm và công cụ quản trị.
 
-### Nhận diện cột
-
-| Bước | Quy tắc | Nơi kiểm |
-|------|---------|----------|
-| Dấu phân cách | Tab nếu một trong 10 dòng không rỗng đầu có tab, ngược lại là dấu phẩy. Tách theo RFC 4180 (ô có nháy kép, xuống dòng) | `sheet-table.ts` |
-| Hàng tiêu đề | Trong 10 hàng đầu, hàng có nhiều alias khớp nhất. Tối thiểu 2 khớp | `sheet-table.ts` |
-| Tên cột | Bỏ dấu tiếng Việt, hạ chữ thường, gộp ký tự không chữ số thành một khoảng trắng | `normalizeHeader` |
-| Cột trùng | Lấy cột đầu tiên cho mỗi trường. Cột trùng và cột lạ vào `unknownHeaders` | `sheet-table.ts` |
-
-Alias nằm trong `apps/api/src/services/sheet-import/sheet-aliases.ts`. Khi Sheet thật dùng tên khác, thêm alias vào file này.
-
-### Quy tắc ô
-
-| Ô | Quy tắc |
-|---|---------|
-| Ảnh | `=IMAGE("https://…")` hoặc URL `https` thô. Lấy URL từ công thức |
-| Link | `=HYPERLINK("https://…", "nhãn")` hoặc URL thô. Lấy URL từ công thức |
-| Cột chữ (tên, tên hiển thị, biến thể, ghi chú) | Công thức `=HYPERLINK("url", "nhãn")` thành nhãn (không có nhãn thì thành URL). `=IMAGE(…)` thành rỗng. Công thức không bao giờ được lưu như chữ |
-| Giá | `289.000đ`, `289,000`, `289000 VND`, `289k`, `1,2tr`. Trống nghĩa là không có giá. Không hiểu thì lỗi hàng. Chữ "flash" trong ô giá bật `isFlashSale` |
-| Flash sale (không có cột flash riêng) | Chỉ quyết định khi ô giá hoặc ô ghi chú của hàng có dữ liệu: có chữ "flash" thì bật, không có thì tắt. Cả hai ô trống thì giữ cờ đã lưu |
-| Tỉ lệ | Giá trị <= 1 là tỉ lệ, từ 1 đến 100 là phần trăm, có `%` luôn là phần trăm. Dấu phẩy thập phân được chấp nhận. Dùng cho toạ độ `x`, `y` (anchor = tỉ lệ × 100, làm tròn 2 chữ số) |
-| Bên | Trái: `trái`, `left`, `l`, `t`. Phải: `phải`, `right`, `r`, `p` |
-| Có/Không | Nhận các dạng phổ biến như `x`, `có`, `yes`, `1`. Không hiểu thì lỗi hàng |
-| Hoa hồng | `10%` là `percent`. `15.000đ` là `vnd`. Số trơn giữ giá trị, bỏ trống đơn vị và cảnh báo |
-
-### Tab `0. product`
-
-- Cần cột `code`. Mã chưa có thì tạo SP, mã đã có thì cập nhật.
-- Hàng lỗi không chặn các hàng đúng. Apply tính lại từ văn bản. Hàng không đổi không được ghi và không lan dữ liệu.
-- Link trùng với SP khác là lỗi hàng. Kiểm tra trùng dùng URL đã bỏ `=HYPERLINK`.
-- Mã đã tồn tại thì hàng là cập nhật, nhưng **mã không đổi** (xem [Danh mục sản phẩm](#danh-mục-sản-phẩm)).
-- Apply gom các outfit bị ảnh hưởng và revalidate một lần khi kết thúc, theo lô 10 outfit.
-
-### Tab `2. outfit_product`
-
-- Cần cột `productCode`. Cột "Mã outfit" (nếu có): ô trống thì bỏ qua với lý do "Thiếu số outfit", ô khác số của request thì bỏ qua. Khi lấy từ Google Sheet, cột "Mã outfit" là **bắt buộc**: thiếu cột thì không áp dụng gì, và báo "Thiếu cột bắt buộc: Mã outfit". Dán tay thì cột này không bắt buộc.
-- Mã đã có trong outfit: cập nhật tên hiển thị, biến thể, thứ tự, bên, toạ độ `x`/`y`. Cờ "Có trên lookbook" = không thì đặt món ẩn (`hidden`).
-- Mã chưa có trong outfit: tạo món nếu SP có `imageUrl`. Preview dùng ảnh tạm. Apply tải ảnh shop (qua [pipeline tải ảnh từ link](#tải-ảnh-từ-link)). SP không có ảnh thì lỗi hàng.
-- Món mới: vào bên có ít món hơn (hoà thì bên trái). Thứ tự = số lớn nhất của bên đó + 1.
-- Mã trùng trong một outfit: lỗi ở hàng thứ hai.
-- Món có trong outfit nhưng không có trong sheet được giữ nguyên, kèm thông báo.
-- Luật đăng bị vi phạm: không ghi gì, preview hiện lý do.
-- Apply chỉ ghi trường `items`, và chỉ khi outfit còn đúng phiên bản đã đọc lúc bắt đầu (so khớp `updatedAt`). Nếu outfit bị sửa trong lúc tải ảnh shop thì trả 409 "Outfit vừa được sửa ở nơi khác, hãy xem trước lại". Trạng thái, tiêu đề, slug và các trường khác không bị ghi đè.
-- Apply vẫn làm đổi `updatedAt` của outfit, như khi lưu trong editor. Outfit `published` được revalidate.
-- Anchor lệch dưới 0,05 điểm (thang 0–100) so với đang lưu được coi là không đổi, nên không ghi và không đổi `updatedAt`. Nhờ vậy xuất TSV rồi nhập lại không làm đổi gì.
-- Giá danh mục đổi trong lúc tải ảnh shop không được guard nhìn thấy (lan dữ liệu ghi với `timestamps: false`). Xem [giới hạn](#giới-hạn-đã-biết).
-- Ảnh shop lỗi: hàng đó thành lỗi, món không được tạo, các hàng khác vẫn áp dụng.
-
-### Xem trước và áp dụng
-
-- `preview` không ghi gì. `apply` chạy cùng một đường xử lý và tính lại từ văn bản.
-- Web chỉ bật nút áp dụng khi bản xem trước khớp đúng loại, outfit và văn bản hiện tại, không thiếu cột bắt buộc, có ít nhất một hàng tạo hoặc cập nhật, và chưa áp dụng. Văn bản chỉ nằm trong state của React.
-- Bảng xem trước hiện tối đa 500 hàng, phần còn lại ghi "còn N hàng".
-
-Chưa kiểm chứng: tiêu đề cột trong Google Sheet thật. Drive chưa kết nối, nên alias mới khớp với mẫu tự tạo. Bản xem trước hiện các cột nhận được và `unknownHeaders` để kiểm tra.
-
-## Đồng bộ trực tiếp từ Google Sheet
-
-Từ 2026-12-05, đồng bộ là **tự động**: khi bật, hệ thống đọc lại 5 tab mỗi 30 phút (mặc định) và tự tạo hoặc cập nhật SP, outfit, món, BST. Không cần bấm nút. Trang nhập tay (dán TSV, "Lấy từ Google Sheet") vẫn dùng được để xem trước hoặc sửa tay.
-
-| Tài liệu | Dùng để |
-|----------|---------|
-| [Quy tắc nhập liệu Google Sheet](./google-sheet-data-rules.md) | Cột, định dạng, chữ trạng thái, xoá dòng, bảng loại cảnh báo. Đọc trước khi nhập |
-| [Kiến trúc tự động đồng bộ](./sheet-automation-architecture.md) | Scheduler, lease, quota, dừng server, quyền sở hữu trường |
-
-### Cấu hình (trang Cài đặt)
-
-- **Cài đặt › Google Sheet** (`/admin/settings?tab=google`): link Sheet, API key và 5 tên tab. Lưu xong có hiệu lực ngay, không cần khởi động lại API.
-- **Cài đặt › Tự động & cảnh báo** (`/admin/settings?tab=automation`): công tắc "Tự động đồng bộ từ Sheet" (mặc định **tắt**), chu kỳ, chữ trạng thái "đã đăng", giới hạn gỡ đăng và các ngưỡng cảnh báo.
-
-| Ô | Mặc định | Ghi chú |
-|---|----------|---------|
-| Link Google Sheet | — | Dán nguyên link hoặc ID. Để trống thì tắt đồng bộ |
-| API key | — | Chỉ ghi. Sau khi lưu chỉ hiện 4 ký tự cuối. Để trống khi lưu thì giữ key cũ |
-| Tên tab SP | `0. product` | |
-| Tên tab outfit | `1. outfit` | |
-| Tên tab món của outfit | `2. outfit_product` | |
-| Tên tab BST | `3. collection` | |
-| Tên tab món trong BST | `4. collection_outfit` | |
-
-- Đồng bộ tự động chạy khi có link Sheet, API key và công tắc bật.
-- API key không đi vào log và không trả qua API. `GET /api/admin/settings` chỉ có `apiKeyHint`.
-- Ai có link Sheet đều xem được nội dung Sheet. Không để dữ liệu nhạy cảm trong Sheet này.
-
-### Thiết lập (4 bước)
-
-1. Google Cloud Console: bật **Google Sheets API**, tạo **API key** và giới hạn chỉ cho Google Sheets API. Không gắn tài khoản dịch vụ.
-2. Sheet > Chia sẻ > *Quyền truy cập chung*: **Bất kỳ ai có đường liên kết**, vai trò **Người xem**.
-3. Admin **Cài đặt › Google Sheet**: dán link Sheet và API key, kiểm tra 5 tên tab khớp với Sheet, bấm Lưu.
-4. Chạy thử trước khi bật (xem [Triển khai, các bước bật](./deployment-guide.md#đồng-bộ-google-sheet)).
-
-### Đọc Sheet
-
-- Mỗi lượt gọi `values.get` hai lần cho mỗi tab (giá trị hiển thị và công thức). Ô `=IMAGE(` và `=HYPERLINK(` lấy từ công thức.
-- Giới hạn vùng đọc: 5.000 dòng, 60 cột, 8 MiB mỗi tab. Vượt thì tab báo lỗi và lượt dừng ở tab đó.
-- Một lượt đọc khoảng 11 request (1 metadata và 2 cho mỗi tab).
-
-### Endpoint nhập tay
-
-| Phương thức, đường dẫn | Nội dung |
-|------------------------|----------|
-| `GET /api/admin/sheet-import/google` | `{ configured, productRange, mappingRange }` |
-| `POST /api/admin/sheet-import/google/products/{preview\|apply}` | Body `{}`. Trả `SheetImportResult` |
-| `POST /api/admin/sheet-import/google/mapping/{preview\|apply}` | Body `{ outfitNumber }`. Trả `SheetImportResult` |
-
-- 409 `CONFLICT`: chưa cấu hình. 502: Google báo lỗi (403: Sheet chưa chia sẻ hoặc key chưa được phép; 400 `API_KEY_INVALID`: key sai; 404 hoặc 400 khác: sai ID hoặc tên tab; 429: bị giới hạn tần suất).
-- Trang `/admin/products/import` hiện nút "Lấy từ Google Sheet" khi đã cấu hình.
-
-### Gỡ cron cũ
-
-Trước đây đồng bộ tab SP chạy bằng cron với script `apps/api/src/scripts/sync-sheet-products.ts`. Script đó **không dùng lease**, nên có thể chạy chồng lên lượt tự động. Khi bật đồng bộ tự động, **gỡ dòng cron trước**. Script vẫn còn trong code để không phá lệnh cũ, nhưng không nên lên lịch song song với đồng bộ tự động.
-
-Chưa kiểm chứng trên server: việc gỡ cron và các bước bật thật.
+Một link Drive lặp lại chỉ được xử lý một lần mỗi lượt. Hai file khác nhau cùng mã sẽ báo trùng ở file sau. Dòng trống hoặc file lỗi không xóa outfit. Cron ghép bộ sưu tập theo mã trong file qua hai tab collection và collection_outfit.
 
 ## Tải ảnh từ link
 
@@ -381,24 +269,11 @@ Dòng thông tin tự động dưới mỗi mốc, tính từ dữ liệu đang 
 | Bước 1 · Nhập và kiểm SP | Số món hiển thị có mã SP trên tổng số; số món thiếu giá |
 | Duyệt 1 · Chốt outfit | Số thẻ mỗi cột; danh sách món ẩn |
 | Duyệt 2 · Duyệt ảnh | Không có dòng tự động. Checklist 6 mục nằm ở đây ([xem mục trên](#prompt-ảnh-và-checklist-duyệt-ảnh)) |
-| Bước 4 · Lookbook | Số lỗi chặn và cảnh báo của kiểm tra poster (chưa tính ảnh tải lỗi). Kèm link tới trang poster và nút "Sao chép mapping cho Sheet" |
+| Bước 4 · Lookbook | Số lỗi chặn và cảnh báo của kiểm tra poster (chưa tính ảnh tải lỗi). Kèm link tới trang poster |
 | Duyệt 3 · Bộ nội dung | Có hoặc thiếu caption, hashtag, comment ghim |
 | Bước 5 · URL thật | Kết quả [kiểm tra đích đến](#kiểm-tra-đích-đến) gần nhất, và nút chạy lại |
 | Bước 5 · Đã đăng | Có hoặc thiếu link TikTok, ngày đăng |
 | Bước 6 · Số liệu | Hạn xem số liệu (dd/mm/yyyy), hoặc thông báo chưa có hạn |
-
-### Sao chép mapping cho Sheet
-
-Nút ở mốc Bước 4 (`apps/web/src/lib/ops/ops-mapping-tsv.ts`, dùng `CopyTextButton`). Nội dung là TSV:
-
-- Tiêu đề: `Mã outfit`, `Mã SP`, `Biến thể`, `Thứ tự`, `Tên hiển thị`, `Có trên lookbook`, `Bên`, `X`, `Y`. Đúng thứ tự cột của tab `2. outfit_product`, nên dán đè lên các cột đó không bị lệch. Cột `Bên` ghi `trái` hoặc `phải`.
-- Mỗi món một dòng, kể cả món ẩn (cột "Có trên lookbook" ghi `Không`).
-- Thứ tự theo vị trí trên poster: cột trái từ trên xuống, rồi đến cột phải. "Thứ tự" đánh số 1..n liên tục qua cả hai cột, không đánh lại theo từng cột.
-- X, Y là tỉ lệ 0–1 của toạ độ anchor, làm tròn tới 3 chữ số thập phân (50.3% thành 0.503; số 0 cuối bị bỏ, ví dụ 0.5). Món không có anchor để trống X, Y.
-- Tab và xuống dòng trong ô được thay bằng khoảng trắng để không lệch cột khi dán.
-- Mọi ô chữ (mã SP, biến thể, tên) bắt đầu bằng `=`, `+`, `-` hoặc `@` được thêm dấu `'` phía trước, để Sheet không chạy chúng như công thức khi dán.
-
-Lưu ý khi import lại: mapping chỉ cần đúng thứ tự tương đối trong từng cột. Số 1..n toàn cục vẫn giữ đúng thứ tự đó.
 
 ### Ngày đăng tự điền
 
@@ -438,17 +313,12 @@ Số liệu lấy từ báo cáo phase trong `plans/reports/`.
 
 ## Giới hạn đã biết
 
-- Tiêu đề cột Google Sheet thật chưa được kiểm chứng. Alias có thể lệch.
 - Mã SP không đổi được sau khi tạo. Để đổi mã, phải tạo SP mới và chuyển các món thủ công. Chưa có công cụ làm việc này.
 - Editor mở trước khi danh mục đổi sẽ gửi lại giá và flash sale cũ của món khi lưu (L16 trong rà soát). Cần tải lại trang sau khi đổi danh mục. Chưa có cơ chế áp lại danh mục phía server khi lưu.
-- Apply nhập món (tab mapping) làm đổi `updatedAt` của outfit, nên outfit nhảy lên đầu feed như khi sửa tay. Nếu outfit bị sửa trong lúc tải ảnh shop, apply trả 409 và không ghi gì.
-- Lan giá danh mục xảy ra trong lúc apply mapping đang tải ảnh shop không được guard `updatedAt` nhìn thấy (ghi với `timestamps: false`). Giá cũ có thể thắng trong `items`. Cách sửa: đọc lại SP trước khi ghi.
-- Ô số outfit trống trong sheet không kế thừa từ dòng trên. Nếu Sheet dùng ô gộp, các hàng dưới sẽ bị bỏ qua.
 - Chưa có index cho `ops.stage` và `ops.content.postedAt`. Chấp nhận được ở quy mô hiện tại.
 - Trang ops không hiện "quá hạn". Ngưỡng quá hạn chỉ dùng trong panel tổng quan.
 - Poster chỉ hiện phụ đề, không hiện biến thể. Vùng ảnh hẹp hơn ảnh 9:16 nên hai bên ảnh bị cắt; món ở sát mép ảnh (túi cầm xa người) có thể rơi ra ngoài và chặn xuất.
 - Mốc `urlVerified` và `posted` tính trên nội dung đã lưu. Form chưa lưu không được tính.
-- Đồng bộ Google Sheet và kiểm đích đến chưa được chạy với Google thật hay shop thật trong kiểm thử. Test dùng fetch và lookup giả. Cron trên VPS chưa chạy thử.
 - Kiểm đích đến: shop chặn bot cho ra `unverified`. Kết quả không tự tick mốc.
 - E2E của feed giả định `homeMode` = `feed`. DB dev đang ở `sections`, nên lần chạy e2e đặt tạm `feed` bằng `$set` rồi khôi phục `sections`. Khi chạy e2e trên DB dev, làm tương tự hoặc dùng DB riêng.
 - Visual baseline `/look/dramatic` và `/look/mesh-84` ở 390px đã chụp lại từ 2026-11-30, sau khi mũi tên nối đã tắt mặc định (2026-11-18).

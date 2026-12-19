@@ -11,6 +11,8 @@ export interface SheetSourceBase {
 
 export interface OutfitSheetSourceDoc extends SheetSourceBase {
   htmlHash?: string;
+  hasHtml?: boolean;
+  htmlAspectRatio?: number | undefined;
   /** Source URL and the key of the image generated from it, so an image is only fetched again when the URL changes. */
   modelImage?: { url: string; key: string };
   items: { productCode: string; itemId: string; imageUrl?: string; imageKey?: string }[];
@@ -33,6 +35,8 @@ export const outfitSheetSourceSchema = new Schema<OutfitSheetSourceDoc>(
   {
     ...baseFields,
     htmlHash: String,
+    hasHtml: Boolean,
+    htmlAspectRatio: Number,
     modelImage: new Schema({ url: String, key: String }, { _id: false }),
     items: {
       type: [

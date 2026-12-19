@@ -12,7 +12,6 @@ import { createAdminAiPosterRoutes } from './routes/admin-ai-poster-routes';
 import { createAdminAlertsRoutes, createAdminDailyReportRoutes } from './routes/admin-alerts-routes';
 import { createAdminAutomationRoutes } from './routes/admin-automation-routes';
 import { createAdminCollectionRoutes } from './routes/admin-collection-routes';
-import { createAdminGoogleSheetSyncRoutes } from './routes/admin-google-sheet-sync-routes';
 import { createAdminHomeRoutes } from './routes/admin-home-routes';
 import { createAdminMediaRoutes } from './routes/admin-media-routes';
 import { createAdminNewsletterRoutes } from './routes/admin-newsletter-routes';
@@ -20,7 +19,6 @@ import { createAdminOutfitOpsRoutes } from './routes/admin-outfit-ops-routes';
 import { createAdminOutfitRoutes } from './routes/admin-outfit-routes';
 import { createAdminProductRoutes } from './routes/admin-product-routes';
 import { createAdminSettingsRoutes } from './routes/admin-settings-routes';
-import { createAdminSheetImportRoutes } from './routes/admin-sheet-import-routes';
 import { createAdminStatsRoutes } from './routes/admin-stats-routes';
 import { createAdminUserRoutes } from './routes/admin-user-routes';
 import { createAdminImportTokenRoutes } from './routes/admin-import-token-routes';
@@ -55,8 +53,6 @@ export const createApp = (ctx: AppContext): Express => {
   // `/:id/ops...` never matches the single-segment outfit routes, so requests fall through to here.
   admin.use('/outfits', createAdminOutfitOpsRoutes(ctx));
   admin.use('/products', createAdminProductRoutes(ctx));
-  admin.use('/sheet-import/google', createAdminGoogleSheetSyncRoutes(ctx));
-  admin.use('/sheet-import', createAdminSheetImportRoutes(ctx));
   admin.use('/collections', createAdminCollectionRoutes(ctx));
   admin.use('/home', createAdminHomeRoutes(ctx));
   admin.use('/stats', createAdminStatsRoutes(ctx));

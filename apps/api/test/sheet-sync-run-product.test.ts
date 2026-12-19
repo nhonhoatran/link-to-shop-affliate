@@ -3,7 +3,7 @@ import { OpsAlertModel } from '../src/models/ops-alert-model';
 import { ProductModel } from '../src/models/product-model';
 import { SheetSyncRunModel } from '../src/models/sheet-sync-run-model';
 import { LeaseLostError } from '../src/services/automation/job-lease-service';
-import { NOT_CONFIGURED_MESSAGE } from '../src/services/google-sheets/google-sheet-sync-service';
+import { NOT_CONFIGURED_MESSAGE } from '../src/services/google-sheets/google-sheet-settings-service';
 import { productSyncStep } from '../src/services/sheet-sync/sheet-sync-product-step';
 import { failStaleSyncRuns, runSheetSync, RUN_ALERT_SCOPE } from '../src/services/sheet-sync/sheet-sync-run-service';
 import { BAD_ROW, createFakeGoogle, GOOD_ROW, PRODUCT_HEADER, storeSettings, type FakeGoogle } from './helpers/sheet-sync-test-kit';

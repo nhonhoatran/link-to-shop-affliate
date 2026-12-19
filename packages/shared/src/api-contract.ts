@@ -152,6 +152,8 @@ export type AdminOutfitListResponse = Paginated<AdminOutfitListItemDto>;
 export type AdminOutfitDto = Omit<Outfit, 'modelImage' | 'items'> & {
   /** Present when the Sheet automation owns this outfit (`sheet:outfit:<code>`). */
   sheetKey?: string;
+  hasHtml?: boolean;
+  htmlAspectRatio?: number | undefined;
   modelImage: ImageWithUrl;
   items: (Omit<OutfitItem, 'image'> & { image: ImageWithUrl })[];
 };

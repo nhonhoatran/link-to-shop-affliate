@@ -2,7 +2,7 @@ import { FormError } from './field-error';
 
 const MESSAGES = {
   outfit:
-    'Outfit này đồng bộ từ Google Sheet. Tên, trạng thái, món và điểm neo sẽ theo Sheet ở lượt đồng bộ sau — sửa trong Sheet.',
+    'Outfit này đồng bộ từ Google Sheet. Để đổi nội dung, cập nhật file ở cột “Bản HTML”. Trạng thái đăng được quản lý tại đây.',
   collection:
     'Bộ sưu tập này đồng bộ từ Google Sheet. Tên, mô tả, ảnh bìa, trạng thái và danh sách outfit sẽ theo Sheet ở lượt đồng bộ sau — sửa trong Sheet.',
 } as const;

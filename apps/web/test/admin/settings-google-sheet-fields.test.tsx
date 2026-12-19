@@ -58,10 +58,10 @@ describe('Google Sheet settings', () => {
     expect(sentGoogleSheet()).toEqual({ spreadsheetId: SHEET_ID, apiKey: null });
   });
 
-  it('shows only the three automatic sync tabs and preserves saved manual import ranges', async () => {
+  it('shows only the three automatic sync tabs and ignores obsolete manual import ranges', async () => {
     const user = userEvent.setup();
-    const ranges = { productRange: 'SP', outfitRange: 'Outfit', mappingRange: 'Món', collectionRange: 'BST', collectionOutfitRange: 'BST outfit' };
-    const saved = { ...base, googleSheet: { ...ranges, spreadsheetId: SHEET_ID, apiKeyHint: null, collectionRange: undefined } };
+    const ranges = { outfitRange: 'Outfit', collectionRange: 'BST', collectionOutfitRange: 'BST outfit' };
+    const saved = { ...base, googleSheet: { ...ranges, productRange: 'SP', mappingRange: 'Món', spreadsheetId: SHEET_ID, apiKeyHint: null, collectionRange: undefined } };
     fetchMock.mockResolvedValue(jsonResponse(saved));
     render(<SettingsForm initial={saved} initialTab="google" />);
 

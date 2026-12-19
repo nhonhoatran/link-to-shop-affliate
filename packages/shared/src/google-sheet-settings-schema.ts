@@ -30,8 +30,6 @@ export const googleSheetSettingsInputSchema = z.object({
   // Absent = direct sync is off.
   spreadsheetId: spreadsheetIdSchema.optional(),
   // Absent = the DEFAULT_GOOGLE_SHEET_* tab names.
-  productRange: rangeSchema.optional(),
-  mappingRange: rangeSchema.optional(),
   outfitRange: rangeSchema.optional(),
   collectionRange: rangeSchema.optional(),
   collectionOutfitRange: rangeSchema.optional(),

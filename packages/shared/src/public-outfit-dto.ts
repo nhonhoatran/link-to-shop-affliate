@@ -23,6 +23,8 @@ export const publicOutfitSchema = z.object({
   modelImage: imageWithUrlSchema,
   updatedAt: z.string(),
   showArrows: z.boolean().optional(),
+  hasHtml: z.boolean().optional(),
+  htmlAspectRatio: z.number().positive().optional(),
   items: z.array(publicOutfitItemSchema),
 });
 

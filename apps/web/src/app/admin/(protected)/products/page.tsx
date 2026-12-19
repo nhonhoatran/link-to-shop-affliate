@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CollectionPagination } from '@/components/admin/collections/collection-pagination';
-import { PRODUCT_ADD_LABEL, PRODUCT_IMPORT_LABEL, PRODUCT_LIST_TITLE } from '@/components/admin/products/product-copy';
+import { PRODUCT_ADD_LABEL, PRODUCT_LIST_TITLE } from '@/components/admin/products/product-copy';
 import { ProductListFilters } from '@/components/admin/products/product-list-filters';
 import { buildProductListHref, parseProductListQuery } from '@/components/admin/products/product-list-query';
 import { ProductListTable } from '@/components/admin/products/product-list-table';
@@ -26,9 +26,6 @@ export default async function AdminProductListPage({
       <div className={styles.toolbar}>
         <h1 className={styles.title}>{PRODUCT_LIST_TITLE}</h1>
         <div className={styles.btnGroup}>
-          <Link href={ADMIN_PATHS.productImport} className={`${styles.btn} ${styles.btnSecondary}`}>
-            {PRODUCT_IMPORT_LABEL}
-          </Link>
           <Link href={ADMIN_PATHS.productNew} className={`${styles.btn} ${styles.btnPrimary}`}>
             {PRODUCT_ADD_LABEL}
           </Link>

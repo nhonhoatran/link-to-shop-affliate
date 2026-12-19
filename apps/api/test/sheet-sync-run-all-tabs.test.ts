@@ -1,3 +1,4 @@
+import supertest from 'supertest';
 import {
   DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE,
   DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE,
@@ -13,7 +14,7 @@ import { runSheetSync } from '../src/services/sheet-sync/sheet-sync-run-service'
 import { REAL_SHEET_SAMPLE, type SheetGrid } from './fixtures/real-sheet-sample';
 import { storeSettings } from './helpers/sheet-sync-test-kit';
 import { createOutfitKit, DRIVE_A, driveRoute, outfitByNumber, resetOutfitData } from './helpers/sheet-outfit-test-kit';
-import { makePng, startTestApp, type TestApp } from './helpers/test-app';
+import { loggedInAgent, makePng, startTestApp, type TestApp } from './helpers/test-app';
 
 const copy = (grid: SheetGrid): SheetGrid => grid.map((row) => [...row]);
 
@@ -35,7 +36,7 @@ describe('HTML outfit and collection sync', () => {
   it('imports embedded images and links, maps the draft and only updates changed HTML', async () => {
     const link = 'https://drive.google.com/file/d/' + DRIVE_A + '/view?usp=sharing';
     const ranges = new Map<string, SheetGrid>([
-      [toSheetRange(DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE), [['Bản HTML'], [link]]],
+      [toSheetRange(DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE), [['Bản HTML'], [link], [link.split('?')[0]!], [link]]],
       [toSheetRange(DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE), copy(REAL_SHEET_SAMPLE.collection)],
       [toSheetRange(DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE), REAL_SHEET_SAMPLE.collectionOutfit.slice(0, 2)],
     ]);
@@ -47,7 +48,7 @@ describe('HTML outfit and collection sync', () => {
     }) as typeof fetch;
     const kit = await createOutfitKit(testApp);
     const png = 'data:image/png;base64,' + (await makePng(80, 120)).toString('base64');
-    const html = `<title>Outfit #14 Hong Kong</title><style>.photo{left:20px;top:10px;width:40px;height:120px}.photo img{object-fit:cover}</style>
+    const html = `<title>Outfit #14 Hong Kong</title><style>.stage{width:1080px;height:1920px}.photo{left:20px;top:10px;width:40px;height:120px}.photo img{object-fit:cover}</style>
       <h1>Hong Kong<span>Detail</span></h1><div class="photo"><img src="${png}"></div><script>
       const items=[{k:'g',name:'Kính',url:'https://shop.test/g',img:'a',side:'L',to:[50,40]}];
       const IM={"a":"${png}"};</script>`;
@@ -62,8 +63,27 @@ describe('HTML outfit and collection sync', () => {
     reads.length = 0;
     const first = await run();
     expect([...new Set(reads)]).toEqual([...ranges.keys()]);
-    expect(first?.tabs).toMatchObject({ outfit: { create: 1, error: 0 }, collection: { create: 1 } });
+    expect(first?.tabs).toMatchObject({ outfit: { create: 1, skip: 2, error: 0 }, collection: { create: 1 } });
+    expect(kit.downloads.filter((url) => url === driveRoute(DRIVE_A))).toHaveLength(2);
     const draft = await outfitByNumber(14);
+    const page = '/api/public/outfits/' + draft!.slug;
+    const request = supertest(testApp.app);
+    await request.get(page + '/html').expect(404);
+    const adminPage = '/api/admin/outfits/' + String(draft!._id);
+    await request.get(adminPage + '/html').expect(401);
+    const admin = await loggedInAgent(testApp);
+    expect((await admin.get(adminPage).expect(200)).body.hasHtml).toBe(true);
+    expect((await admin.get(adminPage + '/html').expect(200)).text).toBe(html);
+    await OutfitModel.updateOne({ number: 14 }, { $set: { status: 'published' } });
+    const detail = await request.get(page).expect(200);
+    expect(detail.body.hasHtml).toBe(true);
+    expect(detail.body.htmlAspectRatio).toBe(1080 / 1920);
+    expect(detail.body).not.toHaveProperty('htmlDocument');
+    const original = await request.get(page + '/html').expect(200);
+    expect(original.text).toBe(html);
+    expect(original.headers['content-security-policy']).toContain('sandbox allow-scripts');
+    expect(original.headers['content-security-policy']).not.toContain('allow-same-origin');
+
     expect(draft).toMatchObject({
       status: 'draft', title: 'Hong Kong', showArrows: true,
       items: [{ name: 'Kính', affiliateUrl: 'https://shop.test/g', anchor: { x: 62.5, y: 25 } }],
@@ -76,5 +96,6 @@ describe('HTML outfit and collection sync', () => {
     serve(html.replace("'Kính'", 'process.exit()'));
     expect((await run())?.tabs?.outfit?.error).toBe(1);
     expect((await outfitByNumber(14))?.items[0]?.name).toBe('Áo');
+    expect((await request.get(page + '/html').expect(200)).text).toBe(html.replace('Kính', 'Áo'));
   });
 });

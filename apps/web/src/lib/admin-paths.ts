@@ -12,8 +12,6 @@ export const ADMIN_PATHS = {
   products: '/admin/products',
   productNew: '/admin/products/new',
   productEdit: (id: string) => `/admin/products/${id}`,
-  /** Paste or upload the "0. product" and "2. outfit_product" tabs of the operations sheet. */
-  productImport: '/admin/products/import',
   collections: '/admin/collections',
   collectionNew: '/admin/collections/new',
   collectionEdit: (id: string) => `/admin/collections/${id}`,

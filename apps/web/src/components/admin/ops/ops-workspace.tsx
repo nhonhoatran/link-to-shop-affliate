@@ -14,7 +14,6 @@ import { OPS_NO_NUMBER, OPS_STAGE_LABELS, OPS_STATUS_LABELS, OPS_SUMMARY_TITLE }
 import { OpsAiImageCheck } from './ops-ai-image-check';
 import { OpsContentForm } from './ops-content-form';
 import { OpsLinkCheck } from './ops-link-check';
-import { OpsLookbookTools } from './ops-lookbook-tools';
 import { OpsPromptsPanel } from './ops-prompts-panel';
 import { OpsStepsPanel } from './ops-steps-panel';
 import styles from './ops.module.css';
@@ -79,7 +78,6 @@ export function OpsWorkspace({ outfit, initialOps, siteUrl, timeZone, today, aiS
         onChange={setOps}
         facts={facts}
         extras={{
-          lookbookChecked: <OpsLookbookTools number={outfit.number} items={outfit.items} />,
           imagesApproved: (
             <OpsAiImageCheck outfitId={outfit.id} items={shotItems} aiStatus={aiStatus} initialJob={initialImageCheck} timeZone={timeZone} />
           ),

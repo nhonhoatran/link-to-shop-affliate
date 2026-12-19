@@ -1,7 +1,6 @@
 import type { StartedRunResponse } from '@under30ss/shared';
 import { conflict } from '../../lib/app-error';
-import { loadGoogleSheetSettings } from '../google-sheets/google-sheet-settings-service';
-import { NOT_CONFIGURED_MESSAGE } from '../google-sheets/google-sheet-sync-service';
+import { NOT_CONFIGURED_MESSAGE, loadGoogleSheetSettings } from '../google-sheets/google-sheet-settings-service';
 import { runDailyJob, type DailyJobCtx } from '../daily/daily-job-service';
 import { startLeasedRun, startManualSheetSync } from './sheet-manual-sync';
 

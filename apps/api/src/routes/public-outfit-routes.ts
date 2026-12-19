@@ -1,3 +1,4 @@
+import { sendOutfitHtml } from './send-outfit-html';
 import { Router } from 'express';
 import { parseOutfitNumber, publicOutfitCardsQuerySchema, publicOutfitFeedQuerySchema } from '@under30ss/shared';
 import { notFound } from '../lib/app-error';
@@ -5,6 +6,7 @@ import type { AppContext } from '../lib/app-context';
 import { listPublishedOutfitFeed } from '../services/public-outfit-feed-service';
 import {
   getFeaturedOutfit,
+  getPublishedHtml,
   getPublishedOutfitByNumber,
   getPublishedOutfitBySlug,
   listPublishedOutfitCards,
@@ -40,6 +42,11 @@ export const createPublicRoutes = ({ env }: AppContext): Router => {
     const outfit = number === null ? null : await getPublishedOutfitByNumber(number, env);
     if (!outfit) throw notFound('Không tìm thấy outfit');
     res.json(outfit);
+  });
+
+  router.get('/outfits/:slug/html', async (req, res) => {
+    const html = await getPublishedHtml(req.params.slug);
+    sendOutfitHtml(res, html);
   });
 
   router.get('/outfits/:slug', async (req, res) => {

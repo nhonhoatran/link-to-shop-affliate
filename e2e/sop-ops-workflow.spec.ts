@@ -5,14 +5,13 @@ import { stripUrl, uploadMedia, type ImageRef } from './support/collection-fixtu
 import { assetPath } from './support/env';
 
 // SOP journey: catalogue product → outfit with a number → /<number> shows the card price → ops milestones in order
-// → 1080 × 1920 poster PNG → sheet import creates a product. Everything created here is deleted in afterAll.
+// → 1080 × 1920 poster PNG. Everything created here is deleted in afterAll.
 test.describe.configure({ mode: 'serial' });
 
 const stamp = Date.now().toString(36);
 const OUTFIT_NUMBER = 900_000 + (Date.now() % 90_000);
 const SLUG = `e2e-sop-ops-${stamp}`;
 const CODE = `E2E-SOP-${stamp.toUpperCase()}`;
-const IMPORTED_CODE = `E2E-IMP-${stamp.toUpperCase()}`;
 const LINK = 'https://example.com/e2e-sop-ops';
 
 let api: APIRequestContext;
@@ -68,8 +67,6 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (outfitId) await api.delete(`/api/admin/outfits/${outfitId}`);
-  const imported = await api.get(`/api/admin/products/by-code/${IMPORTED_CODE}`);
-  if (imported.ok()) productIds.push(((await imported.json()) as { id: string }).id);
   for (const id of productIds) await api.delete(`/api/admin/products/${id}`);
   await api.dispose();
 });
@@ -106,19 +103,4 @@ test('the poster page downloads a 1080 × 1920 PNG', async ({ page, context }) =
   const png = fs.readFileSync(await download.path());
   // PNG IHDR: width at byte 16, height at byte 20 (big-endian).
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
-});
-
-test('pasting the product tab previews, then applies a new catalogue row', async ({ page, context }) => {
-  await signInContext(context);
-  await page.goto('/admin/products/import');
-  const tsv = `Mã SP\tTên\tLink affiliate\tGiá\n${IMPORTED_CODE}\tQuần e2e\t${LINK}-2\t199.000đ`;
-  await page.getByLabel('Dán dữ liệu', { exact: true }).fill(tsv);
-  await page.getByRole('button', { name: 'Xem trước', exact: true }).click();
-  await expect(page.getByRole('cell', { name: IMPORTED_CODE })).toBeVisible();
-  await expect(page.getByText('Tạo mới').first()).toBeVisible();
-
-  await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
-  await expect.poll(async () => (await api.get(`/api/admin/products/by-code/${IMPORTED_CODE}`)).status()).toBe(200);
-  const product = (await (await api.get(`/api/admin/products/by-code/${IMPORTED_CODE}`)).json()) as { price?: number };
-  expect(product.price).toBe(199_000);
 });

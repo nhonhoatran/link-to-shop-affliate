@@ -24,6 +24,7 @@ export interface OutfitItemDoc {
 }
 
 export interface OutfitDoc {
+  htmlDocument?: string;
   importReference?: string;
   slug: string;
   number?: number;
@@ -81,6 +82,7 @@ const itemSchema = new Schema<OutfitItemDoc>(
 
 const outfitSchema = new Schema<OutfitDoc>(
   {
+    htmlDocument: { type: String, select: false },
     importReference: { type: String, select: false },
     slug: { type: String, required: true, unique: true },
     number: Number,

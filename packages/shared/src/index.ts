@@ -3,7 +3,6 @@ export * from './outfit-ops-contract';
 export * from './product-contract';
 export * from './sheet-import-contract';
 export * from './google-sheet-settings-schema';
-export * from './google-sheet-sync-contract';
 export * from './sheet-sync-settings-schema';
 export * from './sheet-status-words';
 export * from './virtual-stock-note';

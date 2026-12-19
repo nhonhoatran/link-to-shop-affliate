@@ -17,20 +17,31 @@ import { getListingSettings } from './settings-service';
 /** Operations data is admin-only and never read for public pages. */
 export const PUBLIC_EXCLUDE = { ops: 0 } as const;
 
+export const publicOutfit = (record: OutfitRecord, resolveUrl: (key: string) => string): PublicOutfitDto => ({
+  ...toPublicOutfitDto(toOutfit(record), resolveUrl),
+  ...(record.sheetSource?.hasHtml ? { hasHtml: true, htmlAspectRatio: record.sheetSource.htmlAspectRatio } : {}),
+});
+
+export const getPublishedHtml = async (slug: string): Promise<string | undefined> => {
+  const record = await OutfitModel.findOne({ slug, status: 'published', 'sheetSource.hasHtml': true })
+    .select('htmlDocument -_id').lean<Pick<OutfitRecord, 'htmlDocument'>>();
+  return record?.htmlDocument;
+};
+
 export const getPublishedOutfitBySlug = async (slug: string, env: Env): Promise<PublicOutfitDto | null> => {
   const record = await OutfitModel.findOne({ slug, status: 'published' }).select(PUBLIC_EXCLUDE).lean<OutfitRecord>();
-  return record ? toPublicOutfitDto(toOutfit(record), createMediaUrlResolver(env)) : null;
+  return record ? publicOutfit(record, createMediaUrlResolver(env)) : null;
 };
 
 export const getPublishedOutfitByNumber = async (number: number, env: Env): Promise<PublicOutfitDto | null> => {
   const record = await OutfitModel.findOne({ number, status: 'published' }).select(PUBLIC_EXCLUDE).lean<OutfitRecord>();
-  return record ? toPublicOutfitDto(toOutfit(record), createMediaUrlResolver(env)) : null;
+  return record ? publicOutfit(record, createMediaUrlResolver(env)) : null;
 };
 
 export const getPublishedOutfitById = async (id: string, env: Env): Promise<PublicOutfitDto | null> => {
   if (!isObjectId(id)) return null;
   const record = await OutfitModel.findOne({ _id: id, status: 'published' }).select(PUBLIC_EXCLUDE).lean<OutfitRecord>();
-  return record ? toPublicOutfitDto(toOutfit(record), createMediaUrlResolver(env)) : null;
+  return record ? publicOutfit(record, createMediaUrlResolver(env)) : null;
 };
 
 export const getFeaturedOutfit = async (env: Env): Promise<PublicOutfitDto | null> => {
@@ -38,7 +49,7 @@ export const getFeaturedOutfit = async (env: Env): Promise<PublicOutfitDto | nul
     .select(PUBLIC_EXCLUDE)
     .sort({ updatedAt: -1 })
     .lean<OutfitRecord>();
-  return record ? toPublicOutfitDto(toOutfit(record), createMediaUrlResolver(env)) : null;
+  return record ? publicOutfit(record, createMediaUrlResolver(env)) : null;
 };
 
 export const OUTFIT_CARD_FIELDS = { slug: 1, title: 1, modelImage: 1, updatedAt: 1 } as const;

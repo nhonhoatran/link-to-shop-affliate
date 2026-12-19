@@ -37,7 +37,7 @@ export interface NewsletterConsentValues {
 }
 
 // In the order of the tabs in the Sheet.
-export const GOOGLE_SHEET_RANGE_KEYS = ['productRange', 'outfitRange', 'mappingRange', 'collectionRange', 'collectionOutfitRange'] as const;
+export const GOOGLE_SHEET_RANGE_KEYS = ['outfitRange', 'collectionRange', 'collectionOutfitRange'] as const;
 export type GoogleSheetRangeKey = (typeof GOOGLE_SHEET_RANGE_KEYS)[number];
 
 export interface GoogleSheetValues extends Record<GoogleSheetRangeKey, string> {

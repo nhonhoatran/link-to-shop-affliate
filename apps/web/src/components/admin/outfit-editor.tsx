@@ -116,7 +116,7 @@ export function OutfitEditor({ initial, siteUrl, notice }: { initial: AdminOutfi
       id: 'preview',
       label: 'Xem trước',
       className: editorStyles.panePreview,
-      content: <LivePreviewPanel state={state} />,
+      content: <LivePreviewPanel state={state} source={initial} />,
     },
   ];
 

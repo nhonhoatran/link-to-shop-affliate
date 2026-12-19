@@ -5,17 +5,11 @@ import type { AdminProductListItemDto, ProductDto, ProductUsageItemDto } from '@
 import AdminProductListPage from '@/app/admin/(protected)/products/page';
 import AdminProductEditPage from '@/app/admin/(protected)/products/[id]/page';
 import AdminProductNewPage from '@/app/admin/(protected)/products/new/page';
-import AdminProductImportPage from '@/app/admin/(protected)/products/import/page';
 
 const { adminGet } = vi.hoisted(() => ({ adminGet: vi.fn() }));
 vi.mock('@/app/admin/_lib/admin-api', () => ({ adminGet }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
-  // Same contract as Next: framework control-flow errors (redirect, notFound) are thrown again.
-  unstable_rethrow: (error: unknown) => {
-    const digest = String((error as { digest?: unknown } | null)?.digest ?? '');
-    if (digest.startsWith('NEXT_REDIRECT') || digest.startsWith('NEXT_HTTP_ERROR_FALLBACK')) throw error;
-  },
 }));
 
 beforeAll(() => {
@@ -59,7 +53,7 @@ describe('admin product list page', () => {
     expect(adminGet).toHaveBeenCalledWith('/api/admin/products?page=2&q=blazer&flashSale=true');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Thêm sản phẩm' })).toHaveAttribute('href', '/admin/products/new');
-    expect(screen.getByRole('link', { name: 'Nhập từ Sheet' })).toHaveAttribute('href', '/admin/products/import');
+    expect(screen.queryByRole('link', { name: 'Nhập từ Sheet' })).toBeNull();
     expect(screen.getByRole('search')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveValue('blazer');
     expect(screen.getByRole('combobox', { name: 'Giá flash sale' })).toHaveValue('true');
@@ -148,31 +142,11 @@ describe('admin product edit page', () => {
   });
 });
 
-describe('admin product new and import pages', () => {
+describe('admin product new page', () => {
   it('renders the empty create form with a way back', () => {
     render(<AdminProductNewPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Thêm sản phẩm' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Quay lại danh sách' })).toHaveAttribute('href', '/admin/products');
     expect(screen.getByLabelText('Mã SP')).toHaveValue('');
-  });
-
-  it('renders the import page with a link back to the list; no Google button when the status is unavailable', async () => {
-    adminGet.mockRejectedValue(new Error('down'));
-    render(await AdminProductImportPage());
-    expect(screen.queryByRole('button', { name: 'Lấy từ Google Sheet' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Nhập từ Google Sheet' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Quay lại danh sách' })).toHaveAttribute('href', '/admin/products');
-  });
-
-  it('still goes to the login page when the status lookup is redirected (401)', async () => {
-    adminGet.mockRejectedValue(Object.assign(new Error('NEXT_REDIRECT'), { digest: 'NEXT_REDIRECT;replace;/admin/login;307;' }));
-    await expect(AdminProductImportPage()).rejects.toThrow('NEXT_REDIRECT');
-  });
-
-  it('offers the Google Sheet action when the API says it is configured', async () => {
-    adminGet.mockResolvedValue({ configured: true, productRange: '0. product', mappingRange: '2. outfit_product' });
-    render(await AdminProductImportPage());
-    expect(adminGet).toHaveBeenCalledWith('/api/admin/sheet-import/google');
-    expect(screen.getByRole('button', { name: 'Lấy từ Google Sheet' })).toBeInTheDocument();
   });
 });

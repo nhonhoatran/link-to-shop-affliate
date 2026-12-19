@@ -42,6 +42,7 @@ export const outfitSyncStep: SyncStep = {
     const counts = { read: table.rows.length, create: 0, update: 0, unchanged: 0, skip: 0, error: 0 };
     const issues: SyncRunIssueDto[] = [];
     const refs: OutfitPathRef[] = [];
+    const sources = new Set<string>();
     const seen = new Set<number>();
     const maxBytes = (await getUploadMaxMb(ctx.env)) * 1024 * 1024;
     const now = new Date();
@@ -59,9 +60,14 @@ export const outfitSyncStep: SyncStep = {
         try {
           const source = parseImageSource(extractLinkUrl(cell));
           if (!source) throw new Error(problem);
+          if (sources.has(source.url)) {
+            counts.skip++;
+            continue;
+          }
+          sources.add(source.url);
           const html = await downloadHtml(env, source.fetchUrl, maxBytes);
           problem = 'Bản HTML không đúng mẫu. Kiểm tra tiêu đề, ảnh nhúng và danh sách món.';
-          const { number, outfit, model, photos, cover, frame } = parseOutfitHtml(html);
+          const { number, outfit, model, photos, cover, frame, aspectRatio } = parseOutfitHtml(html);
           key = outfitKey(number);
           problem = 'Trùng mã outfit trong các file HTML.';
           if (seen.has(number)) throw new Error(problem);
@@ -71,7 +77,7 @@ export const outfitSyncStep: SyncStep = {
           const existing = await OutfitModel.findOne({ 'sheetSource.key': sheetKeyOf(number) }).lean<OutfitRecord>()
             ?? await OutfitModel.findOne({ number, 'sheetSource.key': { $exists: false } }).lean<OutfitRecord>()
             ?? undefined;
-          if (existing?.sheetSource?.htmlHash === htmlHash) {
+          if (existing?.sheetSource?.hasHtml && existing.sheetSource.htmlHash === htmlHash) {
             if (apply) await touchSeen([existing._id], now);
             counts.unchanged++;
             continue;
@@ -100,7 +106,7 @@ export const outfitSyncStep: SyncStep = {
             await env.renew?.();
             problem = 'Không lưu được outfit. Kiểm tra mã trùng hoặc thay đổi đồng thời.';
             const plan = {
-              row: { number }, existing, htmlHash,
+              row: { number }, existing, html: { hash: htmlHash, document: html, aspectRatio },
               next: { ...outfit, status: existing?.status ?? outfit.status, tracked: [] },
             };
             const result = existing ? await updateOutfitFromPlan(plan, now) : (await createOutfitFromPlan(plan, now)).status;

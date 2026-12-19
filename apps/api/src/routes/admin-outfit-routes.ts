@@ -1,3 +1,4 @@
+import { sendOutfitHtml } from './send-outfit-html';
 import { Router } from 'express';
 import {
   adminOutfitListQuerySchema,
@@ -17,7 +18,8 @@ import {
   createOutfit,
   deleteOutfit,
   findOutfitById,
-  findOutfitSheetKey,
+  findOutfitSheetInfo,
+  findAdminOutfitHtml,
   listAdminOutfits,
   updateOutfit,
 } from '../services/outfit-service';
@@ -38,17 +40,21 @@ export const createAdminOutfitRoutes = ({ env, revalidate }: AppContext): Router
     res.status(201).json(toAdminOutfitDto(outfit, resolveUrl));
   });
 
+  router.get('/:id/html', async (req, res) => {
+    sendOutfitHtml(res, await findAdminOutfitHtml(req.params.id));
+  });
+
   router.get('/:id', async (req, res) => {
     const outfit = await findOutfitById(req.params.id);
     if (!outfit) throw notFound('Không tìm thấy outfit');
-    res.json(toAdminOutfitDto(outfit, resolveUrl, await findOutfitSheetKey(outfit.id)));
+    res.json({ ...toAdminOutfitDto(outfit, resolveUrl), ...await findOutfitSheetInfo(outfit.id) });
   });
 
   router.put('/:id', validateBody(outfitUpdateSchema), async (req, res) => {
     const result = await updateOutfit(String(req.params.id), req.body as UpdateOutfitRequest);
     if (!result) throw notFound('Không tìm thấy outfit');
     await revalidate(outfitRevalidationFor(result.outfit, { slug: result.previousSlug, number: result.previousNumber }));
-    res.json(toAdminOutfitDto(result.outfit, resolveUrl, await findOutfitSheetKey(result.outfit.id)));
+    res.json({ ...toAdminOutfitDto(result.outfit, resolveUrl), ...await findOutfitSheetInfo(result.outfit.id) });
   });
 
   router.delete('/:id', async (req, res) => {

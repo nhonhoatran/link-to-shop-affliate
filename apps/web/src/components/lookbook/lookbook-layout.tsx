@@ -1,4 +1,4 @@
-import { compareOutfitItems, type PublicOutfitDto } from '@under30ss/shared';
+import { apiUrl, compareOutfitItems, type PublicOutfitDto } from '@under30ss/shared';
 import { LookbookInteractions } from './lookbook-interactions';
 import { LookbookItemColumn } from './lookbook-item-column';
 import { LookbookModelFigure } from './lookbook-model-figure';
@@ -11,10 +11,31 @@ export interface LookbookLayoutProps {
   preload?: boolean;
   /** Fill a fixed-height parent (feed slide) instead of growing with the width. */
   fill?: boolean;
+  adminPreview?: boolean;
 }
 
-export function LookbookLayout({ outfit, headingLevel = 'h1', preload = true, fill = false }: LookbookLayoutProps) {
+export function LookbookLayout({ outfit, headingLevel = 'h1', preload = true, fill = false, adminPreview = false }: LookbookLayoutProps) {
   const Title = headingLevel;
+  if (outfit.hasHtml) {
+    const aspectRatio = outfit.htmlAspectRatio;
+    const size = aspectRatio
+      ? { aspectRatio, height: 'auto', maxWidth: fill ? 'calc(100cqh * ' + aspectRatio + ')' : undefined }
+      : { height: fill ? '100%' : '100svh' };
+    return (
+      <>
+        <Title className={styles.title}>{outfit.title}</Title>
+        <iframe
+          title={outfit.title}
+          src={(adminPreview ? apiUrl.adminOutfit(outfit.id) : apiUrl.publicOutfit(outfit.slug)) + '/html'}
+          className={styles.htmlOutfit}
+          loading={preload ? 'eager' : 'lazy'}
+          sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer"
+          style={size}
+        />
+      </>
+    );
+  }
   const itemHeading = headingLevel === 'h1' ? 'h2' : 'h3';
   const sorted = [...outfit.items].sort(compareOutfitItems);
   const left = sorted.filter((i) => i.side === 'left');

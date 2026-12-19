@@ -46,7 +46,10 @@ export const parseOutfitHtml = (html: string) => {
   const model = decodeImage(img && attr(img, 'src'));
   const styles = content('style');
   const css = /\.photo\s*\{([^}]+)\}/i.exec(styles)?.[1] ?? '';
-  const px = (key: string) => Number(new RegExp('(?:^|;)\\s*' + key + '\\s*:\\s*(-?[\\d.]+)px', 'i').exec(css)?.[1]);
+  const px = (key: string, rules = css) => Number(new RegExp('(?:^|;)\\s*' + key + '\\s*:\\s*(-?[\\d.]+)px', 'i').exec(rules)?.[1]);
+  const stage = /\.stage\s*\{([^}]+)\}/i.exec(styles)?.[1] ?? '';
+  const ratio = px('width', stage) / px('height', stage);
+  const aspectRatio = ratio > 0 && Number.isFinite(ratio) ? ratio : undefined;
   const frame = { width: px('width'), height: px('height'), left: px('left'), top: px('top') };
   const cover = /\.photo\s+img\s*\{[^}]*object-fit\s*:\s*cover\b/i.test(styles);
   const script = content('script');
@@ -62,5 +65,5 @@ export const parseOutfitHtml = (html: string) => {
       anchor: { x: (item.to[0] - frame.left) * 100 / frame.width, y: (item.to[1] - frame.top) * 100 / frame.height },
     })),
   });
-  return { number, outfit, model, cover, frame, photos: items.map((item) => decodeImage(images[item.img])) };
+  return { number, outfit, model, cover, frame, aspectRatio, photos: items.map((item) => decodeImage(images[item.img])) };
 };

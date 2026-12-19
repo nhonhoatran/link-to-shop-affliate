@@ -24,13 +24,13 @@ const pickSlug = async (title: string, number: number): Promise<string> => {
 
 type WritePlan = Pick<OutfitPlan, 'existing' | 'next'> & {
   row: { number: number };
-  htmlHash?: string;
+  html?: { hash: string; document: string; aspectRatio?: number | undefined };
 };
 
 const sheetSourceOf = (plan: WritePlan, now: Date): OutfitSheetSourceDoc => ({
   key: sheetKeyOf(plan.row.number),
   lastSeenAt: now,
-  ...(plan.htmlHash ? { htmlHash: plan.htmlHash } : {}),
+  ...(plan.html ? { htmlHash: plan.html.hash, hasHtml: true, htmlAspectRatio: plan.html.aspectRatio } : {}),
   ...(plan.next.modelSource ? { modelImage: plan.next.modelSource } : {}),
   items: plan.next.tracked.map(({ productCode, itemId, imageUrl, imageKey }) => ({ productCode, itemId, ...(imageUrl ? { imageUrl } : {}), ...(imageKey ? { imageKey } : {}) })),
 });
@@ -56,7 +56,8 @@ export const createOutfitFromPlan = async (plan: WritePlan, now: Date): Promise<
       modelImage,
       status,
       featured: false,
-      showArrows: Boolean(plan.htmlHash),
+      showArrows: Boolean(plan.html),
+      htmlDocument: plan.html?.document,
       collectionIds: [],
       items,
       sheetSource: sheetSourceOf(plan, now),
@@ -83,7 +84,7 @@ export const updateOutfitFromPlan = async (plan: WritePlan, now: Date): Promise<
     {
       $set: {
         title,
-        ...(plan.htmlHash ? { showArrows: true } : {}),
+        ...(plan.html ? { showArrows: true, htmlDocument: plan.html.document } : {}),
         status,
         modelImage,
         items,

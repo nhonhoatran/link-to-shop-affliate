@@ -7,6 +7,15 @@ import { LookbookLayout } from '@/components/lookbook';
 const REL = 'sponsored nofollow noopener noreferrer';
 
 describe('LookbookLayout', () => {
+  it('renders the original HTML in an isolated frame instead of rebuilding its cards', () => {
+    const { container } = render(<LookbookLayout outfit={{ ...samplePublicOutfit, hasHtml: true }} />);
+    const frame = screen.getByTitle(samplePublicOutfit.title);
+    expect(frame).toHaveAttribute('src', '/api/public/outfits/' + samplePublicOutfit.slug + '/html');
+    expect(frame.getAttribute('sandbox')).toContain('allow-scripts');
+    expect(frame.getAttribute('sandbox')).not.toContain('allow-same-origin');
+    expect(container.querySelector('[data-item-id]')).toBeNull();
+  });
+
   it('renders every item as one card link and one hotspot with the same href/target/rel', () => {
     const { container } = render(<LookbookLayout outfit={samplePublicOutfit} />);
     for (const item of samplePublicOutfit.items) {

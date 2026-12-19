@@ -1,5 +1,6 @@
 'use client';
 
+import type { AdminOutfitDto } from '@under30ss/shared';
 import { useMemo, useState } from 'react';
 import { LookbookLayout } from '@/components/lookbook';
 import type { EditorState } from '@/hooks/admin/editor-state';
@@ -11,7 +12,8 @@ import { mapEditorStateToPublicDto } from './map-editor-state-to-public-dto';
 
 type Width = 'desktop' | 'mobile';
 
-export function LivePreviewPanel({ state }: { state: EditorState }) {
+export function LivePreviewPanel({ state, source }: { state: EditorState; source?: AdminOutfitDto }) {
+  const hasHtml = source?.hasHtml;
   const [width, setWidth] = useState<Width>('desktop');
   const outfit = useMemo(() => mapEditorStateToPublicDto(state), [state]);
   // Items hidden on purpose never reach the lookbook and need no anchor, so only visible ones count as missing.
@@ -39,10 +41,10 @@ export function LivePreviewPanel({ state }: { state: EditorState }) {
     >
       <FormError
         tone="warning"
-        message={missingAnchor > 0 ? `${missingAnchor} món chưa đặt điểm nên chưa hiện trong bản xem trước và trên trang thật` : null}
+        message={!hasHtml && missingAnchor > 0 ? `${missingAnchor} món chưa đặt điểm nên chưa hiện trong bản xem trước và trên trang thật` : null}
       />
       <div className={`${editorStyles.previewFrame} ${width === 'mobile' ? editorStyles.previewMobile : ''}`}>
-        <LookbookLayout outfit={outfit} headingLevel="h2" />
+        <LookbookLayout outfit={hasHtml ? { ...outfit, hasHtml, htmlAspectRatio: source.htmlAspectRatio } : outfit} headingLevel="h2" adminPreview />
       </div>
     </AdminPanel>
   );

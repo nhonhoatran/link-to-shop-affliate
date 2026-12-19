@@ -57,11 +57,11 @@ describe('automatic "Tự kiểm" lines', () => {
     expect(within(rowOf('Duyệt 1')).getByRole('button', { name: /^Đánh dấu xong / })).toBeDisabled();
   });
 
-  it('has no second poster link under the lookbook milestone; the mapping copy button stands alone', () => {
+  it('does not offer a second poster link or legacy mapping export', () => {
     renderWorkspace();
     const row = rowOf('Bước 4');
     expect(within(row).queryByRole('link')).not.toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Sao chép mapping cho Sheet' })).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: 'Sao chép mapping cho Sheet' })).toBeNull();
   });
 
   it('gives the eight milestone buttons distinct names that include the step', () => {
@@ -72,25 +72,6 @@ describe('automatic "Tự kiểm" lines', () => {
     expect(names).toHaveLength(8);
     expect(new Set(names).size).toBe(8);
     expect(names[0]).toBe('Đánh dấu xong Bước 1 · Nhập và kiểm tra sản phẩm');
-  });
-});
-
-describe('copy mapping for the Sheet', () => {
-  it('copies the TSV with 0-1 coordinates', async () => {
-    const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    renderWorkspace();
-    await user.click(within(rowOf('Bước 4')).getByRole('button', { name: 'Sao chép mapping cho Sheet' }));
-    const tsv = writeText.mock.calls[0]![0] as string;
-    const lines = tsv.split('\n');
-    expect(lines[0]).toBe('Mã outfit\tMã SP\tBiến thể\tThứ tự\tTên hiển thị\tCó trên lookbook\tBên\tX\tY');
-    expect(lines).toHaveLength(4);
-    expect(lines[1]).toBe('15\tP1\tKem\t1\tÁo blazer\tCó\ttrái\t0.503\t0.2');
-    // "Thứ tự" counts across both columns in reading order: the right-column item comes third.
-    expect(lines[3]).toBe('15\tP2\t\t3\tGiày\tCó\tphải\t0.4\t0.9');
-    expect(lines[2]).toMatch(/\tKhông\t(trái|phải)\t\t$/);
-    Reflect.deleteProperty(navigator, 'clipboard');
   });
 });
 

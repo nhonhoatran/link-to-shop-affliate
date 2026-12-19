@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BACK_TO_LIST_LABEL } from '@/components/admin/products/product-copy';
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: 'Sửa sản phẩm' };
 
 export default async function AdminProductEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (id === 'import') notFound();
   const [product, usage] = await Promise.all([getAdminProduct(id), getAdminProductUsage(id)]);
 
   return (

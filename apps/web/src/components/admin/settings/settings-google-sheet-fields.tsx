@@ -8,7 +8,7 @@ import styles from '../admin.module.css';
 import { AdminFormField } from '../admin-form-field';
 import { AdminPanel } from '../admin-panel';
 import type { FieldErrors } from '../validation-messages';
-import { type GoogleSheetRangeKey, type GoogleSheetValues } from './settings-form-state';
+import { GOOGLE_SHEET_RANGE_KEYS, type GoogleSheetRangeKey, type GoogleSheetValues } from './settings-form-state';
 
 interface SettingsGoogleSheetFieldsProps {
   values: GoogleSheetValues;
@@ -16,9 +16,7 @@ interface SettingsGoogleSheetFieldsProps {
   onChange: (patch: Partial<GoogleSheetValues>) => void;
 }
 
-const SYNC_RANGE_KEYS = ['outfitRange', 'collectionRange', 'collectionOutfitRange'] as const satisfies readonly GoogleSheetRangeKey[];
-
-const RANGE_FIELDS: Record<(typeof SYNC_RANGE_KEYS)[number], { id: string; label: string; fallback: string }> = {
+const RANGE_FIELDS: Record<GoogleSheetRangeKey, { id: string; label: string; fallback: string }> = {
   outfitRange: { id: 'settings-google-outfit-range', label: 'Tên tab outfit', fallback: DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE },
   collectionRange: { id: 'settings-google-collection-range', label: 'Tên tab bộ sưu tập', fallback: DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE },
   collectionOutfitRange: {
@@ -81,7 +79,7 @@ export function SettingsGoogleSheetFields({ values, errors, onChange }: Settings
           </button>
         </div>
       ) : null}
-      {SYNC_RANGE_KEYS.map((key) => (
+      {GOOGLE_SHEET_RANGE_KEYS.map((key) => (
         <AdminFormField
           key={key}
           id={RANGE_FIELDS[key].id}

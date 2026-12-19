@@ -61,11 +61,16 @@ export const findOutfitById = async (id: string): Promise<Outfit | null> => {
   return record ? toOutfit(record) : null;
 };
 
-/** Admin-only: the Sheet automation key of an outfit it owns. */
-export const findOutfitSheetKey = async (id: string): Promise<string | undefined> => {
+export const findOutfitSheetInfo = async (id: string) => {
+  const record = await OutfitModel.findById(id, { 'sheetSource.key': 1, 'sheetSource.hasHtml': 1, 'sheetSource.htmlAspectRatio': 1 }).lean<OutfitRecord>();
+  const source = record?.sheetSource;
+  return source ? { sheetKey: source.key, ...(source.hasHtml ? { hasHtml: true, htmlAspectRatio: source.htmlAspectRatio } : {}) } : {};
+};
+
+export const findAdminOutfitHtml = async (id: string) => {
   if (!isObjectId(id)) return undefined;
-  const record = await OutfitModel.findById(id, { 'sheetSource.key': 1 }).lean<{ sheetSource?: { key?: string } }>();
-  return record?.sheetSource?.key;
+  const record = await OutfitModel.findById(id).select('htmlDocument -_id').lean<Pick<OutfitRecord, 'htmlDocument'>>();
+  return record?.htmlDocument;
 };
 
 const FEATURED_DRAFT_MESSAGE = 'Chỉ đặt nổi bật cho outfit đã đăng';

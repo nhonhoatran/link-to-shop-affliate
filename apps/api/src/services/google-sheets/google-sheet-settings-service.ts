@@ -23,7 +23,7 @@ export interface GoogleSheetSettings {
   collectionOutfitRange: string;
 }
 
-const OPTIONAL_RANGE_FIELDS = ['productRange', 'mappingRange', 'outfitRange', 'collectionRange', 'collectionOutfitRange'] as const;
+const OPTIONAL_RANGE_FIELDS = ['outfitRange', 'collectionRange', 'collectionOutfitRange'] as const;
 
 export const toAdminGoogleSheet = (stored: StoredGoogleSheet): AdminGoogleSheetSettingsDto => ({
   ...(stored?.spreadsheetId ? { spreadsheetId: stored.spreadsheetId } : {}),
@@ -56,3 +56,5 @@ export const loadGoogleSheetSettings = async (): Promise<GoogleSheetSettings> =>
     collectionOutfitRange: stored?.collectionOutfitRange || DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE,
   };
 };
+
+export const NOT_CONFIGURED_MESSAGE = 'Chưa cấu hình đồng bộ Google Sheet — vào Cài đặt > Đồng bộ Google Sheet để nhập link Sheet và API key';

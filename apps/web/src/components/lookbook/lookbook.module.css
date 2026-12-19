@@ -202,3 +202,11 @@
     transition: none;
   }
 }
+
+.htmlOutfit {
+  display: block;
+  width: 100%;
+  margin: auto;
+  align-self: center;
+  border: 0;
+}
