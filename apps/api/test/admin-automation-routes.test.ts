@@ -1,4 +1,4 @@
-import type { AlertSeverity, SyncRunIssueDto, SyncTab } from '@under30ss/shared';
+import { DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE, type AlertSeverity, type SyncRunIssueDto, type SyncTab } from '@under30ss/shared';
 import supertest from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DailyReportModel } from '../src/models/daily-report-model';
@@ -8,13 +8,23 @@ import { SheetSyncRunModel } from '../src/models/sheet-sync-run-model';
 import { drainActiveWork, resetStopping } from '../src/services/automation/automation-lifecycle';
 import { acquireLease, AUTOMATION_LEASE_NAME } from '../src/services/automation/job-lease-service';
 import { adminApiWithIo } from './helpers/app-with-io';
-import { createFakeGoogle, GOOD_ROW, PRODUCT_HEADER, storeSettings } from './helpers/sheet-sync-test-kit';
+import { createFakeGoogle, storeSettings } from './helpers/sheet-sync-test-kit';
 import { startTestApp, type TestApp } from './helpers/test-app';
 
 let testApp: TestApp;
 let gate: Promise<void> | null = null;
 let api: Awaited<ReturnType<typeof adminApiWithIo>>;
-const google = createFakeGoogle([PRODUCT_HEADER, GOOD_ROW]);
+const metadata = createFakeGoogle([]);
+const google = {
+  fn: async (...args: Parameters<typeof fetch>) => {
+    const url = decodeURIComponent(String(args[0]));
+    if (!url.includes('/values/')) return metadata.fn(...args);
+    const values = url.includes(DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE)
+      ? [['Mã outfit', 'Bản HTML'], ['#14', '']]
+      : [['Mã collection', 'Tên collection', 'Trạng thái', 'Mã outfit', 'Thứ tự trong collection']];
+    return Response.json({ values });
+  },
+};
 
 beforeAll(async () => {
   testApp = await startTestApp();
@@ -81,9 +91,11 @@ describe('automation admin routes', () => {
     });
     const started = await (await metadataDown).post('/api/admin/automation/sync-runs', { apply: true });
     await drainActiveWork();
-    // The product tab is still read and written; only the links are missing (the fake has no other tabs).
+    // A metadata failure must not block the HTML and collection reads.
     const run = await SheetSyncRunModel.findById(started.body.runId).lean();
-    expect(run?.tabs.product).toMatchObject({ read: 1, error: 0 });
+    expect(run?.tabs.product).toBeUndefined();
+    expect(run?.tabs.outfit).toMatchObject({ read: 1, skip: 1, error: 0 });
+    expect(run?.tabs.collection).toMatchObject({ read: 0, error: 0 });
     expect(run?.sheetLinks).toBeUndefined();
     expect((await api.get('/api/admin/automation/status')).body.sheetLinks).toBeNull();
   });
