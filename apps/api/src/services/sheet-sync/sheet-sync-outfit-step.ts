@@ -66,8 +66,8 @@ export const outfitSyncStep: SyncStep = {
           }
           sources.add(source.url);
           const html = await downloadHtml(env, source.fetchUrl, maxBytes);
-          problem = 'Bản HTML không đúng mẫu. Kiểm tra tiêu đề, ảnh nhúng và danh sách món.';
-          const { number, outfit, model, photos, cover, frame, aspectRatio } = parseOutfitHtml(html, ctx.env.SHEET_NEW_OUTFIT_STATUS);
+          problem = 'Bản HTML không đọc được. Cần tiêu đề có "Outfit #số" và ít nhất một ảnh nhúng; nếu file có danh sách món (const items) thì danh sách phải đúng mẫu.';
+          const { number, outfit, model, photos, cover, frame, aspectRatio, poster } = parseOutfitHtml(html, ctx.env.SHEET_NEW_OUTFIT_STATUS);
           key = outfitKey(number);
           problem = 'Trùng mã outfit trong các file HTML.';
           if (seen.has(number)) throw new Error(problem);
@@ -106,7 +106,7 @@ export const outfitSyncStep: SyncStep = {
             await env.renew?.();
             problem = 'Không lưu được outfit. Kiểm tra mã trùng hoặc thay đổi đồng thời.';
             const plan = {
-              row: { number }, existing, html: { hash: htmlHash, document: html, aspectRatio },
+              row: { number }, existing, html: { hash: htmlHash, document: html, aspectRatio: aspectRatio ?? (poster ? outfit.modelImage.width / outfit.modelImage.height : undefined) },
               next: { ...outfit, status: existing?.status ?? outfit.status, tracked: [] },
             };
             const result = existing

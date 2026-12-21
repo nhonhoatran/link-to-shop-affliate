@@ -4,6 +4,13 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Nới điều kiện đọc Bản HTML (2026-12-21)
+
+Phạm vi: `apps/api` (bộ đọc HTML của đồng bộ outfit) và [SOP vận hành](./sop-ops-workflow.md#nhập-từ-google-sheet).
+
+- Lỗi: file HTML không theo đúng cấu trúc mẫu #14 bị bỏ qua và báo "Bản HTML không đúng mẫu", dù vẫn hiển thị được. Trên server có 4 file #15–#18 bị bỏ qua, kéo theo 4 dòng bộ sưu tập C03 lỗi.
+- Sửa: chỉ còn bắt buộc tiêu đề có `Outfit #<số>` và ít nhất một ảnh nhúng. Ảnh lớn nhất làm ảnh đại diện. File theo mẫu #14 vẫn được trích danh sách món như cũ. File có `const items` hỏng vẫn báo lỗi.
+
 ## Tự động đồng bộ Google Sheet và cảnh báo (2026-12-05)
 
 Phạm vi: `packages/shared`, `apps/api`, `apps/web`, `infra/docker-compose.prod.yml` và tài liệu. Trạng thái: đã có trên nhánh `feat/sheet-auto-sync`, **chưa bật trên server**. Chi tiết: [Kiến trúc tự động đồng bộ](./sheet-automation-architecture.md), [Quy tắc nhập liệu](./google-sheet-data-rules.md).
