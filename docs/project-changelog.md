@@ -4,6 +4,13 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Trang bộ sưu tập dạng lưới (2026-12-21)
+
+Phạm vi: `apps/web` (`/collections/[slug]`). Một bộ sưu tập gồm nhiều outfit. Trang bộ sưu tập trước đó là feed lướt dọc, mỗi màn hình một outfit kèm món, dễ hiểu nhầm thành "một outfit và sản phẩm".
+
+- Khôi phục bố cục trước 2026-11-11: breadcrumb, ảnh bìa, tên, mô tả, lưới thẻ outfit, phân trang phía server. Bấm thẻ mở trang outfit.
+- `/` và `/looks` giữ feed.
+
 ## Nới điều kiện đọc Bản HTML (2026-12-21)
 
 Phạm vi: `apps/api` (bộ đọc HTML của đồng bộ outfit) và [SOP vận hành](./sop-ops-workflow.md#nhập-từ-google-sheet).

@@ -476,7 +476,7 @@ Cột "Bắt buộc" theo code: **Có** nghĩa là schema hoặc compose báo l�
 | `IMAGE_MAX_EDGE_ITEM` | 800 | Không | Cạnh lớn nhất của ảnh món (px) |
 | `ADMIN_PAGE_SIZE_DEFAULT` | 20 | Không | Phải không vượt `ADMIN_PAGE_SIZE_MAX` |
 | `ADMIN_PAGE_SIZE_MAX` | 100 | Không | |
-| `PUBLIC_LOOKS_PAGE_SIZE` | 12 | Không | Số outfit mỗi lô feed (`/`, `/looks`, `/collections/[slug]`) và mỗi trang `/collections`. Admin có thể đặt khác trong settings. Không vượt `PUBLIC_PAGE_SIZE_MAX` |
+| `PUBLIC_LOOKS_PAGE_SIZE` | 12 | Không | Số outfit mỗi lô feed (`/`, `/looks`), mỗi trang lưới `/collections/[slug]` và mỗi trang `/collections`. Admin có thể đặt khác trong settings. Không vượt `PUBLIC_PAGE_SIZE_MAX` |
 | `PUBLIC_RELATED_OUTFITS_COUNT` | 8 | Không | Số outfit ở mục "Outfit khác" trên trang look. Admin có thể đặt khác trong settings. Không vượt `PUBLIC_PAGE_SIZE_MAX` |
 | `PUBLIC_PAGE_SIZE_MAX` | 48 | Không | Trần cho `size` của `GET /api/public/outfits` và hai giá trị trên |
 | `IMPORT_TOKEN_MAX_AGE_DAYS` | 365 | Không | Hạn token nhập tối đa tính từ lúc tạo |
