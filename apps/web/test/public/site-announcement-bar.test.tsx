@@ -6,7 +6,7 @@ import { PublicShell } from '@/components/public/public-shell';
 import { SiteAnnouncementBar } from '@/components/public/site-announcement-bar';
 
 const { usePathname, getPublicSettings } = vi.hoisted(() => ({ usePathname: vi.fn(), getPublicSettings: vi.fn() }));
-vi.mock('next/navigation', () => ({ usePathname }));
+vi.mock('next/navigation', () => ({ usePathname, useSearchParams: () => new URLSearchParams() }));
 vi.mock('@/lib/seo/public-data-loaders', () => ({ getPublicSettings }));
 
 const baseSettings = {

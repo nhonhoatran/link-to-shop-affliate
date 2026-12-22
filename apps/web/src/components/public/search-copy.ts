@@ -1,6 +1,5 @@
 export const SEARCH_COPY = {
   label: 'Tìm outfit, bộ sưu tập',
-  resultsLabel: 'Từ khoá tìm kiếm',
   submit: 'Tìm kiếm',
   clear: 'Xoá tìm kiếm',
   title: 'Tìm kiếm',

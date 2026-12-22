@@ -42,11 +42,8 @@ export default async function CollectionsPage({ searchParams }: CollectionsPageP
     <PublicPage>
       <SearchPageHeader
         title={settings.collectionsLabel ?? DEFAULT_COLLECTIONS_LABEL}
-        formId="collections-search"
-        action={COLLECTIONS_PAGE_PATH}
+        clearHref={COLLECTIONS_PAGE_PATH}
         query={query}
-        label={COLLECTIONS_COPY.search.resultsLabel}
-        placeholder={COLLECTIONS_COPY.search.label}
         summary={COLLECTIONS_COPY.search.resultCount(total, query)}
       />
       {total === 0 ? (

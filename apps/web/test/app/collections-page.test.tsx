@@ -76,20 +76,20 @@ describe('/collections', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Chưa có bộ sưu tập nào' })).toBeInTheDocument();
   });
 
-  it('keeps the keyword in the server query, input and pagination links', async () => {
+  it('keeps the keyword in the server query, result count and pagination links, without a second search box', async () => {
     render(await CollectionsPage({ searchParams: Promise.resolve({ q: '  summer & sun  ', page: '2' }) }));
     expect(getPublicCollectionPage).toHaveBeenCalledWith(2, settings.looksPageSize, 'summer & sun');
-    expect(screen.getByRole('searchbox')).toHaveValue('summer & sun');
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByText('5 bộ sưu tập cho “summer & sun”')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sau' })).toHaveAttribute('href', '/collections?page=3&q=summer+%26+sun');
     expect(screen.getByRole('link', { name: 'Trước' })).toHaveAttribute('href', '/collections?q=summer+%26+sun');
     expect(screen.getByRole('link', { name: 'Xoá tìm kiếm' })).toHaveAttribute('href', '/collections');
   });
 
-  it('keeps the search form and clear link when no collection matches', async () => {
+  it('keeps the clear link when no collection matches', async () => {
     getPublicCollectionPage.mockResolvedValue({ items: [], total: 0, page: 1, size: 2 });
     render(await CollectionsPage({ searchParams: Promise.resolve({ q: 'none' }) }));
     expect(screen.getByRole('heading', { level: 2, name: 'Không tìm thấy bộ sưu tập' })).toBeInTheDocument();
-    expect(screen.getByRole('searchbox')).toHaveValue('none');
     expect(screen.getByRole('link', { name: 'Xoá tìm kiếm' })).toHaveAttribute('href', '/collections');
   });
 

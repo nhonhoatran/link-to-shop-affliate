@@ -39,11 +39,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const header = (summary?: string) => (
     <SearchPageHeader
       title={SEARCH_COPY.title}
-      formId="search-page-query"
-      action={SEARCH_PAGE_PATH}
+      clearHref={SEARCH_PAGE_PATH}
       query={query}
-      label={SEARCH_COPY.resultsLabel}
-      placeholder={SEARCH_COPY.label}
       summary={summary}
     />
   );

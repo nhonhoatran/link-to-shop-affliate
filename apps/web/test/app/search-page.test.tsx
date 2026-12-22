@@ -50,7 +50,7 @@ describe('/search', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Tìm kiếm' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Nhập tên outfit, món đồ hoặc số outfit' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Xem tất cả outfit' })).toHaveAttribute('href', '/looks');
-    expect(screen.getByRole('search')).toHaveAttribute('action', '/search');
+    expect(screen.queryByRole('search')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Xoá tìm kiếm' })).toBeNull();
     expect(searchPublicOutfits).not.toHaveBeenCalled();
     expect(getPublicCollectionPage).not.toHaveBeenCalled();
@@ -86,7 +86,7 @@ describe('/search', () => {
       'href',
       '/collections?q=summer+%26+sun',
     );
-    expect(screen.getByRole('searchbox')).toHaveValue('summer & sun');
+    expect(screen.queryByRole('searchbox')).toBeNull();
     expect(screen.getByRole('link', { name: 'Xoá tìm kiếm' })).toHaveAttribute('href', '/search');
   });
 
@@ -127,7 +127,6 @@ describe('/search', () => {
     getPublicCollectionPage.mockResolvedValue(empty);
     render(await SearchPage(search({ q: 'none' })));
     expect(screen.getByRole('heading', { level: 2, name: 'Không tìm thấy kết quả' })).toBeInTheDocument();
-    expect(screen.getByRole('searchbox')).toHaveValue('none');
     expect(screen.getByRole('link', { name: 'Xoá tìm kiếm' })).toHaveAttribute('href', '/search');
     expect(notFound).not.toHaveBeenCalled();
   });

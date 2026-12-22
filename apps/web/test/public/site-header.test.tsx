@@ -4,11 +4,12 @@ import { MotionProvider } from '@/components/motion/motion-provider';
 import { buildPublicNavItems, type NavSettings } from '@/components/public/public-nav-items';
 import { SiteHeader } from '@/components/public/site-header';
 
-const { usePathname } = vi.hoisted(() => ({ usePathname: vi.fn() }));
-vi.mock('next/navigation', () => ({ usePathname }));
+const { usePathname, useSearchParams } = vi.hoisted(() => ({ usePathname: vi.fn(), useSearchParams: vi.fn() }));
+vi.mock('next/navigation', () => ({ usePathname, useSearchParams }));
 
 beforeEach(() => {
   usePathname.mockReset().mockReturnValue('/looks');
+  useSearchParams.mockReset().mockReturnValue(new URLSearchParams('q=ao'));
 });
 
 const renderHeader = (navSettings: NavSettings = {}) =>
@@ -31,7 +32,15 @@ describe('SiteHeader', () => {
     expect(searchbox).toHaveAttribute('name', 'q');
     expect(searchbox).toHaveAttribute('placeholder', 'Tìm outfit, bộ sưu tập');
     expect(searchbox).toHaveAttribute('id', 'header-site-search');
+    expect(searchbox).toHaveValue('');
     expect(screen.getAllByRole('link')).toHaveLength(3);
+  });
+
+  it('shows the keyword being searched on the results page only', () => {
+    usePathname.mockReturnValue('/search');
+    useSearchParams.mockReturnValue(new URLSearchParams('q=ao+so+mi'));
+    renderHeader();
+    expect(screen.getByRole('searchbox', { name: 'Tìm outfit, bộ sưu tập' })).toHaveValue('ao so mi');
   });
 
   it('adds the collections link with the configured label when it is visible', () => {

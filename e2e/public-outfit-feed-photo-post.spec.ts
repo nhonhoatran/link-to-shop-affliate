@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { expect, test } from '@playwright/test';
-import { MAX_DOTS, firstSlide, firstTrack, photoIndex, swipeLeft } from './support/feed-photo-helpers';
+import { firstSlide } from './support/feed-photo-helpers';
 
 const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -12,20 +12,18 @@ test.describe('photo posts', () => {
   test.describe('mobile 390x844', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-    test('a swipe moves the track to the next photo and the dots follow', async ({ page }) => {
+    test('a post shows only the lookbook and never scrolls sideways', async ({ page }) => {
       await page.goto('/looks');
-      const track = firstTrack(page);
-      const total = await track.locator(':scope > li').count();
-      expect(total, 'photos on the first outfit').toBeGreaterThanOrEqual(2);
-      await expect.poll(() => photoIndex(track)).toBe(0);
-
-      await swipeLeft(page, track);
-      await expect.poll(() => photoIndex(track)).toBe(1);
-      if (total <= MAX_DOTS) {
-        await expect(firstSlide(page).getByRole('button', { name: `Ảnh 2/${total}` })).toHaveAttribute('aria-current', 'true');
-      } else {
-        await expect(firstSlide(page).getByText(`2/${total}`, { exact: true })).toBeVisible();
-      }
+      const slide = firstSlide(page);
+      await expect(slide.locator('[data-lookbook], iframe')).toHaveCount(1);
+      await expect(slide.getByRole('button', { name: /^Ảnh / })).toHaveCount(0);
+      const sideways = await slide.evaluate((el) =>
+        [el, ...el.querySelectorAll('*')].filter((node) => {
+          const overflow = getComputedStyle(node).overflowX;
+          return (overflow === 'auto' || overflow === 'scroll') && node.scrollWidth > node.clientWidth;
+        }).length,
+      );
+      expect(sideways, 'elements of the post that scroll sideways').toBe(0);
     });
 
     test('"Mua đồ" lists every item with sponsored links in new tabs, and Esc closes it', async ({ page }) => {
@@ -50,30 +48,11 @@ test.describe('photo posts', () => {
     });
   });
 
-  test.describe('desktop 1440x860', () => {
-    test.use({ viewport: { width: 1440, height: 860 } });
-
-    test('the next arrow and ArrowRight/ArrowLeft move the track one photo at a time', async ({ page }) => {
-      await page.goto('/looks');
-      const track = firstTrack(page);
-      await expect.poll(() => photoIndex(track)).toBe(0);
-
-      await firstSlide(page).getByRole('button', { name: 'Ảnh kế tiếp' }).click();
-      await expect.poll(() => photoIndex(track)).toBe(1);
-
-      await page.locator('[data-feed]').focus();
-      await page.keyboard.press('ArrowRight');
-      await expect.poll(() => photoIndex(track)).toBe(2);
-      await page.keyboard.press('ArrowLeft');
-      await expect.poll(() => photoIndex(track)).toBe(1);
-    });
-  });
-
   for (const viewport of VIEWPORTS) {
     test(`an item link on the lookbook photo is clickable at ${viewport.width}px, not under the caption`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto('/looks');
-      const card = firstTrack(page).locator(':scope > li').first().locator('a[data-item-id]:not([data-hotspot])').first();
+      const card = firstSlide(page).locator('a[data-item-id]:not([data-hotspot])').first();
       await expect(card, 'an item card on the lookbook photo').toBeAttached();
       await card.scrollIntoViewIfNeeded();
 

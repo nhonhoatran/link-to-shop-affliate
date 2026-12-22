@@ -4,6 +4,14 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Feed chỉ lướt dọc, một ô tìm kiếm duy nhất (2026-12-22)
+
+Phạm vi: `apps/web` (feed ở `/`, `/looks`, `/collections/[slug]`; header; `/search`; `/collections`).
+
+- Feed: mỗi outfit chỉ còn một tấm là lookbook. Bỏ dải ảnh vuốt ngang (ảnh người mẫu, ảnh từng món), chấm, mũi tên và phím ← →. Xoá `feed-photo-track.tsx`, `feed-photo-nav.tsx`, `feed-item-photo.tsx`, `feed-photo-scroll.ts` cùng các token `--feed-dot-*`, `--feed-photo-arrow-size`, `--feed-item-photo-max-height`. Danh sách món và link mua vẫn nằm trong nút "Mua đồ".
+- Tìm kiếm: trang `/collections` và `/search` trước đó có thêm một ô tìm riêng ngay dưới ô tìm trên header, nên người dùng thấy hai ô. Bỏ ô riêng của trang; ô trên header là ô duy nhất và giữ từ khoá đang tìm ở trang `/search`. `/collections?q=` vẫn lọc phía server (dùng cho link "Xem tất cả" từ kết quả tìm), hiện số kết quả và link "Xoá tìm kiếm".
+- Kiểm chứng: typecheck sạch; test web 1049/1049; eslint 0 lỗi trên `apps/web` và `e2e`. E2E Playwright đã sửa theo nhưng chưa chạy lại.
+
 ## Bộ sưu tập tự đăng khi đồng bộ, trang bộ sưu tập trở lại feed (2026-12-22)
 
 Phạm vi: `apps/api` (bước đồng bộ collection), `packages/shared` (cài đặt `sheetSync`), `apps/web` (`/collections/[slug]`, trang Cài đặt).

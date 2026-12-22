@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FEED_COPY } from '@/components/public/public-copy';
-import { PHOTO_TRACK_SELECTOR, prefersReducedMotion, stepPhoto } from './feed-photo-scroll';
 import styles from './outfit-feed.module.css';
 
 const EDGE_TOLERANCE_PX = 2;
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
 const KEY_STEP: Record<string, -1 | 1> = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 };
-const KEY_PHOTO: Record<string, -1 | 1> = { ArrowRight: 1, ArrowLeft: -1 };
+
+const prefersReducedMotion = (): boolean =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const slideTop = (slide: Element, scroller: HTMLElement): number =>
   slide.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
@@ -37,10 +38,7 @@ const nearestSlide = (slides: readonly Element[], scroller: HTMLElement): { inde
   return { index, tops };
 };
 
-/**
- * Round up/down buttons plus ArrowUp/ArrowDown/PageUp/PageDown, moving the feed one slide at a time;
- * ArrowLeft/ArrowRight move through the photos of the slide on screen.
- */
+/** Round up/down buttons plus ArrowUp/ArrowDown/PageUp/PageDown, moving the feed one slide at a time. */
 export function FeedStepButtons() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
@@ -67,18 +65,6 @@ export function FeedStepButtons() {
     [getScroller],
   );
 
-  const stepCurrentPhoto = useCallback(
-    (direction: -1 | 1) => {
-      const scroller = getScroller();
-      if (!scroller) return;
-      const slides = Array.from(scroller.querySelectorAll('[data-feed-slide]'));
-      if (slides.length === 0) return;
-      const track = slides[nearestSlide(slides, scroller).index]!.querySelector<HTMLElement>(PHOTO_TRACK_SELECTOR);
-      if (track) stepPhoto(track, direction);
-    },
-    [getScroller],
-  );
-
   useEffect(() => {
     const scroller = getScroller();
     if (!scroller) return;
@@ -89,14 +75,12 @@ export function FeedStepButtons() {
       });
     const onKeyDown = (event: KeyboardEvent) => {
       const direction = KEY_STEP[event.key];
-      const photoDirection = KEY_PHOTO[event.key];
-      if ((!direction && !photoDirection) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!direction || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const target = event.target;
       if (!(target instanceof Element) || target.closest(EDITABLE) || target.closest('dialog')) return;
       if (target !== document.body && !rootRef.current?.parentElement?.contains(target)) return;
       event.preventDefault();
-      if (direction) step(direction);
-      else if (photoDirection) stepCurrentPhoto(photoDirection);
+      step(direction);
     };
     update();
     // A loaded batch grows the feed without a scroll event, which would leave the down button disabled.
@@ -109,7 +93,7 @@ export function FeedStepButtons() {
       scroller.removeEventListener('scroll', update);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [getScroller, step, stepCurrentPhoto]);
+  }, [getScroller, step]);
 
   return (
     <div ref={rootRef} className={styles.steps}>

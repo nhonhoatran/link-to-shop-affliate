@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { SEARCH_PAGE_PATH } from '@under30ss/shared';
+import { HEADER_SEARCH_ID, HeaderSearchForm } from './header-search-form';
 import { HideOnScrollHeader } from './hide-on-scroll-header';
 import { SHELL_COPY } from './public-copy';
 import { HOME_PATH, type PublicNavItem } from './public-nav-items';
@@ -27,7 +29,10 @@ export function SiteHeader({ siteName, navItems }: SiteHeaderProps) {
           linkClassName={styles.navLink}
         />
         <div className={styles.search}>
-          <PublicSearchForm id="header-site-search" action={SEARCH_PAGE_PATH} label={SEARCH_COPY.label} placeholder={SEARCH_COPY.label} />
+          {/* Reading the keyword from the URL must not make the whole page render on the client. */}
+          <Suspense fallback={<PublicSearchForm id={HEADER_SEARCH_ID} action={SEARCH_PAGE_PATH} label={SEARCH_COPY.label} placeholder={SEARCH_COPY.label} />}>
+            <HeaderSearchForm />
+          </Suspense>
         </div>
       </div>
     </HideOnScrollHeader>

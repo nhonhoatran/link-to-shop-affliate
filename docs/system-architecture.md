@@ -329,7 +329,7 @@ Bố cục mặc định (`DEFAULT_HOME_CONTENT`, `packages/shared/src/home-sect
 
 ## Feed outfit
 
-Trang `/` (khi `homeMode` là `feed`), `/looks` và `/collections/[slug]` hiển thị outfit dạng feed: mỗi khung là một bài Photo vừa màn hình, người dùng lướt dọc và vuốt ngang qua các ảnh của outfit. Plan: `plans/261110-2143-tiktok-outfit-feed/` (khung feed) và `plans/261112-0854-tiktok-photo-post-feed/` (bài Photo).
+Trang `/` (khi `homeMode` là `feed`), `/looks` và `/collections/[slug]` hiển thị outfit dạng feed: mỗi khung là một bài vừa màn hình hiện lookbook của outfit, người dùng chỉ lướt dọc (từ 2026-12-22 không còn vuốt ngang qua ảnh người mẫu và ảnh từng món). Plan: `plans/261110-2143-tiktok-outfit-feed/` (khung feed) và `plans/261112-0854-tiktok-photo-post-feed/` (bài Photo).
 
 ### Luồng dữ liệu và render
 
@@ -351,7 +351,7 @@ sequenceDiagram
 - Mốc tải thêm là `<a href="?page=N+1">`. `FeedLoadMore` (client) theo dõi mốc bằng `IntersectionObserver` trên vùng cuộn `[data-feed]`, với `rootMargin` lấy từ `--feed-preload-margin` (150%). Khi JS chạy, bấm mốc gọi Server Action thay vì chuyển trang.
 - Server Action `loadFeedPage` (`apps/web/src/lib/feed/load-feed-page-action.tsx`) kiểm input bằng `publicOutfitFeedQuerySchema`, gọi loader, trả slide đã render và `nextPage`. Lỗi thì hiện nút thử lại.
 - Hết outfit (`nextPage` = null): feed render `SiteFooter` ở cuối. Shell ẩn footer riêng khi có feed.
-- Các file chính trong `apps/web/src/components/feed/`: `outfit-feed.tsx` (server), `outfit-feed-slide.tsx` (server, khung một outfit), `feed-load-more.tsx` (client), `feed-step-buttons.tsx` (client, nút ▲▼ và phím ↑ ↓ PageUp PageDown, ← → cho ảnh). Các phần của bài Photo nằm ở mục [Bài Photo trong khung](#bài-photo-trong-khung). Tokens `--feed-*` nằm trong `apps/web/src/styles/design-tokens.css`.
+- Các file chính trong `apps/web/src/components/feed/`: `outfit-feed.tsx` (server), `outfit-feed-slide.tsx` (server, khung một outfit), `feed-load-more.tsx` (client), `feed-step-buttons.tsx` (client, nút ▲▼ và phím ↑ ↓ PageUp PageDown). Các phần của bài Photo nằm ở mục [Bài Photo trong khung](#bài-photo-trong-khung). Tokens `--feed-*` nằm trong `apps/web/src/styles/design-tokens.css`.
 
 ### Điều hướng và bố cục khung
 
@@ -372,13 +372,12 @@ sequenceDiagram
 
 ### Bài Photo trong khung
 
-Mỗi outfit là một `<article data-feed-slide>` nền đen. Dải ảnh là `ul[data-photo-track]` cuộn ngang, `scroll-snap-type: x mandatory`. Dữ liệu lấy từ `PublicOutfitDto` có sẵn (`modelImage`, `items[].image`, `items[].affiliateUrl`), không đổi API.
+Mỗi outfit là một `<article data-feed-slide>` nền đen, chỉ có một tấm là lookbook (bản HTML gốc trong khung cách ly, hoặc lookbook dựng từ dữ liệu). Không có dải ảnh cuộn ngang, chấm hay mũi tên. Dữ liệu lấy từ `PublicOutfitDto` có sẵn, không đổi API.
 
 ```text
 OutfitFeedSlide (article, server)
-├── FeedPhotoTrack (ul, server)      tấm 1 lookbook · tấm 2 người mẫu · tấm 3+ mỗi món (FeedItemPhoto)
+├── LookbookLayout (server, `fill`)  lookbook vừa khung, chừa đáy cho chú thích
 ├── FeedPostCaption (server)         tên outfit (link) + seoDescription, 2 dòng
-├── FeedPhotoNav (client)            chấm, hoặc "i/n" khi quá 10 tấm; mũi tên từ 768px
 └── FeedActionRail (server)
     ├── FeedShopSheet (client)       "Mua đồ" mở <dialog> danh sách món
     └── FeedShareButton (client)     "Chia sẻ": navigator.share → clipboard
@@ -386,17 +385,14 @@ OutfitFeedSlide (article, server)
 
 | Hành vi | Quy tắc | Nơi xử lý |
 |---------|---------|-----------|
-| Thứ tự tấm | Tấm 1 lookbook (chừa đáy bằng `--feed-post-band-height` để chữ không che link món). Tấm 2 ảnh người mẫu, `contain`. Tấm 3+ theo thứ tự `items` của DTO | `feed-photo-track.tsx`, `feed-item-photo.tsx`, `feed-post.module.css` |
-| Chấm và bộ đếm | Chấm có vùng chạm `--feed-dot-hit-size` (24px). Quá 10 tấm (`MAX_DOTS`) thì hiện "i/n" | `feed-photo-nav.tsx` |
-| Mũi tên | Ẩn dưới 768px. Từ 1024px nằm ngoài ảnh, cùng cột nút | `feed-post-controls.module.css` |
+| Lookbook | Chừa đáy bằng `--feed-post-band-height` để chữ không che link món | `outfit-feed-slide.tsx`, `feed-post.module.css` |
 | Link mua | Qua `affiliateLinkProps`. Link rỗng hoặc URL xấu không có `href`; card/hotspot có `aria-disabled`, `tabIndex: -1`; nút Mua ngay được ẩn | `lookbook-link-props.ts` |
 | Chia sẻ | `navigator.share({ title, url })`. Huỷ (AbortError) thì im lặng. Lỗi khác hoặc không có API thì chép link và báo qua `role="status"` trong `--feed-share-status-duration` | `feed-share-button.tsx` |
 | Link chia sẻ | `new URL(outfitPath, window.location.origin)`, không lấy `SITE_URL` (lệch có chủ ý, đã chốt 2026-11-12) | `feed-share-button.tsx` |
-| Phím | ← → đổi tấm của slide đang hiện. Bỏ qua khi target nằm trong ô nhập hoặc `dialog` | `feed-step-buttons.tsx` |
-| Tắt JS | Dải ảnh vẫn cuộn ngang, link outfit vẫn bấm được. Nút Mua đồ, Chia sẻ, chấm và mũi tên ẩn bằng `@media (scripting: none)` | `feed-post-controls.module.css` |
+| Tắt JS | Lookbook và link outfit vẫn dùng được. Nút Mua đồ, Chia sẻ ẩn bằng `@media (scripting: none)` | `feed-post-controls.module.css` |
 
 - Sheet "Mua đồ" dùng `<dialog>` gốc qua `useModalDialog`: Esc, nút Đóng hoặc bấm nền ngoài để đóng; đóng xong focus trả về nút "Mua đồ".
-- Token của bài Photo: `--feed-post-*`, `--feed-rail-*`, `--feed-dot-*`, `--feed-sheet-*`, `--feed-photo-arrow-size`, `--feed-share-status-duration` trong `design-tokens.css`.
+- Token của bài trong feed: `--feed-post-*`, `--feed-rail-*`, `--feed-sheet-*`, `--feed-share-status-duration` trong `design-tokens.css`.
 
 ### Giới hạn đã biết
 
@@ -406,7 +402,7 @@ OutfitFeedSlide (article, server)
 
 ## Tìm kiếm public
 
-Ô "Tìm outfit, bộ sưu tập" trên header gửi GET tới `/search?q=...`. Trang render trên server, outfit hiện trước, bộ sưu tập khớp chỉ hiện ở trang 1 kèm link "Xem tất cả" tới `/collections?q=`. Outfit sắp theo `updatedAt` giảm dần (mới nhất trước), không theo độ liên quan. Số outfit mỗi trang lấy từ `looksPageSize`.
+Ô "Tìm outfit, bộ sưu tập" trên header là ô tìm duy nhất của site (`header-search-form.tsx`), gửi GET tới `/search?q=...` và giữ từ khoá đang tìm khi ở trang kết quả. Trang `/search` và `/collections` không có ô tìm riêng; khi đang lọc theo từ khoá chúng hiện số kết quả và link "Xoá tìm kiếm". Trang render trên server, outfit hiện trước, bộ sưu tập khớp chỉ hiện ở trang 1 kèm link "Xem tất cả" tới `/collections?q=`. Outfit sắp theo `updatedAt` giảm dần (mới nhất trước), không theo độ liên quan. Số outfit mỗi trang lấy từ `looksPageSize`.
 
 | Đầu vào | Kết quả |
 |---------|---------|

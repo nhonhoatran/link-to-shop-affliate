@@ -1,7 +1,5 @@
 export const COLLECTIONS_COPY = {
   search: {
-    label: 'Tìm bộ sưu tập',
-    resultsLabel: 'Tìm trong bộ sưu tập',
     noResults: 'Không tìm thấy bộ sưu tập',
     tryAgain: 'Thử từ khoá khác hoặc xem tất cả bộ sưu tập.',
     resultCount: (total: number, q: string) => `${total} bộ sưu tập cho “${q}”`,

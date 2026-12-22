@@ -7,17 +7,12 @@
   color: var(--client-ink);
 }
 
-.search {
+.result {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.search > form {
-  flex: 1 1 16rem;
-  max-width: var(--client-prose-max-width);
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .clear {
@@ -29,7 +24,7 @@
 }
 
 .summary {
-  margin: 0 0 var(--space-5);
+  margin: 0;
   color: var(--client-ink-muted);
   overflow-wrap: anywhere;
 }

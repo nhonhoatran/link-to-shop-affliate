@@ -1,29 +1,27 @@
 import Link from 'next/link';
-import { PublicSearchForm } from './public-search-form';
 import { SEARCH_COPY } from './search-copy';
 import styles from './search-page-header.module.css';
 
 interface SearchPageHeaderProps {
   title: string;
-  formId: string;
-  action: string;
+  /** Where the clear link goes: the same list without a keyword. */
+  clearHref: string;
   query: string;
-  label: string;
-  placeholder: string;
   /** Shown only while a keyword is active. */
   summary?: string;
 }
 
-/** Title, search form, clear link and result count shared by the list pages that can be searched. */
-export function SearchPageHeader({ title, formId, action, query, label, placeholder, summary }: SearchPageHeaderProps) {
+/** Title, result count and clear link of a list filtered by keyword; the search box itself lives in the site header. */
+export function SearchPageHeader({ title, clearHref, query, summary }: SearchPageHeaderProps) {
   return (
     <>
       <h1 className={styles.title}>{title}</h1>
-      <div className={styles.search}>
-        <PublicSearchForm key={query} id={formId} action={action} query={query} label={label} placeholder={placeholder} />
-        {query ? <Link className={styles.clear} href={action}>{SEARCH_COPY.clear}</Link> : null}
-      </div>
-      {query && summary ? <p className={styles.summary}>{summary}</p> : null}
+      {query ? (
+        <div className={styles.result}>
+          {summary ? <p className={styles.summary}>{summary}</p> : null}
+          <Link className={styles.clear} href={clearHref}>{SEARCH_COPY.clear}</Link>
+        </div>
+      ) : null}
     </>
   );
 }

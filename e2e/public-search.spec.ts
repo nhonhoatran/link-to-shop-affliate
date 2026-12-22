@@ -41,6 +41,8 @@ test('an accent-less query from the header finds the accented outfit', async ({ 
   await searchFromHeader(page, ACCENTLESS_QUERY);
   await page.waitForURL((url) => url.pathname === '/search' && url.searchParams.get('q') === ACCENTLESS_QUERY);
 
+  await expect(page.getByRole('searchbox')).toHaveCount(1);
+  await expect(headerSearchBox(page)).toHaveValue(ACCENTLESS_QUERY);
   const card = page.getByRole('link').filter({ has: page.getByRole('heading', { level: 3, name: TITLE, exact: true }) });
   await expect(card).toHaveCount(1);
   await expect(card).toHaveAttribute('href', `/look/${SLUG}`);
