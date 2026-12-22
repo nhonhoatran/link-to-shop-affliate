@@ -100,3 +100,72 @@
 .footerSnap {
   scroll-snap-align: end;
 }
+
+.wrap[data-carousel] {
+  min-width: 0;
+  background: var(--feed-post-bg);
+}
+
+.wrap[data-carousel] .feed {
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.wrap[data-carousel] .slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  --feed-post-side-room: 0px;
+}
+
+.wrap[data-carousel] .more {
+  flex: none;
+  align-self: center;
+  padding-inline: var(--space-4);
+  color: var(--feed-post-ink);
+}
+
+.carouselNav:not([hidden]) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.carouselNav button {
+  display: grid;
+  place-items: center;
+  width: var(--client-tap-target);
+  height: var(--client-tap-target);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--feed-post-ink);
+  cursor: pointer;
+}
+
+.carouselNav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.carouselNav .dot {
+  width: min(6vw, 24px);
+}
+
+.dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.dot[aria-current]::before {
+  opacity: 1;
+  transform: scale(1.3);
+}

@@ -20,7 +20,9 @@ type Status = 'idle' | 'loading' | 'error';
 
 const readRootMargin = (scroller: Element): string => {
   const margin = getComputedStyle(scroller).getPropertyValue('--feed-preload-margin').trim();
-  return `0px 0px ${margin || '100%'} 0px`;
+  return scroller.closest('[data-carousel]')
+    ? `0px ${margin || '100%'} 0px 0px`
+    : `0px 0px ${margin || '100%'} 0px`;
 };
 
 export function FeedLoadMore({ nextPage: initialNextPage, size, collection, basePath, footer }: FeedLoadMoreProps) {

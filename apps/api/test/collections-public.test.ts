@@ -38,6 +38,20 @@ describe('public collections', () => {
     expect(response.body.items[0]).not.toHaveProperty('status');
   });
 
+  it('uses a published member poster on the card and detail without changing the stored cover', async () => {
+    const collection = await createCollectionVia(agent, { slug: 'summer' });
+    const poster = await createOutfitVia(agent, 'poster');
+    await api.post(`/api/admin/collections/${collection.id}/outfits`, { outfitIds: [poster.id] });
+    await OutfitModel.updateOne({ slug: 'poster' }, { $set: { 'sheetSource.hasHtml': true, items: [] } });
+    const list = await publicApi().get('/api/public/collections');
+    const detail = await publicApi().get('/api/public/collections/summer');
+    expect(list.body.items[0].coverImage).toEqual(detail.body.outfits.items[0].modelImage);
+    expect(detail.body.collection.coverImage).toEqual(list.body.items[0].coverImage);
+    await OutfitModel.updateOne({ slug: 'poster' }, { $set: { status: 'draft' } });
+    const fallback = await publicApi().get('/api/public/collections');
+    expect(fallback.body.items[0].coverImage.key).toBe('public/model/2026/11/cover.webp');
+  });
+
   it('paginates with the settings page size and clamps size to the ceiling', async () => {
     for (const slug of ['c1', 'c2', 'c3', 'c4']) await createCollectionVia(agent, { slug });
     const second = await publicApi().get('/api/public/collections?page=2');

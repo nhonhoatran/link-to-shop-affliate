@@ -11,7 +11,7 @@ interface OutfitFeedSlideProps {
   preload?: boolean;
 }
 
-/** One outfit as a full-screen post showing its lookbook; the feed only moves up and down. */
+/** One outfit as a full-screen post showing its lookbook. */
 export function OutfitFeedSlide({ outfit, preload = false }: OutfitFeedSlideProps) {
   return (
     <article className={styles.slide} data-feed-slide>

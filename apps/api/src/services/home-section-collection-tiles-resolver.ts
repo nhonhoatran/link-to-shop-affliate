@@ -1,6 +1,7 @@
 import type { HomeSection, ResolvedHomeSection } from '@under30ss/shared';
 import { isObjectId } from '../lib/object-id';
 import { CollectionModel, PUBLISHED_COLLECTION_FILTER, type CollectionRecord } from '../models/collection-model';
+import { withPosterCovers } from './public-collection-service';
 import { toPublicCollectionCard } from './collection-mapper';
 import { orderByIds, type ResolveContext } from './home-section-resolve-context';
 
@@ -23,5 +24,5 @@ export const resolveCollectionTiles = async (
       .lean<CollectionRecord[]>();
   }
   if (records.length === 0) return null;
-  return { ...section, data: { items: records.map((record) => toPublicCollectionCard(record, resolveUrl)) } };
+  return { ...section, data: { items: (await withPosterCovers(records)).map((record) => toPublicCollectionCard(record, resolveUrl)) } };
 };

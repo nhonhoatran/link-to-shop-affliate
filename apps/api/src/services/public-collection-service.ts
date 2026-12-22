@@ -15,6 +15,25 @@ import { createMediaUrlResolver } from './outfit-mapper';
 import { OUTFIT_CARD_FIELDS, toPublicOutfitCard, type OutfitCardRecord } from './public-outfit-service';
 import { getListingSettings } from './settings-service';
 
+// Free-layout HTML outfits store the whole poster as modelImage. Keep the configured
+// cover for native looks and templates whose modelImage is only the central photo.
+export async function withPosterCovers(records: CollectionRecord[]): Promise<CollectionRecord[]> {
+  if (!records.length) return records;
+  const ids = records.map(({ _id }) => _id);
+  const posters = await OutfitModel.aggregate<Pick<CollectionRecord, '_id' | 'coverImage'>>([
+    { $match: { status: 'published', collectionIds: { $in: ids }, 'sheetSource.hasHtml': true, 'items.0': { $exists: false } } },
+    { $sort: { featured: -1, updatedAt: -1, _id: -1 } },
+    { $unwind: '$collectionIds' },
+    { $match: { collectionIds: { $in: ids } } },
+    { $group: { _id: '$collectionIds', coverImage: { $first: '$modelImage' } } },
+  ]);
+  const covers = new Map(posters.map(({ _id, coverImage }) => [String(_id), coverImage]));
+  return records.map((record) => {
+    const coverImage = covers.get(String(record._id));
+    return coverImage ? { ...record, coverImage } : record;
+  });
+}
+
 const pageSize = async (requested: number | undefined, env: Env): Promise<number> =>
   Math.min(requested ?? (await getListingSettings(env)).looksPageSize, env.PUBLIC_PAGE_SIZE_MAX);
 
@@ -33,7 +52,7 @@ export const listPublishedCollections = async (
     CollectionModel.countDocuments(filter),
   ]);
   const resolveUrl = createMediaUrlResolver(env);
-  return { items: records.map((record) => toPublicCollectionCard(record, resolveUrl)), total, page: query.page, size };
+  return { items: (await withPosterCovers(records)).map((record) => toPublicCollectionCard(record, resolveUrl)), total, page: query.page, size };
 };
 
 export const listPublishedCollectionSlugs = async (): Promise<CollectionSlugsResponse> => {
@@ -64,7 +83,7 @@ export const getPublishedCollectionPage = async (
   ]);
   const resolveUrl = createMediaUrlResolver(env);
   return {
-    collection: toPublicCollection(collection, resolveUrl),
+    collection: toPublicCollection((await withPosterCovers([collection]))[0]!, resolveUrl),
     outfits: { items: records.map((record) => toPublicOutfitCard(record, resolveUrl)), total, page: query.page, size },
   };
 };

@@ -4,6 +4,7 @@ import { buildPublicNavItems } from '@/components/public/public-nav-items';
 import { SiteFooter } from '@/components/public/site-footer';
 import { getPublicSettings } from '@/lib/seo/public-data-loaders';
 import { FeedLoadMore } from './feed-load-more';
+import { CollectionNav } from './collection-nav';
 import { FeedStepButtons } from './feed-step-buttons';
 import { OutfitFeedSlides } from './outfit-feed-slide';
 import styles from './outfit-feed.module.css';
@@ -38,12 +39,12 @@ async function FeedFooter() {
 /** One lookbook per screen. While a feed is on the page the shell becomes a fixed-height frame (see public-shell.module.css). */
 export function OutfitFeed({ outfits, nextPage, size, basePath, collection }: OutfitFeedProps) {
   return (
-    <div className={styles.wrap} data-feed-wrap>
+    <div className={styles.wrap} data-feed-wrap data-carousel={collection ? '' : undefined}>
       <div className={styles.feed} data-feed tabIndex={0} role="region" aria-label={FEED_COPY.region}>
         <OutfitFeedSlides outfits={outfits} preloadFirst />
-        <FeedLoadMore nextPage={nextPage} size={size} collection={collection} basePath={basePath} footer={<FeedFooter />} />
+        <FeedLoadMore nextPage={nextPage} size={size} collection={collection} basePath={basePath} footer={collection ? null : <FeedFooter />} />
       </div>
-      <FeedStepButtons />
+      {collection ? <CollectionNav initialCount={outfits.length} /> : <FeedStepButtons />}
     </div>
   );
 }

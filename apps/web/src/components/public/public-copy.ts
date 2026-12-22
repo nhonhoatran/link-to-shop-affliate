@@ -50,6 +50,7 @@ export const RELATED_COPY = {
 export const footerCopyright = (year: number, siteName: string): string => `© ${year} ${siteName}`;
 
 export const FEED_COPY = {
+  position: (index: number, count: number) => `Outfit ${index} / ${count}`,
   region: 'Danh sách outfit',
   previous: 'Outfit trước',
   next: 'Outfit kế tiếp',
