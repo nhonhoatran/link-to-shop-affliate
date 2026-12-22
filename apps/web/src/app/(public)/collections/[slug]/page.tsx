@@ -62,7 +62,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
         <p className={styles.empty}>{COLLECTIONS_COPY.emptyCollection}</p>
       ) : (
         <>
-          <OutfitCardGrid items={outfits.items} headingLevel="h2" />
+          <OutfitCardGrid items={outfits.items} headingLevel="h2" layout="collection" />
           <LooksPagination
             page={pageNumber}
             totalPages={totalPages}

@@ -57,6 +57,7 @@ describe('/collections/[slug]', () => {
     expect(screen.getByText('Dòng hai')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'Title a' })).toHaveAttribute('href', '/look/a');
+    expect(screen.getByRole('link', { name: 'Title a' }).closest('ul')).toHaveAttribute('data-layout', 'collection');
     expect(screen.getByRole('navigation', { name: 'Đường dẫn trang' })).toHaveTextContent('Trang chủ');
     expect(screen.getByRole('link', { name: 'Bộ sưu tập' })).toHaveAttribute('href', '/collections');
     expect(screen.getByRole('link', { name: 'Sau' })).toHaveAttribute('href', '/collections/streetwear?page=2');
