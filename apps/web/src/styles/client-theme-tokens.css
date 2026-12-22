@@ -37,8 +37,6 @@
   --client-hero-ratio-mobile: 4 / 5;
   --client-hero-overlay: rgba(59, 47, 42, 0.45);
   --client-collection-card-ratio: 2 / 3;
-  --client-collection-grid-ratio: 9 / 16;
-  --client-collection-grid-gap: calc(var(--space-1) / 2);
   --client-prose-max-width: 680px;
   --client-footer-column-min: 180px;
   --client-announcement-bg: var(--client-ink);

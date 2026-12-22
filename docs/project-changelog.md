@@ -4,6 +4,16 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Bộ sưu tập tự đăng khi đồng bộ, trang bộ sưu tập trở lại feed (2026-12-22)
+
+Phạm vi: `apps/api` (bước đồng bộ collection), `packages/shared` (cài đặt `sheetSync`), `apps/web` (`/collections/[slug]`, trang Cài đặt).
+
+- Hiện tượng: ba bộ sưu tập C01–C03 đã đồng bộ nhưng không hiện trên web. Nguyên nhân: cột Trạng thái của tab collection ghi "Đang làm", trong khi chỉ từ "Đã đăng" mới được đăng. Outfit HTML thì tự đăng từ 2026-12-19, nên hai loại không nhất quán.
+- Cài đặt mới `sheetSync.publishCollectionsOnSync` (mặc định bật), chỉnh ở Cài đặt → Google Sheet → Lịch đồng bộ, mục "Tự đăng bộ sưu tập khi đồng bộ". Khi bật, bộ sưu tập trong Sheet được đăng ngay khi có ảnh bìa và ít nhất một outfit đã đăng; cột Trạng thái không được xét và cột trống không còn chặn lượt chạy. Khi tắt, hành vi như trước.
+- Bộ sưu tập thiếu ảnh bìa hoặc chưa có outfit đã đăng vẫn là nháp và có cảnh báo trong lượt chạy. Xoá dòng khỏi Sheet vẫn gỡ đăng theo `removedRowAction`.
+- `/collections/[slug]` trở lại [feed outfit](./system-architecture.md#feed-outfit) lướt dọc lọc theo bộ sưu tập, như giai đoạn 2026-11-11 đến 2026-12-21. Bỏ lưới ba cột và phần đầu trang (ảnh bìa, mô tả, breadcrumb). Thẻ bộ sưu tập ở `/collections` vẫn hiện trọn ảnh bìa (`object-fit: contain`).
+- Kiểm chứng: typecheck sạch; test shared 24/24 (file schema cài đặt), web 25/25 (trang bộ sưu tập, form cài đặt), API 72/72 trên 6 file đồng bộ Sheet (một file phải chạy lại do crash worker đã biết trên Windows).
+
 ## Trang bộ sưu tập dạng lưới (2026-12-21)
 
 Phạm vi: `apps/web` (`/collections/[slug]`). Một bộ sưu tập gồm nhiều outfit. Trang bộ sưu tập trước đó là feed lướt dọc, mỗi màn hình một outfit kèm món, dễ hiểu nhầm thành "một outfit và sản phẩm".

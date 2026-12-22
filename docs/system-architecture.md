@@ -86,7 +86,7 @@ Web dùng Next.js 16 App Router với hai route group, mỗi nhóm có layout ri
 | `/` | `(public)/page.tsx` | Mặc định (`homeMode` không đặt hoặc `feed`): [feed outfit](#feed-outfit), outfit nổi bật đứng đầu. Khi `homeMode` = `sections`: trang dựng từ bố cục section (xem [Trang chủ và bộ sưu tập](#trang-chủ-và-bộ-sưu-tập)), có `h1` ẩn lấy tên SEO. Nhận query `?newsletter=` sau khi gửi form bản tin. Không có outfit nào thì hiện thông báo trống. `?page` vượt tổng số trang trả 404 |
 | `/search?q=...&page=n` | `(public)/search/page.tsx` | Tìm outfit và bộ sưu tập từ ô trên header. `noindex, follow`. `15` hoặc `#15` (outfit đã đăng) chuyển 307 sang `/look/<slug>`. Xem [Tìm kiếm public](#tìm-kiếm-public) |
 | `/collections?q=...&page=n` | `(public)/collections/page.tsx` | Danh sách bộ sưu tập đã đăng, tìm theo `searchText` (không dấu, khớp đầu từ) và phân trang phía server theo `looksPageSize`. Giữ từ khoá khi chuyển trang; có trạng thái rỗng và xoá tìm kiếm. Tên trang lấy từ setting `collectionsLabel` |
-| `/collections/[slug]` | `(public)/collections/[slug]/page.tsx` | Breadcrumb, đầu trang (ảnh bìa, tên `h1`, mô tả) rồi lưới thẻ outfit của bộ sưu tập, phân trang `?page=n` phía server qua `GET /api/public/collections/:slug?page&size`. Bấm thẻ mở trang outfit. Từ 2026-12-21 không còn dùng feed lướt dọc. Slug sai định dạng, không tồn tại hoặc chưa đăng trả 404. `?page=n` vượt tổng trả 404 |
+| `/collections/[slug]` | `(public)/collections/[slug]/page.tsx` | [Feed outfit](#feed-outfit) lọc theo bộ sưu tập. Không còn ảnh bìa, mô tả hay breadcrumb hiển thị; tên bộ sưu tập là `h1` ẩn. Slug sai định dạng, không tồn tại hoặc chưa đăng trả 404. `?page=n` vượt tổng trả 404 |
 | `/looks?page=n` | `(public)/looks/page.tsx` | [Feed outfit](#feed-outfit) toàn bộ outfit đã publish, nổi bật đứng đầu. `?page=n` bắt đầu từ lô n. `page` không hợp lệ được đưa về trang 1. `page` lớn hơn tổng số trang trả 404. Không có outfit nào thì hiện thông báo trống |
 | `/look/[slug]` | `(public)/look/[slug]/page.tsx` | Một lookbook, breadcrumb về `/looks`, mục "Outfit khác" (loại outfit đang xem) |
 | `/<số>` | `(public)/[number]/page.tsx` | Cùng nội dung với `/look/[slug]` theo số outfit (link ghim trên TikTok). Canonical vẫn là `/look/<slug>`. Số sai dạng (`015`, `abc`) hoặc outfit chưa đăng: 404. Xem [SOP vận hành](./sop-ops-workflow.md#số-outfit-và-link-số) |
@@ -329,7 +329,7 @@ Bố cục mặc định (`DEFAULT_HOME_CONTENT`, `packages/shared/src/home-sect
 
 ## Feed outfit
 
-Trang `/` (khi `homeMode` là `feed`) và `/looks` hiển thị outfit dạng feed (`/collections/[slug]` dùng lưới thẻ từ 2026-12-21): mỗi khung là một bài Photo vừa màn hình, người dùng lướt dọc và vuốt ngang qua các ảnh của outfit. Plan: `plans/261110-2143-tiktok-outfit-feed/` (khung feed) và `plans/261112-0854-tiktok-photo-post-feed/` (bài Photo).
+Trang `/` (khi `homeMode` là `feed`), `/looks` và `/collections/[slug]` hiển thị outfit dạng feed: mỗi khung là một bài Photo vừa màn hình, người dùng lướt dọc và vuốt ngang qua các ảnh của outfit. Plan: `plans/261110-2143-tiktok-outfit-feed/` (khung feed) và `plans/261112-0854-tiktok-photo-post-feed/` (bài Photo).
 
 ### Luồng dữ liệu và render
 
@@ -338,7 +338,7 @@ sequenceDiagram
   participant B as Trình duyệt
   participant W as web (server)
   participant A as api
-  B->>W: GET / hoặc /looks
+  B->>W: GET /, /looks hoặc /collections/slug
   W->>A: GET /api/public/outfits/feed?page=1&size
   A-->>W: Paginated PublicOutfitDto
   W-->>B: HTML lô đầu (OutfitFeedSlide, mốc tải thêm)

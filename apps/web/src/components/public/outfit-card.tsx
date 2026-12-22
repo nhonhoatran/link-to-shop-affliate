@@ -12,10 +12,9 @@ interface OutfitCardProps {
   headingLevel: OutfitCardHeadingLevel;
   firstRow?: boolean;
   highPriority?: boolean;
-  sizes?: string;
 }
 
-export function OutfitCard({ outfit, headingLevel, firstRow = false, highPriority = false, sizes = OUTFIT_CARD_IMAGE_SIZES }: OutfitCardProps) {
+export function OutfitCard({ outfit, headingLevel, firstRow = false, highPriority = false }: OutfitCardProps) {
   const Heading = headingLevel;
   const { modelImage, title, slug } = outfit;
   return (
@@ -26,7 +25,7 @@ export function OutfitCard({ outfit, headingLevel, firstRow = false, highPriorit
           alt=""
           width={modelImage.width}
           height={modelImage.height}
-          sizes={sizes}
+          sizes={OUTFIT_CARD_IMAGE_SIZES}
           className={styles.image}
           {...(firstRow && highPriority ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {})}
         />

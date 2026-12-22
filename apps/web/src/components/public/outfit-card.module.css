@@ -69,31 +69,6 @@
   }
 }
 
-.grid[data-layout='collection'] {
-  grid-template-columns: repeat(var(--outfit-columns), minmax(0, 1fr));
-  gap: var(--client-collection-grid-gap);
-}
-
-.grid[data-layout='collection'] .imageFrame {
-  aspect-ratio: var(--client-collection-grid-ratio);
-}
-
-.grid[data-layout='collection'] .image {
-  display: block;
-  object-fit: cover;
-  transform: none;
-}
-
-.grid[data-layout='collection'] .title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .image {
     transition: none;
