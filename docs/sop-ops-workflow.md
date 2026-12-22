@@ -189,6 +189,8 @@ File theo mẫu lookbook (#14: khung ảnh `.photo`, danh sách `const items`, b
 
 Một link Drive lặp lại chỉ được xử lý một lần mỗi lượt. Hai file khác nhau cùng mã sẽ báo trùng ở file sau. Dòng trống hoặc file lỗi không xóa outfit. Cron ghép bộ sưu tập theo mã trong file qua hai tab collection và collection_outfit.
 
+Bộ sưu tập trong Sheet mặc định được đăng ngay khi có ảnh bìa và ít nhất một outfit đã đăng; cột Trạng thái của tab collection không được xét. Xoá dòng khỏi tab collection để gỡ đăng (theo cài đặt xử lý dòng bị xoá). Muốn duyệt bằng cột Trạng thái như trước, tắt **Tự đăng bộ sưu tập khi đồng bộ** trong Cài đặt → Google Sheet → Lịch đồng bộ; khi đó chỉ dòng ghi từ báo đã đăng (mặc định “Đã đăng”) mới lên web.
+
 ## Tải ảnh từ link
 
 `POST /api/admin/media/from-url` với body `{ url, kind }` (`kind` là `model` hoặc `item`). Chỉ admin. Mã: `apps/api/src/services/remote-image-fetch-service.ts`, `apps/api/src/services/guarded-https.ts`.

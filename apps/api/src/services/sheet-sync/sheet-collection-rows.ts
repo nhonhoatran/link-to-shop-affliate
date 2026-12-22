@@ -36,7 +36,8 @@ export interface ParsedCollectionTab {
   unreadableRows: number;
 }
 
-export const parseCollectionTab = (table: SheetTable, publishWords: readonly string[]): ParsedCollectionTab => {
+/** `publishAll` makes every row want to be published, whatever its status cell says. */
+export const parseCollectionTab = (table: SheetTable, publishWords: readonly string[], publishAll = false): ParsedCollectionTab => {
   const issues: SyncRunIssueDto[] = [];
   const presentCodes = new Set<string>();
   const byCode = new Map<string, number[]>();
@@ -58,7 +59,7 @@ export const parseCollectionTab = (table: SheetTable, publishWords: readonly str
     presentCodes.add(code);
     byCode.set(code, [...(byCode.get(code) ?? []), entry.row]);
     const statusText = text('status');
-    const wantsPublished = isPublishStatus(statusText, publishWords);
+    const wantsPublished = publishAll || isPublishStatus(statusText, publishWords);
     if (statusText) {
       const seen = statusCounts.get(statusText) ?? { count: 0, published: wantsPublished };
       statusCounts.set(statusText, { ...seen, count: seen.count + 1 });

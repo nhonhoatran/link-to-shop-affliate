@@ -37,7 +37,8 @@ const setStatus = (value: CollectionGrids, status: string): void => {
 let testApp: TestApp;
 
 const run = (value: CollectionGrids, options: { apply?: boolean; settings?: SheetSyncSettingsInput; unpublishBudget?: UnpublishBudget; renew?: () => Promise<void> } = {}): Promise<SyncStepOutcome> => {
-  const settings = resolveSheetSyncSettings({ publishStatusWords: ['Đã đăng'], ...options.settings });
+  // Most cases exercise the status column, so publishing every collection is switched off unless a case asks for it.
+  const settings = resolveSheetSyncSettings({ publishStatusWords: ['Đã đăng'], publishCollectionsOnSync: false, ...options.settings });
   return collectionSyncStep.run({
     ctx: testApp.ctx,
     settings,
@@ -113,6 +114,26 @@ describe('collection sync', () => {
     expect(outcome.issues.filter((issue) => issue.severity !== 'info')).toEqual([]);
     expect((await collection())!.status).toBe('published');
     expect(hitPaths().some((path) => path.includes('mua-dong'))).toBe(true);
+  });
+
+  it('publishes whatever the status cell says when every collection is published on sync', async () => {
+    const outcome = await run(grids(), { settings: { publishCollectionsOnSync: true } });
+    expect(outcome.statusValues).toEqual([{ tab: 'collection', value: 'Đang làm', count: 1, published: true }]);
+    expect((await collection())!.status).toBe('published');
+    expect(hitPaths().some((path) => path.includes('mua-dong'))).toBe(true);
+
+    const blank = grids();
+    setStatus(blank, '');
+    expect((await run(blank, { settings: { publishCollectionsOnSync: true } })).counts).toMatchObject({ unchanged: 1, error: 0 });
+    expect((await collection())!.status).toBe('published');
+  });
+
+  it('still keeps a collection without a published outfit as a draft when every collection is published on sync', async () => {
+    const value = grids();
+    value.collectionOutfit.splice(1, 1);
+    const outcome = await run(value, { settings: { publishCollectionsOnSync: true } });
+    expect((await collection())!.status).toBe('draft');
+    expect(outcome.issues.find((issue) => issue.key === 'C01')?.message).toContain('chưa có outfit nào đã đăng');
   });
 
   it('stays a draft with a warning that names what is missing', async () => {

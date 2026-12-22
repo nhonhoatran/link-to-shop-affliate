@@ -34,9 +34,12 @@ describe('SettingsForm', () => {
     const interval = screen.getByLabelText('Chu kỳ chạy (phút)');
     await user.clear(interval);
     await user.type(interval, '45');
+    const publishCollections = screen.getByLabelText('Tự đăng bộ sưu tập khi đồng bộ');
+    expect(publishCollections).toBeChecked();
+    await user.click(publishCollections);
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(JSON.parse(fetchMock.mock.calls[0]![1].body).sheetSync).toMatchObject({ autoSyncEnabled: true, syncIntervalMinutes: 45 });
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body).sheetSync).toMatchObject({ autoSyncEnabled: true, syncIntervalMinutes: 45, publishCollectionsOnSync: false });
   });
 
   it('rejects pasted scripts and submits a normalized GA4 ID', async () => {

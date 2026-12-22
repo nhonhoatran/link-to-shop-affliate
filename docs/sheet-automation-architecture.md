@@ -107,7 +107,7 @@ Trường mới trên tài liệu có sẵn:
 |----------|--------|----------|
 | `outfits` | `sheetSource` | `key` (`sheet:outfit:<số>`), `lastSeenAt`, `missingSince`, `modelImage` (URL nguồn và key ảnh tạo ra), `items` (mã SP, id món, URL và key ảnh món) |
 | `collections` | `sheetSource` | `key` (`sheet:collection:<mã>`), `lastSeenAt`, `missingSince`, `cover`, `pagePath`, `memberOutfitIds` |
-| `settings` | `sheetSync` | 19 trường, mặc định trong `packages/shared/src/sheet-sync-settings-schema.ts` |
+| `settings` | `sheetSync` | 20 trường, mặc định trong `packages/shared/src/sheet-sync-settings-schema.ts` |
 | `settings` | `googleSheet` | Link Sheet, API key (chỉ ghi), 5 tên tab |
 
 - Định danh đồng bộ là `sheetSource.key`, **không** dùng `importReference`. Trường này là danh tính của phiên nhập desktop, ghi đè sẽ phá đối chiếu cũ.
@@ -145,7 +145,7 @@ Sheet ghi đè các trường nó có ở mỗi lượt. Trường không có tr
 |-----------|--------------|------------|
 | SP | Các trường có cột trong tab 0 (tên, link, ảnh, giá, đã bán, tồn kho, biến thể, hoa hồng, ghi chú, flash sale) | Các trường không có trong Sheet |
 | Outfit | Tên, trạng thái (đăng hoặc nháp), ảnh mẫu, món do sync tạo (tên, biến thể, bên, thứ tự, điểm neo X/Y, ẩn/hiện, giá, flash sale, link) | `slug` (đặt lúc tạo), `seoDescription`, `featured`, `showArrows`, món thêm tay, ảnh thay tay, trường ops (SOP) |
-| BST | Tên, mô tả, trạng thái, ảnh bìa (khi bìa là do sync chọn), thành viên do sync gắn | `slug` (đặt lúc tạo, không đổi theo Sheet), bìa chọn tay, outfit gắn tay trước khi Sheet liệt kê |
+| BST | Tên, mô tả, trạng thái (khi `publishCollectionsOnSync` bật, mặc định: đăng ngay khi có ảnh bìa và một outfit đã đăng, không xét cột Trạng thái; khi tắt: theo `publishStatusWords`), ảnh bìa (khi bìa là do sync chọn), thành viên do sync gắn | `slug` (đặt lúc tạo, không đổi theo Sheet), bìa chọn tay, outfit gắn tay trước khi Sheet liệt kê |
 | Cảnh báo, báo cáo, lịch sử | Chỉ hệ thống ghi | |
 
 Ghi chú:

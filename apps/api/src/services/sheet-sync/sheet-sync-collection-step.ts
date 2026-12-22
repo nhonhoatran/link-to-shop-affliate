@@ -42,8 +42,8 @@ export const collectionSyncStep: SyncStep = {
     const { sheet, client, settings } = env;
     const collectionTable = readSheetTable(await client.readRange(sheet.collectionRange), COLLECTION_ALIASES, COLLECTION_REQUIRED);
     assertReadable(collectionTable, sheet.collectionRange);
-    // A whole blank Trạng thái column is a broken tab, not "unpublish everything".
-    if (collectionTable.rows.length > 0 && collectionTable.rows.every((row) => !(collectionTable.cell(row, 'status') ?? '').trim())) {
+    // A whole blank Trạng thái column is a broken tab, not "unpublish everything"; it is not read at all when every collection is published.
+    if (!settings.publishCollectionsOnSync && collectionTable.rows.length > 0 && collectionTable.rows.every((row) => !(collectionTable.cell(row, 'status') ?? '').trim())) {
       throw badRequest(`Tab "${sheet.collectionRange}" không đọc được: cột Trạng thái trống ở mọi dòng — không đồng bộ để tránh gỡ đăng hàng loạt`);
     }
     const memberTable = readSheetTable(await client.readRange(sheet.collectionOutfitRange), COLLECTION_OUTFIT_ALIASES, COLLECTION_OUTFIT_REQUIRED);
@@ -51,7 +51,7 @@ export const collectionSyncStep: SyncStep = {
 
     const owned = (await loadOutfits([])).owned;
     const existing = await loadCollections();
-    const collections = parseCollectionTab(collectionTable, settings.publishStatusWords);
+    const collections = parseCollectionTab(collectionTable, settings.publishStatusWords, settings.publishCollectionsOnSync);
     const memberships = parseMembershipTab(memberTable, { collectionCodes: collections.presentCodes, outfitExists: (number) => owned.has(sheetKeyOf(number)) });
     const publishedMembers = await loadPublishedMembers([...existing.values()].map((record) => record._id));
     const pendingAdds = new Map<string, number>();

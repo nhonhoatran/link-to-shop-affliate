@@ -15,6 +15,7 @@ import { EditorTabs, type EditorTabPanel } from './editor-tabs';
 import { FormError } from './field-error';
 import { SaveStatusText } from './save-status-text';
 import { SettingsAnnouncementFields } from './settings/settings-announcement-fields';
+import { SettingsCheckboxField } from './settings/settings-checkbox-field';
 import { SettingsCollectionsNavFields } from './settings/settings-collections-nav-fields';
 import { SettingsContactFields } from './settings/settings-contact-fields';
 import { SettingsFooterColumnsEditor } from './settings/settings-footer-columns-editor';
@@ -41,6 +42,7 @@ export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: Set
   const schedule = initial.sheetSync ?? DEFAULT_SHEET_SYNC_SETTINGS;
   const [enabled, setEnabled] = useState(schedule.autoSyncEnabled);
   const [interval, setIntervalMinutes] = useState(String(schedule.syncIntervalMinutes));
+  const [publishCollections, setPublishCollections] = useState(schedule.publishCollectionsOnSync);
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [dirty, setDirty] = useState(false);
@@ -59,8 +61,8 @@ export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: Set
     settingsInputSchema,
     () => ({
       ...toSettingsInput(state),
-      ...(enabled !== schedule.autoSyncEnabled || Number(interval) !== schedule.syncIntervalMinutes
-        ? { sheetSync: { ...schedule, autoSyncEnabled: enabled, syncIntervalMinutes: Number(interval) } }
+      ...(enabled !== schedule.autoSyncEnabled || Number(interval) !== schedule.syncIntervalMinutes || publishCollections !== schedule.publishCollectionsOnSync
+        ? { sheetSync: { ...schedule, autoSyncEnabled: enabled, syncIntervalMinutes: Number(interval), publishCollectionsOnSync: publishCollections } }
         : {}),
     }),
     async (data) => {
@@ -139,6 +141,13 @@ export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: Set
             <input type="number" value={interval} onChange={(event) => { setIntervalMinutes(event.target.value); setDirty(true); }} />
           </label>
           {errors['sheetSync.syncIntervalMinutes'] && <span role="alert">{errors['sheetSync.syncIntervalMinutes']}</span>}
+          <SettingsCheckboxField
+            id="settings-publish-collections-on-sync"
+            label="Tự đăng bộ sưu tập khi đồng bộ"
+            hint={`Bật: bộ sưu tập trong Sheet được đăng ngay khi có ảnh bìa và ít nhất một outfit đã đăng, không xét cột Trạng thái. Tắt: chỉ đăng khi cột Trạng thái ghi ${schedule.publishStatusWords.map((word) => `“${word}”`).join(' hoặc ')}.`}
+            checked={publishCollections}
+            onChange={(checked) => { setPublishCollections(checked); setDirty(true); }}
+          />
         </AdminPanel>
         <SettingsGoogleSheetFields
           values={state.googleSheet}
