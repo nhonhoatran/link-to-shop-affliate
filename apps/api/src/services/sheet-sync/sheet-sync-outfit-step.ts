@@ -1,43 +1,81 @@
 import { createHash } from 'node:crypto';
-import type { SyncRunIssueDto } from '@under30ss/shared';
+import { OUTFIT_TITLE_MAX, type ImageRef, type SyncRunIssueDto } from '@under30ss/shared';
+import { AppError } from '../../lib/app-error';
 import { RunAbortedError } from '../automation/job-lease-service';
 import { guardedGet, readBodyCapped } from '../guarded-https';
 import { storeImage } from '../media-service';
 import { processImage } from '../image-processing-service';
 import type { OutfitPathRef } from '../revalidate-web-service';
+import { fetchRemoteImage } from '../remote-image-fetch-service';
 import { getUploadMaxMb } from '../settings-service';
-import { extractLinkUrl } from '../sheet-import/sheet-cell-parsers';
+import { extractLinkUrl, plainTextCell } from '../sheet-import/sheet-cell-parsers';
 import { OutfitModel, type OutfitRecord } from '../../models/outfit-model';
 import { OUTFIT_ALIASES } from '../sheet-import/sheet-aliases';
 import { readSheetTable } from '../sheet-import/sheet-table';
-import { parseImageSource } from './sheet-drive-link';
-import { parseOutfitHtml } from './sheet-html-parser';
+import { parseImageSource, type ImageSource } from './sheet-drive-link';
+import { readOutfitHtml } from './sheet-html-parser';
 import { rowError, outfitKey } from './sheet-outfit-issues';
 import { assertReadable } from './sheet-outfit-load';
+import { parseOutfitCode } from './sheet-outfit-rows';
 import { revalidateOutfits } from './sheet-outfit-missing';
 import { createOutfitFromPlan, sheetKeyOf, touchSeen, updateOutfitFromPlan } from './sheet-outfit-write';
 import type { SyncStep, SyncStepEnv } from './sheet-sync-steps';
 
-const downloadHtml = async ({ ctx }: SyncStepEnv, url: string, maxBytes: number) =>
-  guardedGet(url, {
+const COLUMNS = {
+  htmlVersion: OUTFIT_ALIASES.htmlVersion!, outfitNumber: OUTFIT_ALIASES.outfitNumber!,
+  title: OUTFIT_ALIASES.title!, modelImage: OUTFIT_ALIASES.modelImage!,
+};
+
+const looksLikeHtml = (text: string): boolean => /<[a-z!]/i.test(text) && !text.includes('\0');
+
+const downloadHtml = async ({ ctx }: SyncStepEnv, source: ImageSource, maxBytes: number) =>
+  guardedGet(source.fetchUrl, {
     timeoutMs: ctx.env.REMOTE_IMAGE_FETCH_TIMEOUT_MS,
     maxRedirects: 3,
     headers: { Accept: 'text/html, application/octet-stream' },
     lookup: ctx.io?.lookup,
     request: ctx.io?.request,
   }, async (response) => {
-    if (response.statusCode !== 200) {
+    // Drive answers 200 with its own sign-in or warning page when it does not hand over the file; only real files are attachments.
+    const isDrivePage = source.driveId && !response.headers['content-disposition'];
+    if (response.statusCode !== 200 || isDrivePage) {
       response.destroy();
       throw new Error('Không tải được HTML');
     }
     return (await readBodyCapped(response, maxBytes)).toString('utf8');
   });
 
+/** An unusable image (AppError) falls through to the next source; storage failures still stop the row so it is retried. */
+const orUndefined = async <T>(attempt: () => Promise<T>): Promise<T | undefined> => {
+  try {
+    return await attempt();
+  } catch (error) {
+    if (error instanceof AppError) return undefined;
+    throw error;
+  }
+};
+
+type LookbookTemplate = NonNullable<ReturnType<typeof readOutfitHtml>['template']>;
+
+const storeTemplateItems = async ({ items, photos, cover, frame }: LookbookTemplate, { width, height }: ImageRef, save: (kind: 'item', bytes: Buffer) => Promise<ImageRef>) => {
+  // Undo the template's centered object-fit crop: native anchors refer to the full photo.
+  const scale = Math.max(frame.width / width, frame.height / height);
+  const stored: LookbookTemplate['items'] = [];
+  for (const [i, item] of items.entries()) {
+    const anchor = cover && item.anchor ? {
+      x: 50 + (item.anchor.x - 50) * frame.width / (width * scale),
+      y: 50 + (item.anchor.y - 50) * frame.height / (height * scale),
+    } : item.anchor;
+    stored.push({ ...item, anchor, image: await save('item', photos[i]!) });
+  }
+  return stored;
+};
+
 export const outfitSyncStep: SyncStep = {
   tab: 'outfit',
   async run(env) {
     const { sheet, client, apply, ctx } = env;
-    const table = readSheetTable(await client.readRange(sheet.outfitRange), { htmlVersion: OUTFIT_ALIASES.htmlVersion! }, ['htmlVersion']);
+    const table = readSheetTable(await client.readRange(sheet.outfitRange), COLUMNS, ['htmlVersion']);
     assertReadable(table, sheet.outfitRange);
     const counts = { read: table.rows.length, create: 0, update: 0, unchanged: 0, skip: 0, error: 0 };
     const issues: SyncRunIssueDto[] = [];
@@ -55,7 +93,8 @@ export const outfitSyncStep: SyncStep = {
           continue;
         }
         await env.renew?.();
-        let key = 'HTML-' + row.row;
+        const sheetNumber = parseOutfitCode(plainTextCell(table.cell(row, 'outfitNumber') ?? '')) ?? undefined;
+        let key = sheetNumber === undefined ? 'HTML-' + row.row : outfitKey(sheetNumber);
         let problem = 'Không tải được Bản HTML. Kiểm tra link HTTPS và quyền xem file.';
         try {
           const source = parseImageSource(extractLinkUrl(cell));
@@ -65,9 +104,13 @@ export const outfitSyncStep: SyncStep = {
             continue;
           }
           sources.add(source.url);
-          const html = await downloadHtml(env, source.fetchUrl, maxBytes);
-          problem = 'Bản HTML không đọc được. Cần tiêu đề có "Outfit #số" và ít nhất một ảnh nhúng; nếu file có danh sách món (const items) thì danh sách phải đúng mẫu.';
-          const { number, outfit, model, photos, cover, frame, aspectRatio, poster } = parseOutfitHtml(html, ctx.env.SHEET_NEW_OUTFIT_STATUS);
+          const html = await downloadHtml(env, source, maxBytes);
+          problem = 'Link Bản HTML không trỏ tới file HTML.';
+          if (!looksLikeHtml(html)) throw new Error(problem);
+          const page = readOutfitHtml(html, sheetNumber);
+          const { number, template } = page;
+          problem = 'Thiếu mã outfit. Điền cột "Mã outfit" trong Sheet (ví dụ #15).';
+          if (number === undefined) throw new Error(problem);
           key = outfitKey(number);
           problem = 'Trùng mã outfit trong các file HTML.';
           if (seen.has(number)) throw new Error(problem);
@@ -82,32 +125,35 @@ export const outfitSyncStep: SyncStep = {
             counts.unchanged++;
             continue;
           }
-          problem = 'Không xử lý được ảnh trong Bản HTML.';
-          const save = async (kind: 'model' | 'item', bytes: Buffer) => {
+          problem = 'Không lưu được ảnh của outfit, sẽ thử lại lượt sau.';
+          const save = async (kind: 'model' | 'item', bytes: Buffer): Promise<ImageRef> => {
             await env.renew?.();
+            fetched++;
             if (apply) return storeImage(ctx, kind, bytes);
             const { width, height } = await processImage(bytes, kind, ctx.env);
             return { key: 'preview', width, height };
           };
-          outfit.modelImage = await save('model', model);
-          // Undo the template's centered object-fit crop: native anchors refer to the full photo.
-          if (cover) {
-            const { width, height } = outfit.modelImage;
-            const scale = Math.max(frame.width / width, frame.height / height);
-            for (const { anchor } of outfit.items) {
-              if (!anchor) continue;
-              anchor.x = 50 + (anchor.x - 50) * frame.width / (width * scale);
-              anchor.y = 50 + (anchor.y - 50) * frame.height / (height * scale);
-            }
+          const imageCell = parseImageSource(table.cell(row, 'modelImage') ?? '');
+          const cover = await orUndefined(async () => page.coverImage && save('model', page.coverImage))
+            ?? await orUndefined(async () => imageCell && save('model', await fetchRemoteImage(imageCell.fetchUrl, {
+              timeoutMs: ctx.env.REMOTE_IMAGE_FETCH_TIMEOUT_MS, maxBytes, lookup: ctx.io?.lookup, request: ctx.io?.request,
+            })))
+            ?? existing?.modelImage;
+          if (!cover) {
+            problem = 'Chưa có ảnh đại diện: Bản HTML không có ảnh nhúng và cột "Ảnh mẫu" trống hoặc không tải được.';
+            throw new Error(problem);
           }
-          for (const [i, item] of outfit.items.entries()) item.image = await save('item', photos[i]!);
-          fetched += photos.length + 1;
+          const items = template ? await orUndefined(() => storeTemplateItems(template, cover, save)) ?? [] : [];
+          const outfit = {
+            title: (page.title || plainTextCell(table.cell(row, 'title') ?? '') || existing?.title || `Outfit ${key}`).slice(0, OUTFIT_TITLE_MAX),
+            status: existing?.status ?? ctx.env.SHEET_NEW_OUTFIT_STATUS, modelImage: cover, items, tracked: [],
+          };
           if (apply) {
             await env.renew?.();
             problem = 'Không lưu được outfit. Kiểm tra mã trùng hoặc thay đổi đồng thời.';
             const plan = {
-              row: { number }, existing, html: { hash: htmlHash, document: html, aspectRatio: aspectRatio ?? (poster ? outfit.modelImage.width / outfit.modelImage.height : undefined) },
-              next: { ...outfit, status: existing?.status ?? outfit.status, tracked: [] },
+              row: { number }, existing, html: { hash: htmlHash, document: html, aspectRatio: page.aspectRatio ?? cover.width / cover.height },
+              next: outfit,
             };
             const result = existing
               ? { status: await updateOutfitFromPlan(plan, now), slug: existing.slug }

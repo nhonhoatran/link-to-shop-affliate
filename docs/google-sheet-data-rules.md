@@ -87,7 +87,7 @@ Một dòng là một outfit. Số outfit là khoá, dùng để nối với cá
 | Trạng thái | Có | Chữ trong danh sách "đã đăng" (xem [Cột Trạng thái](#cột-trạng-thái)) | `Đã đăng` | `Chưa đăng`, trống |
 | Ngày đăng | Không | Ngày | | Hệ thống không đọc cột này. Ô này không đưa outfit lên web |
 | Số món (tự đếm) | Không, chỉ đối chiếu | Công thức đếm dòng tab 2 | Giữ công thức | Gõ đè số. Nếu số khác số dòng thực tế, hệ thống báo "thông tin" |
-| Bản HTML | Không | Chữ | | Hệ thống bỏ qua cột này |
+| Bản HTML | Có | Link Google Drive tới file HTML, chia sẻ **"Bất kỳ ai có đường liên kết"**. File hiện nguyên trạng, không yêu cầu cấu trúc (xem [SOP](./sop-ops-workflow.md#nhập-từ-google-sheet)). Dòng trống ô này được bỏ qua | Link Drive đã chia sẻ | Link ảnh, link thư mục, file chưa chia sẻ |
 | Danh sách sản phẩm (tự trả) | Không, chỉ tham khảo | Công thức | Giữ công thức | Hệ thống bỏ qua cột này |
 
 Ảnh mẫu:

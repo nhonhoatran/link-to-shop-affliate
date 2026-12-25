@@ -174,18 +174,19 @@ Trang web: `/admin/products`, `/admin/products/new`, `/admin/products/[id]`. Rou
 ## Nhập từ Google Sheet
 
 1. Trong Cài đặt → Google Sheet, cấu hình liên kết Sheet, API key, lịch chạy và tên ba tab outfit, collection, collection_outfit.
-2. Kiểm tra ảnh và liên kết mua trước khi đưa lên Sheet. Chia sẻ file HTML với quyền xem qua liên kết. Dán link Drive vào cột **Bản HTML** của tab outfit. Các cột khác trong dòng không tham gia tạo outfit.
+2. Kiểm tra ảnh và liên kết mua trước khi đưa lên Sheet. Chia sẻ file HTML với quyền xem qua liên kết. Dán link Drive vào cột **Bản HTML** của tab outfit, cùng dòng với **Mã outfit**, **Tên outfit** và **Ảnh mẫu**.
 3. Chờ cron hoặc chọn Outfit → Làm mới. Outfit mới mặc định được đăng ngay sau khi đồng bộ thành công. Đặt biến môi trường API `SHEET_NEW_OUTFIT_STATUS=draft` nếu cần duyệt trước khi đăng.
-4. Để cập nhật, thay nội dung file hoặc đổi link trong Sheet. Giữ mã trong tiêu đề HTML để cập nhật đúng outfit. Trạng thái đăng và slug hiện có được giữ nguyên.
+4. Để cập nhật, thay nội dung file hoặc đổi link trong Sheet. Outfit được nhận theo cột **Mã outfit**. Chỉ đổi Tên outfit hoặc Ảnh mẫu mà không đổi file HTML thì web chưa cập nhật. Trạng thái đăng và slug hiện có được giữ nguyên.
 
-HTML gốc hiển thị nguyên trạng trong khung cách ly. Chỉ admin đã đăng nhập xem được bản nháp. Mỗi file chỉ bắt buộc hai điều:
+HTML gốc hiển thị nguyên trạng trong khung cách ly. Chỉ admin đã đăng nhập xem được bản nháp. **Không có yêu cầu nào về cấu trúc file.** Thông tin quanh file lấy như sau:
 
-- Thẻ `<title>` có `Outfit #<số>` ở bất kỳ vị trí nào, ví dụ `Outfit #14 Hong Kong 90s` hoặc `Under30ss • Outfit #15`. Số này là mã outfit.
-- Có ít nhất một ảnh nhúng (`data:image/...;base64`). Ảnh lớn nhất làm ảnh đại diện cho thẻ outfit, bộ sưu tập và ảnh chia sẻ.
+- **Mã outfit**: cột Mã outfit. Ô trống thì tìm `Outfit #<số>` trong thẻ `<title>`. Không có cả hai thì báo lỗi.
+- **Ảnh đại diện** (thẻ outfit, bộ sưu tập, ảnh chia sẻ): ảnh nhúng `data:image/...;base64` lớn nhất ở bất kỳ đâu trong file, rồi cột Ảnh mẫu, rồi ảnh đang có trên web. Outfit mới không có nguồn nào thì báo lỗi.
+- **Tên outfit**: chữ trực tiếp trong `<h1>`, phần tiêu đề sau mã số, cột Tên outfit, tên đang có trên web, rồi `Outfit #<số>`.
 
-Tên outfit lấy theo thứ tự: chữ trực tiếp trong `<h1>`, phần tiêu đề sau mã số, rồi `Outfit #<số>`. Tỷ lệ khung lấy từ `.stage` (width/height px) hoặc `aspect-ratio` đầu tiên trong CSS.
+Link phải trả về đúng file HTML: file Drive chưa chia sẻ hoặc link trỏ tới ảnh sẽ báo lỗi. Khung cách ly chỉ hiện ảnh nhúng, không tải ảnh từ link ngoài. Tỷ lệ khung lấy từ `.stage` (width/height px) hoặc `aspect-ratio` đầu tiên trong CSS.
 
-File theo mẫu lookbook (#14: khung ảnh `.photo`, danh sách `const items`, bảng ảnh nhúng `const IM`) còn được trích ảnh, tên, link và điểm neo của từng món cho danh sách, tìm kiếm và công cụ quản trị. File có `const items` nhưng danh sách hỏng sẽ báo lỗi, không cập nhật. File theo kiểu khác vẫn lên web, nhưng không có danh sách món trong admin; link mua nằm sẵn trong HTML.
+File theo mẫu lookbook (#14: khung ảnh `.photo`, danh sách `const items`, bảng ảnh nhúng `const IM`) còn được trích ảnh, tên, link và điểm neo của từng món cho danh sách, tìm kiếm và công cụ quản trị. Danh sách không đọc được thì file vẫn lên web như file kiểu khác: không có danh sách món trong admin; link mua nằm sẵn trong HTML.
 
 Một link Drive lặp lại chỉ được xử lý một lần mỗi lượt. Hai file khác nhau cùng mã sẽ báo trùng ở file sau. Dòng trống hoặc file lỗi không xóa outfit. Cron ghép bộ sưu tập theo mã trong file qua hai tab collection và collection_outfit.
 

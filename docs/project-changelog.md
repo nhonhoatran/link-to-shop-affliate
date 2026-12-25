@@ -4,6 +4,15 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Bản HTML lấy nguyên trạng, không kiểm tra cấu trúc (2026-12-25)
+
+Phạm vi: `apps/api` (bước đồng bộ outfit) và [SOP vận hành](./sop-ops-workflow.md#nhập-từ-google-sheet).
+
+- Lỗi: file #15–#18 được thay bằng mẫu mới, trong đó mã, tên và ảnh nằm trong `const DATA` và do script gắn vào trang. Bộ đọc đòi `<title>` có `Outfit #<số>` và ảnh trong thẻ `<img>`, nên từ chối cả bốn file. Web giữ bản cũ.
+- Sửa: cấu trúc file không còn là lý do từ chối. Mã outfit lấy từ cột Mã outfit, ảnh đại diện là ảnh nhúng lớn nhất ở bất kỳ đâu trong file rồi tới cột Ảnh mẫu, tên thiếu thì lấy cột Tên outfit. Danh sách món theo mẫu #14 vẫn được trích khi đọc được; không đọc được thì bỏ qua, không chặn.
+- Chỉ còn báo lỗi khi: không tải được file, link không phải file HTML, thiếu hoặc trùng mã, outfit mới không có ảnh đại diện nào, hoặc lưu thất bại.
+- Drive trả trang đăng nhập hay cảnh báo thay cho file thì báo lỗi tải, không đăng trang đó lên web.
+
 ## Feed chỉ lướt dọc, một ô tìm kiếm duy nhất (2026-12-22)
 
 Phạm vi: `apps/web` (feed ở `/`, `/looks`, `/collections/[slug]`; header; `/search`; `/collections`).

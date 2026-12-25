@@ -1,7 +1,7 @@
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 import JSON5 from 'json5';
 import { z } from 'zod';
-import { MAX_ITEMS_PER_OUTFIT, OUTFIT_TITLE_MAX, type OutfitStatus, outfitInputSchema, outfitNumberSchema } from '@under30ss/shared';
+import { MAX_ITEMS_PER_OUTFIT, outfitInputSchema, outfitNumberSchema } from '@under30ss/shared';
 
 type Element = DefaultTreeAdapterMap['element'];
 type Node = DefaultTreeAdapterMap['node'];
@@ -48,7 +48,7 @@ const aspectRatioOf = (styles: string) => {
 };
 
 // Lookbook template (#14): `.photo` frame plus `const items` / `const IM`, giving per-item photos and anchors.
-const parseLookbookTemplate = (nodes: Element[], styles: string, script: string) => {
+const parseLookbookTemplate = (nodes: Element[], styles: string, script: string, number: number) => {
   const photo = nodes.find((node) => attr(node, 'class')?.split(/\s+/).includes('photo'));
   const img = photo && [...elements(photo)].find((node) => node.tagName === 'img');
   const model = decodeImage(img && attr(img, 'src'));
@@ -58,54 +58,61 @@ const parseLookbookTemplate = (nodes: Element[], styles: string, script: string)
   const items = itemsSchema.parse(JSON5.parse(/\bconst\s+items\s*=\s*(\[[\s\S]*?\])\s*;/.exec(script)?.[1] ?? ''));
   const images = z.record(z.string(), z.string()).parse(JSON5.parse(/\bconst\s+IM\s*=\s*(\{[\s\S]*?\})\s*;/.exec(script)?.[1] ?? ''));
   const placeholder = { key: 'pending', width: 1, height: 1 };
-  return {
-    model, cover, frame, coverAlt: '', poster: false,
-    photos: items.map((item) => decodeImage(images[item.img])),
+  const photos = items.map((item) => decodeImage(images[item.img]));
+  const outfit = outfitInputSchema.parse({
+    number, slug: 'outfit-' + number, title: 'pending', status: 'published', featured: false, modelImage: placeholder,
     items: items.map((item, order) => ({
       id: item.k, name: item.name, description: item.desc, subtitle: item.en,
       affiliateUrl: item.url, side: item.side === 'L' ? 'left' as const : 'right' as const, order, image: placeholder,
       anchor: { x: (item.to[0] - frame.left) * 100 / frame.width, y: (item.to[1] - frame.top) * 100 / frame.height },
     })),
-  };
+  });
+  return { model, cover, frame, photos, items: outfit.items };
 };
 
-// Any other layout: the page renders as-is, so only the cover image is needed (largest embedded picture).
-const parseFreeLayout = (nodes: Element[]) => {
-  const embedded = nodes.filter((node) => node.tagName === 'img' && EMBEDDED_IMAGE.test(attr(node, 'src') ?? ''));
-  const largest = embedded.reduce<Element | undefined>((best, node) =>
-    (attr(node, 'src')!.length > (best ? attr(best, 'src')!.length : 0) ? node : best), undefined);
-  return {
-    model: decodeImage(largest && attr(largest, 'src')), coverAlt: (largest && attr(largest, 'alt')) ?? '', poster: true,
-    cover: false, frame: { width: NaN, height: NaN, left: NaN, top: NaN }, photos: [], items: [],
-  };
+const tryLookbookTemplate = (...args: Parameters<typeof parseLookbookTemplate>) => {
+  try {
+    return parseLookbookTemplate(...args);
+  } catch {
+    return undefined;
+  }
 };
+
+// Searches the raw text, not <img> tags: files may keep their pictures in CSS or in script data.
+const largestEmbeddedImage = (html: string): Buffer | undefined => {
+  let largest = '';
+  for (const [, data] of html.matchAll(/data:image\/(?:jpeg|jpg|png|webp|avif);base64,([a-z\d+/=]+)/gi)) {
+    if (data!.length > largest.length) largest = data!;
+  }
+  return largest ? Buffer.from(largest, 'base64') : undefined;
+};
+
+const OUTFIT_NUMBER_IN_TITLE = /Outfit\s*#\s*(\d+)/i;
 
 // "Under30ss – Outfit #16 – Dark Korean Streetwear – 974.740đ" → "Dark Korean Streetwear".
 const nameAfterNumber = (text: string) => {
-  const match = /Outfit\s*#\s*\d+/i.exec(text);
+  const match = OUTFIT_NUMBER_IN_TITLE.exec(text);
   if (!match) return '';
   return text.slice(match.index + match[0].length).split(/\s+[-–—|•·]\s+/).map((part) => part.replace(/^[\s\-–—•·:|]+/, '').trim()).find(Boolean) ?? '';
 };
 
-// Read literal data only. Never evaluate the script or render the remote document.
-export const parseOutfitHtml = (html: string, status: OutfitStatus) => {
+/**
+ * The page is shown exactly as it is, so its structure is never a reason to reject it: whatever cannot be read is
+ * left undefined for the caller to fill from the Sheet. Literal data only; the script is never evaluated.
+ */
+export const readOutfitHtml = (html: string, sheetNumber: number | undefined) => {
   const nodes = [...elements(parse(html))];
   const tag = (name: string) => nodes.find((node) => node.tagName === name);
   const content = (name: string) => nodes.filter((node) => node.tagName === name).map(textOf).join('\n');
   const pageTitle = textOf(tag('title'));
-  const match = /Outfit\s*#\s*(\d+)/i.exec(pageTitle);
-  if (!match) throw new Error('Tiêu đề thiếu "Outfit #số"');
-  const number = outfitNumberSchema.parse(Number(match[1]));
+  const number = sheetNumber ?? outfitNumberSchema.safeParse(Number(OUTFIT_NUMBER_IN_TITLE.exec(pageTitle)?.[1])).data;
   const styles = content('style');
-  const script = content('script');
-  // A file that declares `const items` claims the lookbook template, so a broken list is reported, not dropped.
-  const layout = /\bconst\s+items\s*=/.test(script) ? parseLookbookTemplate(nodes, styles, script) : parseFreeLayout(nodes);
-  const outfit = outfitInputSchema.parse({
-    number, slug: 'outfit-' + number,
-    title: (textOf(tag('h1')) || nameAfterNumber(pageTitle) || nameAfterNumber(layout.coverAlt) || `Outfit #${number}`).slice(0, OUTFIT_TITLE_MAX),
-    status, featured: false, showArrows: true, modelImage: { key: 'pending', width: 1, height: 1 }, items: layout.items,
-  });
-  const { model, cover, frame, photos, poster } = layout;
-  // poster: no CSS size given, the caller falls back to the cover image's own ratio.
-  return { number, outfit, model, cover, frame, aspectRatio: aspectRatioOf(styles), poster, photos };
+  const template = number === undefined ? undefined : tryLookbookTemplate(nodes, styles, content('script'), number);
+  return {
+    number,
+    title: textOf(tag('h1')) || nameAfterNumber(pageTitle),
+    coverImage: template?.model ?? largestEmbeddedImage(html),
+    aspectRatio: aspectRatioOf(styles),
+    template,
+  };
 };
