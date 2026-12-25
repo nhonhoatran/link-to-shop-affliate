@@ -16,6 +16,15 @@ describe('LookbookLayout', () => {
     expect(container.querySelector('[data-item-id]')).toBeNull();
   });
 
+  it.each([
+    [{ htmlAspectRatio: 0.5625 }, 'no'],
+    [{ htmlAspectRatio: 0.5625, htmlScrolls: true }, 'auto'],
+    [{}, 'auto'],
+  ])('shows a scrollbar only for files without a declared size: %o', (source, scrolling) => {
+    render(<LookbookLayout outfit={{ ...samplePublicOutfit, hasHtml: true, ...source }} />);
+    expect(screen.getByTitle(samplePublicOutfit.title)).toHaveAttribute('scrolling', scrolling);
+  });
+
   it('renders every item as one card link and one hotspot with the same href/target/rel', () => {
     const { container } = render(<LookbookLayout outfit={samplePublicOutfit} />);
     for (const item of samplePublicOutfit.items) {

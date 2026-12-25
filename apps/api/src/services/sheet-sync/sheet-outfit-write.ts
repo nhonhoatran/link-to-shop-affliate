@@ -24,13 +24,13 @@ const pickSlug = async (title: string, number: number): Promise<string> => {
 
 type WritePlan = Pick<OutfitPlan, 'existing' | 'next'> & {
   row: { number: number };
-  html?: { hash: string; document: string; aspectRatio?: number | undefined };
+  html?: { hash: string; document: string; aspectRatio?: number | undefined; scrolls: boolean };
 };
 
 const sheetSourceOf = (plan: WritePlan, now: Date): OutfitSheetSourceDoc => ({
   key: sheetKeyOf(plan.row.number),
   lastSeenAt: now,
-  ...(plan.html ? { htmlHash: plan.html.hash, hasHtml: true, htmlAspectRatio: plan.html.aspectRatio } : {}),
+  ...(plan.html ? { htmlHash: plan.html.hash, hasHtml: true, htmlAspectRatio: plan.html.aspectRatio, ...(plan.html.scrolls ? { htmlScrolls: true } : {}) } : {}),
   ...(plan.next.modelSource ? { modelImage: plan.next.modelSource } : {}),
   items: plan.next.tracked.map(({ productCode, itemId, imageUrl, imageKey }) => ({ productCode, itemId, ...(imageUrl ? { imageUrl } : {}), ...(imageKey ? { imageKey } : {}) })),
 });

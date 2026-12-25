@@ -44,7 +44,7 @@ export function LivePreviewPanel({ state, source }: { state: EditorState; source
         message={!hasHtml && missingAnchor > 0 ? `${missingAnchor} món chưa đặt điểm nên chưa hiện trong bản xem trước và trên trang thật` : null}
       />
       <div className={`${editorStyles.previewFrame} ${width === 'mobile' ? editorStyles.previewMobile : ''}`}>
-        <LookbookLayout outfit={hasHtml ? { ...outfit, hasHtml, htmlAspectRatio: source.htmlAspectRatio } : outfit} headingLevel="h2" adminPreview />
+        <LookbookLayout outfit={hasHtml ? { ...outfit, hasHtml, htmlAspectRatio: source.htmlAspectRatio, htmlScrolls: source.htmlScrolls } : outfit} headingLevel="h2" adminPreview />
       </div>
     </AdminPanel>
   );

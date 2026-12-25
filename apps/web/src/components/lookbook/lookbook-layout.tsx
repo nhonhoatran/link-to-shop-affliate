@@ -28,6 +28,8 @@ export function LookbookLayout({ outfit, headingLevel = 'h1', preload = true, fi
           title={outfit.title}
           src={(adminPreview ? apiUrl.adminOutfit(outfit.id) : apiUrl.publicOutfit(outfit.slug)) + '/html'}
           className={styles.htmlOutfit}
+          // Pages that scale themselves to the frame flicker when a scrollbar takes width: it shrinks the page, vanishes, and returns.
+          scrolling={aspectRatio && !outfit.htmlScrolls ? 'no' : 'auto'}
           loading={preload ? 'eager' : 'lazy'}
           sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
           referrerPolicy="no-referrer"

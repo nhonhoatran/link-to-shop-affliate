@@ -62,9 +62,9 @@ export const findOutfitById = async (id: string): Promise<Outfit | null> => {
 };
 
 export const findOutfitSheetInfo = async (id: string) => {
-  const record = await OutfitModel.findById(id, { 'sheetSource.key': 1, 'sheetSource.hasHtml': 1, 'sheetSource.htmlAspectRatio': 1 }).lean<OutfitRecord>();
+  const record = await OutfitModel.findById(id, { 'sheetSource.key': 1, 'sheetSource.hasHtml': 1, 'sheetSource.htmlAspectRatio': 1, 'sheetSource.htmlScrolls': 1 }).lean<OutfitRecord>();
   const source = record?.sheetSource;
-  return source ? { sheetKey: source.key, ...(source.hasHtml ? { hasHtml: true, htmlAspectRatio: source.htmlAspectRatio } : {}) } : {};
+  return source ? { sheetKey: source.key, ...(source.hasHtml ? { hasHtml: true, htmlAspectRatio: source.htmlAspectRatio, htmlScrolls: source.htmlScrolls } : {}) } : {};
 };
 
 export const findAdminOutfitHtml = async (id: string) => {

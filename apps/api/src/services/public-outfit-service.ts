@@ -19,7 +19,7 @@ export const PUBLIC_EXCLUDE = { ops: 0 } as const;
 
 export const publicOutfit = (record: OutfitRecord, resolveUrl: (key: string) => string): PublicOutfitDto => ({
   ...toPublicOutfitDto(toOutfit(record), resolveUrl),
-  ...(record.sheetSource?.hasHtml ? { hasHtml: true, htmlAspectRatio: record.sheetSource.htmlAspectRatio } : {}),
+  ...(record.sheetSource?.hasHtml ? { hasHtml: true, htmlAspectRatio: record.sheetSource.htmlAspectRatio, htmlScrolls: record.sheetSource.htmlScrolls } : {}),
 });
 
 export const getPublishedHtml = async (slug: string): Promise<string | undefined> => {

@@ -152,7 +152,7 @@ export const outfitSyncStep: SyncStep = {
             await env.renew?.();
             problem = 'Không lưu được outfit. Kiểm tra mã trùng hoặc thay đổi đồng thời.';
             const plan = {
-              row: { number }, existing, html: { hash: htmlHash, document: html, aspectRatio: page.aspectRatio ?? cover.width / cover.height },
+              row: { number }, existing, html: { hash: htmlHash, document: html, aspectRatio: page.aspectRatio ?? cover.width / cover.height, scrolls: !page.aspectRatio },
               next: outfit,
             };
             const result = existing

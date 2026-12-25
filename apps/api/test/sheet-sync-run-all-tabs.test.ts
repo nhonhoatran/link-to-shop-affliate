@@ -163,7 +163,11 @@ describe('HTML outfit and collection sync', () => {
     expect(await outfitByNumber(18)).toMatchObject({ status: 'published', title: 'Vintage Denim', modelImage: cover });
     const request = supertest(testApp.app);
     const page = '/api/public/outfits/' + fifteen!.slug;
-    expect((await request.get(page).expect(200)).body.htmlAspectRatio).toBe(1080 / 1920);
+    const sized = (await request.get(page).expect(200)).body;
+    expect(sized.htmlAspectRatio).toBe(1080 / 1920);
+    expect(sized.htmlScrolls).toBeUndefined();
+    const seventeen = await outfitByNumber(17);
+    expect((await request.get('/api/public/outfits/' + seventeen!.slug).expect(200)).body.htmlScrolls).toBe(true);
     expect((await request.get(page + '/html').expect(200)).text).toBe(scripted);
 
     kit.serve({ ...Object.fromEntries(rows.map(([, , , file, html]) => [driveRoute(file), driveFile(file === id('D') ? plain + '15' : html)])) });

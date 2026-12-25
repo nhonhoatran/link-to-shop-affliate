@@ -4,6 +4,13 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Khung outfit HTML hết giật khi đổi cỡ cửa sổ (2026-12-25)
+
+Phạm vi: `apps/web` (khung lookbook HTML), `apps/api`, `packages/shared` (trường `htmlScrolls`).
+
+- Lỗi: ở một số cỡ cửa sổ, chiều cao khung lẻ dưới một pixel làm thanh cuộn hiện ra trong khung. Trang HTML tự co theo bề ngang nên thu nhỏ lại, thanh cuộn mất, trang nở ra và lặp lại liên tục.
+- Sửa: file có khai báo kích thước (`.stage` hoặc `aspect-ratio`) thì khung không có thanh cuộn. File không khai báo kích thước vẫn cuộn được (`htmlScrolls`) để không bị cắt nội dung. File HTML không bị sửa.
+
 ## Bản HTML lấy nguyên trạng, không kiểm tra cấu trúc (2026-12-25)
 
 Phạm vi: `apps/api` (bước đồng bộ outfit) và [SOP vận hành](./sop-ops-workflow.md#nhập-từ-google-sheet).

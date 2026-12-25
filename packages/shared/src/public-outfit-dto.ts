@@ -25,6 +25,7 @@ export const publicOutfitSchema = z.object({
   showArrows: z.boolean().optional(),
   hasHtml: z.boolean().optional(),
   htmlAspectRatio: z.number().positive().optional(),
+  htmlScrolls: z.boolean().optional(),
   items: z.array(publicOutfitItemSchema),
 });
 

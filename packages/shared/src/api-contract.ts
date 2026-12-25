@@ -154,6 +154,7 @@ export type AdminOutfitDto = Omit<Outfit, 'modelImage' | 'items'> & {
   sheetKey?: string;
   hasHtml?: boolean;
   htmlAspectRatio?: number | undefined;
+  htmlScrolls?: boolean | undefined;
   modelImage: ImageWithUrl;
   items: (Omit<OutfitItem, 'image'> & { image: ImageWithUrl })[];
 };
