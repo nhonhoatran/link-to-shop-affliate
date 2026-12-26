@@ -14,6 +14,7 @@ Liên quan: [Kiến trúc](./system-architecture.md) · [Lịch sử thay đổi
 - [Prompt ảnh và checklist duyệt ảnh](#prompt-ảnh-và-checklist-duyệt-ảnh)
 - [Danh mục sản phẩm](#danh-mục-sản-phẩm)
 - [Nhập từ Google Sheet](#nhập-từ-google-sheet)
+- [Lưu ảnh sản phẩm lên Google Drive](#lưu-ảnh-sản-phẩm-lên-google-drive)
 - [Tải ảnh từ link](#tải-ảnh-từ-link)
 - [Xuất PNG](#xuất-png)
 - [Kiểm tra đích đến](#kiểm-tra-đích-đến)
@@ -191,6 +192,35 @@ File theo mẫu lookbook (#14: khung ảnh `.photo`, danh sách `const items`, b
 Một link Drive lặp lại chỉ được xử lý một lần mỗi lượt. Hai file khác nhau cùng mã sẽ báo trùng ở file sau. Dòng trống hoặc file lỗi không xóa outfit. Cron ghép bộ sưu tập theo mã trong file qua hai tab collection và collection_outfit.
 
 Bộ sưu tập trong Sheet mặc định được đăng ngay khi có ảnh bìa và ít nhất một outfit đã đăng; cột Trạng thái của tab collection không được xét. Xoá dòng khỏi tab collection để gỡ đăng (theo cài đặt xử lý dòng bị xoá). Muốn duyệt bằng cột Trạng thái như trước, tắt **Tự đăng bộ sưu tập khi đồng bộ** trong Cài đặt → Google Sheet → Lịch đồng bộ; khi đó chỉ dòng ghi từ báo đã đăng (mặc định “Đã đăng”) mới lên web.
+
+Ảnh đại diện outfit có thể lấy từ Drive: dán link thư mục chứa các thư mục outfit (#15, #16…) vào Cài đặt → Google Sheet → **Thư mục Drive ảnh đại diện**. Web lấy ảnh trong thư mục con có tên chứa chữ ở ô **Tên thư mục con chứa ảnh** (mặc định `tiktok`). Để trống ô thư mục để tắt.
+
+## Lưu ảnh sản phẩm lên Google Drive
+
+Trang Sản phẩm → **Lưu ảnh lên Drive**. Web đọc tab sản phẩm trong Sheet, tải ảnh ở cột "Hình ảnh từ link", lưu ảnh còn thiếu vào thư mục Drive với tên `<Mã SP>.jpg`. Không sửa Sheet, không ghi đè file trên Drive. Lượt chạy tiếp tục khi đóng trang; mở lại trang sẽ thấy tiến độ.
+
+### Kết nối một lần
+
+Cài đặt → Google Sheet → **Lưu ảnh sản phẩm lên Google Drive**, làm theo 4 bước trên màn hình:
+
+1. Tạo ứng dụng Google ở chế độ cá nhân (Personal mode), loại Web application, dán địa chỉ callback mà trang hiển thị. Dùng đúng tài khoản Google đang giữ thư mục ảnh: ứng dụng chế độ này chỉ nhận tài khoản đã tạo ra nó.
+2. Bật Google Drive API và Google Picker API cho project đó.
+3. Dán Client ID và Client secret. Hai ô này chỉ được lưu khi bấm nút kết nối ở bước 4, không lưu theo nút Lưu của trang.
+4. Bấm **Kết nối Google Drive**, đăng nhập và chọn thư mục ảnh. Thư mục cần chia sẻ "Bất kỳ ai có đường liên kết" (Người xem).
+
+Đổi biến `SESSION_SECRET` trên máy chủ hoặc gỡ quyền ứng dụng trong tài khoản Google thì phải kết nối lại.
+
+### Đọc kết quả
+
+| Kết quả | Nghĩa | Cần làm |
+|---------|-------|---------|
+| Đã tải lên | Ảnh mới, vừa lưu lên Drive | Không |
+| Đã có | Drive đã có đúng hình này | Không |
+| Trùng tên, khác hình | Drive có file cùng tên nhưng hình khác | Muốn lấy hình trong Sheet thì xoá file trên Drive rồi chạy lại |
+| Cần kiểm tra | Có nhiều file cùng tên, web không mở được file để so, hoặc file vừa lưu không khớp ảnh gửi lên | Giữ một file, hoặc mở file xem lại |
+| Lỗi | Thiếu link, link hỏng, nguồn ảnh chưa được phép, mã trùng dòng | Sửa theo dòng thông báo rồi chạy lại |
+
+Tên cột ảnh, nguồn ảnh được phép, chất lượng JPG và số ảnh xử lý cùng lúc sửa ở Cài đặt → Google Sheet → **Cách lấy ảnh sản phẩm**.
 
 ## Tải ảnh từ link
 

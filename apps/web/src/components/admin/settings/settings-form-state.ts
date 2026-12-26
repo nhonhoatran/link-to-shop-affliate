@@ -2,9 +2,11 @@ import {
   DEFAULT_HOME_MODE,
   type AdminGoogleSheetSettingsDto,
   DEFAULT_NEWSLETTER_CONSENT,
+  DEFAULT_PRODUCT_IMAGE_SETTINGS,
   type AdminSettingsDto,
   type HomeMode,
   type ImageWithUrl,
+  type ProductImageSettings,
   type SettingsInput,
 } from '@under30ss/shared';
 import { parseAdminIntegerInput } from '@/lib/parse-admin-integer-input';
@@ -51,6 +53,14 @@ export interface GoogleSheetValues extends Record<GoogleSheetRangeKey, string> {
   removeApiKey: boolean;
 }
 
+export interface ProductImageValues {
+  columnName: string;
+  /** One host per line. */
+  allowedHosts: string;
+  jpegQuality: string;
+  concurrency: string;
+}
+
 export interface SettingsFormState {
   siteName: string;
   ga4MeasurementId: string;
@@ -70,6 +80,7 @@ export interface SettingsFormState {
   columns: FooterColumnRow[];
   social: LinkRow[];
   googleSheet: GoogleSheetValues;
+  productImages: ProductImageValues;
 }
 
 // React keys only: never rendered, so values need not match between server and client.
@@ -89,6 +100,13 @@ export const fromGoogleSheet = (saved: AdminGoogleSheetSettingsDto | undefined):
   apiKey: '',
   apiKeyHint: saved?.apiKeyHint ?? null,
   removeApiKey: false,
+});
+
+const fromProductImages = (saved: ProductImageSettings = DEFAULT_PRODUCT_IMAGE_SETTINGS): ProductImageValues => ({
+  columnName: saved.columnName,
+  allowedHosts: saved.allowedHosts.join('\n'),
+  jpegQuality: String(saved.jpegQuality),
+  concurrency: String(saved.concurrency),
 });
 
 export function fromAdminSettings(initial: AdminSettingsDto): SettingsFormState {
@@ -126,6 +144,7 @@ export function fromAdminSettings(initial: AdminSettingsDto): SettingsFormState 
     })),
     social: (initial.footer?.social ?? []).map(toRow),
     googleSheet: fromGoogleSheet(initial.googleSheet),
+    productImages: fromProductImages(initial.productImages),
   };
 }
 
@@ -149,6 +168,16 @@ const toGoogleSheetInput = (sheet: GoogleSheetValues) => ({
   ...optionalText('posterFolderId', sheet.posterFolderId),
   ...optionalText('posterSubfolderName', sheet.posterSubfolderName),
   ...(sheet.removeApiKey ? { apiKey: null } : optionalText('apiKey', sheet.apiKey)),
+});
+
+// A pasted image link counts as its host.
+const toHost = (entry: string): string => entry.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+
+const toProductImagesInput = (values: ProductImageValues): ProductImageSettings => ({
+  columnName: values.columnName.trim() || DEFAULT_PRODUCT_IMAGE_SETTINGS.columnName,
+  allowedHosts: [...new Set(values.allowedHosts.split(/[\s,;]+/).filter(Boolean).map(toHost))],
+  jpegQuality: parseOptional(values.jpegQuality) ?? DEFAULT_PRODUCT_IMAGE_SETTINGS.jpegQuality,
+  concurrency: parseOptional(values.concurrency) ?? DEFAULT_PRODUCT_IMAGE_SETTINGS.concurrency,
 });
 
 /** Always sends every key: PUT replaces the whole document, so an omitted key would be wiped. */
@@ -199,6 +228,7 @@ export function toSettingsInput(state: SettingsFormState): SettingsInput {
       ...(href === '' ? {} : { href }),
     },
     googleSheet: toGoogleSheetInput(state.googleSheet),
+    productImages: toProductImagesInput(state.productImages),
   };
   return input;
 }

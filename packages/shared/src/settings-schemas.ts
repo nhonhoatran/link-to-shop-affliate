@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { adminAiSettingsSchema, aiSettingsInputSchema } from './ai-settings-schema';
 import { adminGoogleSheetSettingsSchema, googleSheetSettingsInputSchema } from './google-sheet-settings-schema';
+import { productImageSettingsSchema } from './product-image-drive-contract';
 import { adminSheetSyncSettingsSchema, sheetSyncSettingsInputSchema } from './sheet-sync-settings-schema';
 import { imageRefSchema, imageWithUrlSchema } from './outfit-schemas';
 import { externalHttpUrlSchema, safeHrefSchema } from './safe-href';
@@ -112,6 +113,8 @@ export const settingsInputSchema = z.object({
   ai: aiSettingsInputSchema.optional(),
   // Absent leaves the saved sheet automation settings untouched.
   sheetSync: sheetSyncSettingsInputSchema.optional(),
+  // Absent leaves the saved product image settings untouched.
+  productImages: productImageSettingsSchema.optional(),
 });
 
 export const adminSettingsSchema = settingsInputSchema

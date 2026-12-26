@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DailyReportModel } from '../src/models/daily-report-model';
 import { LinkHealthModel } from '../src/models/link-health-model';
 import { OpsAlertModel } from '../src/models/ops-alert-model';
+import { ProductImageRunModel } from '../src/models/product-image-run-model';
 import { ProductSnapshotModel } from '../src/models/product-snapshot-model';
 import { SheetSyncRunModel } from '../src/models/sheet-sync-run-model';
 import { cleanupOldData } from '../src/services/daily/retention-cleanup-service';
@@ -21,7 +22,7 @@ afterAll(async () => {
   await testApp.stop();
 });
 beforeEach(async () => {
-  await Promise.all([DailyReportModel.deleteMany({}), ProductSnapshotModel.deleteMany({}), OpsAlertModel.deleteMany({}), SheetSyncRunModel.deleteMany({}), LinkHealthModel.deleteMany({})]);
+  await Promise.all([DailyReportModel.deleteMany({}), ProductSnapshotModel.deleteMany({}), OpsAlertModel.deleteMany({}), SheetSyncRunModel.deleteMany({}), LinkHealthModel.deleteMany({}), ProductImageRunModel.deleteMany({})]);
 });
 
 const alert = (fingerprint: string, resolvedAt?: Date) =>
@@ -54,6 +55,12 @@ describe('cleanupOldData', () => {
     await alert('old-open');
     expect((await cleanupOldData('2026-12-05', settings, NOW)).alerts).toBe(1);
     expect((await OpsAlertModel.find({}).sort({ fingerprint: 1 }).lean()).map((doc) => doc.fingerprint)).toEqual(['old-open', 'recent-resolved']);
+  });
+
+  it('removes old product image runs but never one that is still running', async () => {
+    await ProductImageRunModel.create([{ status: 'ok', startedAt: daysAgo(6) }, { status: 'ok', startedAt: daysAgo(4) }, { status: 'running', startedAt: daysAgo(6) }]);
+    expect((await cleanupOldData('2026-12-05', settings, NOW)).imageRuns).toBe(1);
+    expect((await ProductImageRunModel.find({}).lean()).map(({ status }) => status).sort()).toEqual(['ok', 'running']);
   });
 
   it('removes old runs but never one that is still running', async () => {

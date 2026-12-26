@@ -18,6 +18,8 @@ const NUMBER_FIELD_MESSAGES: Record<string, string> = {
   price: 'Nhập giá là số nguyên lớn hơn 0 (đồng)',
   soldCount: COUNT,
   stock: COUNT,
+  jpegQuality: 'Nhập số nguyên từ 50 đến 100',
+  concurrency: 'Nhập số nguyên từ 1 đến 10',
 };
 
 const CUSTOM_FIELD_MESSAGES: Record<string, string> = {

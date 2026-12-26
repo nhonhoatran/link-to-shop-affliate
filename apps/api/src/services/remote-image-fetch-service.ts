@@ -18,6 +18,7 @@ const urlError = (message: string) => badRequest(message, { url: message });
 export interface RemoteFetchOptions {
   timeoutMs: number;
   maxBytes: number;
+  maxRedirects?: number;
   /** Injection points so tests need no network; defaults are the real DNS and https client. */
   lookup?: LookupFn;
   request?: RequestFn;
@@ -38,7 +39,7 @@ export const fetchRemoteImage = async (rawUrl: string, options: RemoteFetchOptio
       rawUrl,
       {
         timeoutMs: options.timeoutMs,
-        maxRedirects: MAX_REDIRECTS,
+        maxRedirects: options.maxRedirects ?? MAX_REDIRECTS,
         headers: { 'User-Agent': USER_AGENT, Accept: 'image/*' },
         lookup: options.lookup,
         request: options.request,

@@ -26,7 +26,7 @@ export const tabOfSettingsErrorKey = (key: string): SettingsTabId => {
   if (root === 'announcement' || DISPLAY_KEYS.has(root)) return 'display';
   if (root === 'newsletterConsent') return 'newsletter';
   if (root === 'footer' || root === 'columns' || root === 'social') return 'footer';
-  if (root === 'googleSheet' || root === 'sheetSync') return 'google';
+  if (root === 'googleSheet' || root === 'sheetSync' || root === 'productImages') return 'google';
   return 'general';
 };
 

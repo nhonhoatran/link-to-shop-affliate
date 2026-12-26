@@ -1,7 +1,10 @@
 import {
   PRODUCT_API_PATHS,
+  PRODUCT_IMAGE_API_PATHS,
   productApiUrl,
   type AdminProductListResponse,
+  type DriveConnectionDto,
+  type LatestProductImageRunResponse,
   type ProductDto,
   type ProductUsageResponse,
 } from '@under30ss/shared';
@@ -23,3 +26,7 @@ export const getAdminProductList = ({ q, flashSale, page }: AdminProductListPara
 export const getAdminProduct = (id: string) => adminGet<ProductDto>(productApiUrl.byId(id));
 
 export const getAdminProductUsage = (id: string) => adminGet<ProductUsageResponse>(productApiUrl.usage(id));
+
+export const getDriveConnection = () => adminGet<DriveConnectionDto>(PRODUCT_IMAGE_API_PATHS.drive);
+
+export const getLatestProductImageRun = () => adminGet<LatestProductImageRunResponse>(PRODUCT_IMAGE_API_PATHS.latestRun);

@@ -1,0 +1,26 @@
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding-left: var(--space-5);
+}
+
+.uri {
+  display: block;
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-bg);
+  overflow-wrap: anywhere;
+}
+
+.details {
+  margin-bottom: var(--space-3);
+}
+
+.summary {
+  min-height: var(--admin-control-height);
+  align-content: center;
+  cursor: pointer;
+}

@@ -1,6 +1,6 @@
 import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
-import { AI_API_PATHS, API_PATHS } from '@under30ss/shared';
+import { AI_API_PATHS, API_PATHS, PRODUCT_IMAGE_API_PATHS } from '@under30ss/shared';
 import type { AppContext } from './lib/app-context';
 import { createJsonOnly } from './middleware/json-only-middleware';
 import { createOriginCheck } from './middleware/origin-check-middleware';
@@ -17,6 +17,7 @@ import { createAdminMediaRoutes } from './routes/admin-media-routes';
 import { createAdminNewsletterRoutes } from './routes/admin-newsletter-routes';
 import { createAdminOutfitOpsRoutes } from './routes/admin-outfit-ops-routes';
 import { createAdminOutfitRoutes } from './routes/admin-outfit-routes';
+import { createAdminProductImageRoutes, createDriveCallbackHandler } from './routes/admin-product-image-routes';
 import { createAdminProductRoutes } from './routes/admin-product-routes';
 import { createAdminSettingsRoutes } from './routes/admin-settings-routes';
 import { createAdminStatsRoutes } from './routes/admin-stats-routes';
@@ -47,12 +48,15 @@ export const createApp = (ctx: AppContext): Express => {
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
   app.use(createSessionMiddleware(ctx.env));
 
+  app.get(PRODUCT_IMAGE_API_PATHS.driveCallback, createDriveCallbackHandler(ctx));
+
   const admin = Router();
   admin.use(requireAdmin);
   admin.use('/outfits', createAdminOutfitRoutes(ctx));
   // `/:id/ops...` never matches the single-segment outfit routes, so requests fall through to here.
   admin.use('/outfits', createAdminOutfitOpsRoutes(ctx));
   admin.use('/products', createAdminProductRoutes(ctx));
+  admin.use('/product-images', createAdminProductImageRoutes(ctx));
   admin.use('/collections', createAdminCollectionRoutes(ctx));
   admin.use('/home', createAdminHomeRoutes(ctx));
   admin.use('/stats', createAdminStatsRoutes(ctx));

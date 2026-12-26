@@ -772,6 +772,19 @@ Luồng: văn bản (dán TSV hoặc tệp CSV/TSV) → tách bảng (`sheet-tab
 - API key chỉ ghi; DTO admin chỉ có `apiKeyHint`. Sheets API chỉ đọc, mỗi lượt khoảng 11 request.
 - Luồng tick, lease, dừng server, quota và bảng route đầy đủ: [Kiến trúc tự động đồng bộ Sheet](./sheet-automation-architecture.md). Luật nhập liệu theo tab: [Quy tắc nhập liệu Google Sheet](./google-sheet-data-rules.md).
 
+### Lưu ảnh sản phẩm lên Google Drive
+
+Mã: `apps/api/src/services/product-images/`, route `/api/admin/product-images/*` (`admin-product-image-routes.ts`), hợp đồng `packages/shared/src/product-image-drive-contract.ts`.
+
+- Kết nối: OAuth web server flow, quyền `drive.file` kèm `trigger_onepick` để chọn thư mục ngay lúc cấp quyền. `state` ngẫu nhiên nằm trong phiên admin và dùng một lần. Kết nối mới chỉ thay kết nối cũ khi mọi bước đều thành công.
+- Bí mật: Client secret và refresh token nằm ở `settings.productImageDrive`, mã hoá AES-256-GCM bằng khoá dẫn xuất từ `SESSION_SECRET` (`lib/secret-box.ts`). Không DTO nào trả lại hai giá trị này.
+- Địa chỉ callback dựng từ origin đầu tiên của `ALLOWED_ORIGIN`. Route callback nằm trước lớp kiểm đăng nhập và tự kiểm phiên, vì trình duyệt phải được đưa về một trang; lỗi được xử lý tại chỗ để mã đăng nhập không vào log.
+- Lượt chạy: lease `product-image-drive` (TTL 5 phút), bản ghi `product_image_runs`, lưu kèm thư mục đích, mỗi ảnh ghi kết quả ngay khi xong. Đang chạy thì không đổi hay ngắt kết nối được. Dọn theo `syncRunRetentionDays`.
+- File đã có: `drive.file` chỉ thấy file do web tạo, nên file cũ đọc qua trang chia sẻ công khai của thư mục. Không đọc được trang này thì lượt chạy dừng, để không tạo file trùng.
+- So trùng: MD5 trước, sau đó thu hai hình về 16×16 và lấy điểm lệch nhiều nhất. Đo trên 38 ảnh thật: cùng hình nén lại lệch tối đa 12, đổi màu nhẹ lệch ít nhất 19, thêm logo nhỏ lệch ít nhất 62; ngưỡng là 15. Không dùng số trung bình vì chi tiết nhỏ bị nền làm loãng.
+- Tải lên xong phải khớp MD5 do Drive trả về, không khớp thì báo "Cần kiểm tra".
+- Ảnh chỉ tải từ tên miền được phép, không theo redirect, qua lớp chặn SSRF chung. Ảnh JPEG giữ nguyên byte.
+
 ### Kiểm tra đích đến (link check)
 
 - `apps/api/src/services/outfit-link-check-service.ts`. Kiểm trang khách (origin của `WEB_REVALIDATE_URL` + `/<số>` hoặc `/look/<slug>`; nháp là `skipped`) và từng link affiliate của món hiển thị.

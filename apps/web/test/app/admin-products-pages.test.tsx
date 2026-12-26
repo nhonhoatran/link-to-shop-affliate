@@ -1,12 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdminProductListItemDto, ProductDto, ProductUsageItemDto } from '@under30ss/shared';
+import { PRODUCT_IMAGE_API_PATHS, type AdminProductListItemDto, type DriveConnectionDto, type ProductDto, type ProductUsageItemDto } from '@under30ss/shared';
 import AdminProductListPage from '@/app/admin/(protected)/products/page';
 import AdminProductEditPage from '@/app/admin/(protected)/products/[id]/page';
 
 const { adminGet } = vi.hoisted(() => ({ adminGet: vi.fn() }));
 vi.mock('@/app/admin/_lib/admin-api', () => ({ adminGet }));
+vi.mock('@/lib/web-env', () => ({ getWebEnv: () => ({ ADMIN_TIME_ZONE: 'Asia/Ho_Chi_Minh' }) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
@@ -44,9 +45,24 @@ const product = (overrides: Partial<AdminProductListItemDto> = {}): AdminProduct
   ...overrides,
 });
 
+const connection: DriveConnectionDto = {
+  clientId: null,
+  hasClientSecret: false,
+  pendingClientId: null,
+  connected: false,
+  needsReconnect: false,
+  folder: null,
+  redirectUri: 'https://shop.example.test/callback',
+};
+const serveList = (list: { items: AdminProductListItemDto[]; total: number; page: number; size: number }) =>
+  adminGet.mockImplementation(async (path: string) => {
+    if (path === PRODUCT_IMAGE_API_PATHS.drive) return connection;
+    return path === PRODUCT_IMAGE_API_PATHS.latestRun ? { run: null } : list;
+  });
+
 describe('admin product list page', () => {
   it('passes q, flashSale and page to the API and renders the rows', async () => {
-    adminGet.mockResolvedValue({ items: [product()], total: 45, page: 2, size: 20 });
+    serveList({ items: [product()], total: 45, page: 2, size: 20 });
     render(await AdminProductListPage({ searchParams: searchParams({ q: ' blazer ', flashSale: 'true', page: '2' }) }));
 
     expect(adminGet).toHaveBeenCalledWith('/api/admin/products?page=2&q=blazer&flashSale=true');
@@ -75,7 +91,7 @@ describe('admin product list page', () => {
   });
 
   it('shows the commission without a unit as unverified and VND amounts formatted', async () => {
-    adminGet.mockResolvedValue({
+    serveList({
       items: [
         product({ id: 'a', code: 'A', commissionUnit: undefined, commissionValue: 8 }),
         product({ id: 'b', code: 'B', commissionUnit: 'vnd', commissionValue: 15000 }),
@@ -92,7 +108,7 @@ describe('admin product list page', () => {
   });
 
   it('leaves missing values as empty cells', async () => {
-    adminGet.mockResolvedValue({
+    serveList({
       items: [product({ price: undefined, stock: undefined, soldCount: undefined, commissionValue: undefined, commissionUnit: undefined, isFlashSale: false })],
       total: 1,
       page: 1,
@@ -103,9 +119,10 @@ describe('admin product list page', () => {
   });
 
   it('tells apart an empty catalogue from a filter with no match', async () => {
-    adminGet.mockResolvedValue({ items: [], total: 0, page: 1, size: 20 });
+    serveList({ items: [], total: 0, page: 1, size: 20 });
     const { unmount } = render(await AdminProductListPage({ searchParams: searchParams() }));
     expect(screen.getByText('Chưa có sản phẩm nào.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kết nối Google Drive' })).toBeInTheDocument();
     unmount();
     render(await AdminProductListPage({ searchParams: searchParams({ q: 'zzz' }) }));
     expect(screen.getByText('Chưa có sản phẩm nào khớp.')).toBeInTheDocument();

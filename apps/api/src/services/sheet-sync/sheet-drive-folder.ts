@@ -10,6 +10,15 @@ export interface DriveEntry {
   folder: boolean;
 }
 
+/** Google answered, but not with the folder: it is private, deleted or not a folder. */
+export class DriveFolderNotSharedError extends Error {
+  constructor() {
+    super('Drive folder not shared');
+    this.name = 'DriveFolderNotSharedError';
+  }
+}
+
+const NOT_SHARED_STATUSES: readonly (number | undefined)[] = [400, 401, 403, 404];
 const MAX_LISTING_BYTES = 5 * 1024 * 1024;
 const ENTRY_LINK = /^https:\/\/drive\.google\.com\/(drive\/folders|file\/d)\/([A-Za-z0-9_-]{10,})/;
 
@@ -43,7 +52,12 @@ export const listDriveFolder = ({ env, io }: Pick<AppContext, 'env' | 'io'>, fol
   }, async (response) => {
     if (response.statusCode !== 200) {
       response.destroy();
-      throw new Error('Drive folder not readable');
+      if (NOT_SHARED_STATUSES.includes(response.statusCode)) throw new DriveFolderNotSharedError();
+      throw new Error(`Drive folder page answered HTTP ${response.statusCode}`);
     }
-    return readEntries((await readBodyCapped(response, MAX_LISTING_BYTES)).toString('utf8'));
+    const html = (await readBodyCapped(response, MAX_LISTING_BYTES)).toString('utf8');
+    const entries = readEntries(html);
+    // A sign-in or error page also answers 200; it must not pass for an empty folder.
+    if (entries.length === 0 && !html.includes('flip-entries')) throw new DriveFolderNotSharedError();
+    return entries;
   });

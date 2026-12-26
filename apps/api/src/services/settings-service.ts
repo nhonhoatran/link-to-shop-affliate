@@ -1,4 +1,4 @@
-import type { AdminSettingsDto, PublicSettingsDto, SettingsInput } from '@under30ss/shared';
+import { resolveProductImageSettings, type AdminSettingsDto, type PublicSettingsDto, type SettingsInput } from '@under30ss/shared';
 import type { Env } from '../config/env-config';
 import { badRequest } from '../lib/app-error';
 import { isPublicKey, PUBLIC_KEY_ERROR } from '../lib/public-key-prefix';
@@ -50,6 +50,7 @@ export const getAdminSettings = async (env: Env): Promise<AdminSettingsDto> => {
       googleSheet: toAdminGoogleSheet(undefined),
       ai: toAdminAi(undefined),
       sheetSync: toAdminSheetSync(undefined),
+      productImages: resolveProductImageSettings(undefined),
     };
   }
   const resolveUrl = createMediaUrlResolver(env);
@@ -71,6 +72,7 @@ export const getAdminSettings = async (env: Env): Promise<AdminSettingsDto> => {
     // toAdminAi parses only the AI block and drops the key; legacy data elsewhere must not fail the whole read.
     ai: toAdminAi(stored.ai),
     sheetSync: toAdminSheetSync(stored.sheetSync),
+    productImages: resolveProductImageSettings(stored.productImages),
     updatedAt: updatedAt.toISOString(),
   };
 };
@@ -102,7 +104,7 @@ export const updateSettings = async (input: SettingsInput, env: Env): Promise<Ad
   assertWithinCeiling(input.relatedOutfitsCount, env.PUBLIC_PAGE_SIZE_MAX, 'relatedOutfitsCount', 'Số outfit gợi ý', 'outfit');
   // Handled apart from the generic loop: an absent key switches the form off (clears the sentence), and the version
   // is never reset so older subscriptions stay comparable. Re-enabling always bumps it.
-  const { ogImage, newsletterConsent, googleSheet, ai, sheetSync, ...required } = input;
+  const { ogImage, newsletterConsent, googleSheet, ai, sheetSync, productImages, ...required } = input;
   if (ai) {
     await assertNoKeyInPrompts(ai);
     await repairStoredAi();
@@ -115,6 +117,7 @@ export const updateSettings = async (input: SettingsInput, env: Env): Promise<Ad
     ...sheet.set,
     ...aiUpdate.set,
     ...(sheetSync ? toSheetSyncUpdate(sheetSync).set : {}),
+    ...(productImages ? { productImages } : {}),
   };
   const unset: Record<string, 1> = { ...sheet.unset, ...aiUpdate.unset };
   for (const [key, value] of Object.entries(required)) {

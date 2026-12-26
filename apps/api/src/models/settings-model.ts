@@ -37,6 +37,19 @@ export interface SettingsDoc {
   ai?: unknown;
   /** Partial values as saved; parsed with defaults on every read (resolveSheetSyncSettings). */
   sheetSync?: SheetSyncSettingsInput;
+  /** Raw stored value: read through resolveProductImageSettings. */
+  productImages?: unknown;
+  /** Google sign-in used to upload product images; secrets are sealed (lib/secret-box) and never leave the API. */
+  productImageDrive?: {
+    clientId?: string;
+    clientSecret?: string;
+    refreshToken?: string;
+    folderId?: string;
+    folderName?: string;
+    needsReconnect?: boolean;
+    /** Client being connected; replaces the working one only once Google has accepted it. */
+    pending?: { clientId: string; clientSecret: string };
+  };
   updatedAt: Date;
 }
 
@@ -81,6 +94,8 @@ const settingsSchema = new Schema<SettingsDoc>(
     ),
     // Validated by the shared zod schema before every write.
     sheetSync: Schema.Types.Mixed,
+    productImages: Schema.Types.Mixed,
+    productImageDrive: Schema.Types.Mixed,
   },
   { timestamps: { createdAt: false, updatedAt: true } },
 );

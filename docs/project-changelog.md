@@ -4,6 +4,15 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Nút lưu ảnh sản phẩm lên Google Drive (2026-12-26)
+
+Phạm vi: `apps/api` (kết nối Google Drive, lượt lưu ảnh), `apps/web` (trang Sản phẩm, Cài đặt → Google Sheet), `packages/shared`.
+
+- Trang Sản phẩm có nút **Lưu ảnh lên Drive**, thay cho script chạy tay: đọc Sheet, tải ảnh còn thiếu lên thư mục Drive với tên theo Mã SP, báo kết quả từng mã. Không ghi đè file, không sửa Sheet.
+- Cài đặt có phần kết nối Google Drive (4 bước, làm một lần) và các tuỳ chọn: tên cột ảnh, nguồn ảnh được phép, chất lượng JPG, số ảnh xử lý cùng lúc.
+- Cần thao tác một lần: chủ tài khoản Google tạo ứng dụng ở Personal mode rồi kết nối. Xem [SOP](./sop-ops-workflow.md#lưu-ảnh-sản-phẩm-lên-google-drive).
+- Kiểm chứng: 38/38 sản phẩm thật được nhận đúng là "Đã có". Chưa thử tải lên bằng tài khoản Google thật.
+
 ## Lướt outfit như TikTok: hiện ngay, trọn màn hình, vuốt dọc (2026-12-26)
 
 Phạm vi: `apps/web` (feed, header trên điện thoại), `apps/api` (đồng bộ ảnh đại diện, cache bản HTML), `packages/shared` (`posterImage`, `htmlVersion`, cài đặt thư mục ảnh).

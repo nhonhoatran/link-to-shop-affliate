@@ -451,7 +451,7 @@ Cột "Bắt buộc" theo code: **Có** nghĩa là schema hoặc compose báo l�
 | `S3_BUCKET` | api, rustfs, rustfs-init, caddy | `under30ss` | `under30ss` | Có | |
 | `S3_ACCESS_KEY` | rustfs, api, rustfs-init | `change-me-access-key` | Đổi | Có | |
 | `S3_SECRET_KEY` | rustfs, api, rustfs-init | `change-me-secret-key-min-8` | Đổi | Có | Tối thiểu 8 ký tự (ghi chú trong `.env.example`) |
-| `SESSION_SECRET` | api | Đổi | Đổi | Có | Tối thiểu 32 ký tự. Cũng là khoá ký cookie thiết bị |
+| `SESSION_SECRET` | api | Đổi | Đổi | Có | Tối thiểu 32 ký tự. Cũng là khoá ký cookie thiết bị và khoá mã hoá kết nối Google Drive: đổi giá trị thì phải kết nối Drive lại |
 | `REVALIDATE_SECRET` | api, web | Đổi | Đổi | Có | Tối thiểu 16 ký tự. Hai phía phải khớp |
 | `BACKUP_DIR` | script backup | — | `/var/backups/under30ss` | Không | Mặc định `<repo>/backups` |
 | `BACKUP_RETENTION_DAYS` | script backup | — | 14 | Không | Số nguyên không âm |

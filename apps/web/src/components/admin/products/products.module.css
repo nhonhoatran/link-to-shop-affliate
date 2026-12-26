@@ -17,3 +17,18 @@
   grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-8) * 2), 1fr));
   column-gap: var(--space-3);
 }
+
+.imagePanel {
+  margin-bottom: var(--space-4);
+}
+
+.progress {
+  width: 100%;
+  accent-color: var(--admin-primary);
+}
+
+.resultSummary {
+  min-height: var(--admin-control-height);
+  align-content: center;
+  cursor: pointer;
+}

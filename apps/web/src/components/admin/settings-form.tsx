@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { API_PATHS, DEFAULT_SHEET_SYNC_SETTINGS, settingsInputSchema, type AdminSettingsDto } from '@under30ss/shared';
+import { API_PATHS, DEFAULT_SHEET_SYNC_SETTINGS, settingsInputSchema, type AdminSettingsDto, type DriveConnectionDto, type DriveConnectResult } from '@under30ss/shared';
 import { useAdminToast } from '@/components/admin/shell/use-admin-toast';
 import { useFormSubmit } from '@/hooks/admin/use-form-submit';
 import type { SaveStatus } from '@/hooks/admin/use-outfit-actions';
@@ -14,16 +14,19 @@ import { AdminPanel } from './admin-panel';
 import { EditorTabs, type EditorTabPanel } from './editor-tabs';
 import { FormError } from './field-error';
 import { SaveStatusText } from './save-status-text';
+import { CLIENT_NOT_SAVED_MESSAGE } from './settings/drive-connection-copy';
 import { SettingsAnnouncementFields } from './settings/settings-announcement-fields';
 import { SettingsCheckboxField } from './settings/settings-checkbox-field';
 import { SettingsCollectionsNavFields } from './settings/settings-collections-nav-fields';
 import { SettingsContactFields } from './settings/settings-contact-fields';
+import { SettingsDriveConnectionPanel } from './settings/settings-drive-connection-panel';
 import { SettingsFooterColumnsEditor } from './settings/settings-footer-columns-editor';
 import { localizeSettingsErrors } from './settings/settings-form-errors';
 import { fromAdminSettings, fromGoogleSheet, toSettingsInput, type SettingsFormState } from './settings/settings-form-state';
 import { SettingsGoogleSheetFields } from './settings/settings-google-sheet-fields';
 import { SettingsHomeModeField } from './settings/settings-home-mode-field';
 import { SettingsNewsletterConsentFields } from './settings/settings-newsletter-consent-fields';
+import { SettingsProductImageFields } from './settings/settings-product-image-fields';
 import { SettingsSiteFields } from './settings/settings-site-fields';
 import { SettingsSocialLinksEditor } from './settings/settings-social-links-editor';
 import { DEFAULT_SETTINGS_TAB, SETTINGS_TABS, type SettingsTabId } from './settings/settings-tabs';
@@ -33,11 +36,11 @@ import { SettingsListingFields } from './settings-listing-fields';
 interface SettingsFormProps {
   initial: AdminSettingsDto;
   initialTab?: SettingsTabId;
+  drive?: { connection: DriveConnectionDto; result: DriveConnectResult | null };
 }
 
-
 /** One form split into tabs: every tab stays mounted, so edits on several tabs are kept and saved together. */
-export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: SettingsFormProps) {
+export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB, drive }: SettingsFormProps) {
   const [state, setState] = useState<SettingsFormState>(() => fromAdminSettings(initial));
   const schedule = initial.sheetSync ?? DEFAULT_SHEET_SYNC_SETTINGS;
   const [enabled, setEnabled] = useState(schedule.autoSyncEnabled);
@@ -45,6 +48,7 @@ export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: Set
   const [publishCollections, setPublishCollections] = useState(schedule.publishCollectionsOnSync);
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
+  const driveClientUnsent = useRef(false);
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const { pending, formError, fieldErrors, handle } = useFormSubmit();
@@ -74,7 +78,8 @@ export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: Set
       }));
       setDirty(false);
       setSaved(true);
-      toast.success('Đã lưu cài đặt');
+      if (driveClientUnsent.current) toast.error(CLIENT_NOT_SAVED_MESSAGE);
+      else toast.success('Đã lưu cài đặt');
       router.refresh();
     },
   );
@@ -153,6 +158,19 @@ export function SettingsForm({ initial, initialTab = DEFAULT_SETTINGS_TAB }: Set
           values={state.googleSheet}
           errors={errors}
           onChange={(patch) => change({ googleSheet: { ...state.googleSheet, ...patch } })}
+        />
+        {drive ? (
+          <SettingsDriveConnectionPanel
+            initial={drive.connection}
+            result={drive.result}
+            dirty={dirty}
+            onUnsentChange={(unsent) => { driveClientUnsent.current = unsent; }}
+          />
+        ) : null}
+        <SettingsProductImageFields
+          values={state.productImages}
+          errors={errors}
+          onChange={(patch) => change({ productImages: { ...state.productImages, ...patch } })}
         />
       </>
     ),

@@ -7,6 +7,7 @@ import type { Env } from '../config/env-config';
 declare module 'express-session' {
   interface SessionData {
     adminId?: string;
+    driveConnectState?: string;
   }
 }
 

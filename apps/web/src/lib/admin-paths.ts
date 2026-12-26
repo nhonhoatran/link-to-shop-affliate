@@ -21,3 +21,7 @@ export const ADMIN_PATHS = {
   importTokens: '/admin/import-tokens',
   login: LOGIN_PATH,
 } as const;
+
+export const DRIVE_PANEL_HASH = '#settings-drive-title';
+/** The Google Drive connection panel of the settings page. */
+export const DRIVE_SETTINGS_HREF = `${ADMIN_PATHS.settings}?tab=google${DRIVE_PANEL_HASH}`;
