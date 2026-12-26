@@ -18,6 +18,7 @@ import { rowError, outfitKey } from './sheet-outfit-issues';
 import { assertReadable } from './sheet-outfit-load';
 import { parseOutfitCode } from './sheet-outfit-rows';
 import { revalidateOutfits } from './sheet-outfit-missing';
+import { syncOutfitPosters } from './sheet-outfit-posters';
 import { createOutfitFromPlan, sheetKeyOf, touchSeen, updateOutfitFromPlan } from './sheet-outfit-write';
 import type { SyncStep, SyncStepEnv } from './sheet-sync-steps';
 
@@ -168,6 +169,7 @@ export const outfitSyncStep: SyncStep = {
           issues.push(rowError('outfit', row.row, key, problem));
         }
       }
+      fetched += await syncOutfitPosters(env, [...seen], maxBytes, issues, refs);
     } finally {
       if (refs.length) await revalidateOutfits(env, refs);
     }

@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import { notFound } from '../lib/app-error';
 
-export const sendOutfitHtml = (res: Response, html: string | undefined) => {
+export const sendOutfitHtml = (res: Response, html: string | undefined, cacheControl = 'private, no-store') => {
   if (!html) throw notFound('Không tìm thấy bản HTML');
   // Keep the document in an opaque origin even when its URL is opened directly.
   res.set({
@@ -11,7 +11,7 @@ export const sendOutfitHtml = (res: Response, html: string | undefined) => {
       "script-src 'unsafe-inline'", "style-src 'unsafe-inline' https://fonts.googleapis.com",
       "font-src https://fonts.gstatic.com data:", "img-src data:",
     ].join('; '),
-    'Cache-Control': 'private, no-store',
+    'Cache-Control': cacheControl,
     'X-Robots-Tag': 'noindex',
   });
   res.type('html').send(html);

@@ -42,6 +42,8 @@ export type GoogleSheetRangeKey = (typeof GOOGLE_SHEET_RANGE_KEYS)[number];
 
 export interface GoogleSheetValues extends Record<GoogleSheetRangeKey, string> {
   spreadsheetId: string;
+  posterFolderId: string;
+  posterSubfolderName: string;
   /** A new key typed by the admin; empty keeps the saved one. */
   apiKey: string;
   /** Last characters of the saved key, null when none is saved. */
@@ -82,6 +84,8 @@ const toRow = (link: { label: string; href: string }): LinkRow => ({ key: newRow
 export const fromGoogleSheet = (saved: AdminGoogleSheetSettingsDto | undefined): GoogleSheetValues => ({
   spreadsheetId: saved?.spreadsheetId ?? '',
   ...(Object.fromEntries(GOOGLE_SHEET_RANGE_KEYS.map((key) => [key, saved?.[key] ?? ''])) as Record<GoogleSheetRangeKey, string>),
+  posterFolderId: saved?.posterFolderId ?? '',
+  posterSubfolderName: saved?.posterSubfolderName ?? '',
   apiKey: '',
   apiKeyHint: saved?.apiKeyHint ?? null,
   removeApiKey: false,
@@ -142,6 +146,8 @@ const optionalText = <K extends string>(name: K, value: string): Partial<Record<
 const toGoogleSheetInput = (sheet: GoogleSheetValues) => ({
   ...optionalText('spreadsheetId', sheet.spreadsheetId),
   ...(Object.assign({}, ...GOOGLE_SHEET_RANGE_KEYS.map((key) => optionalText(key, sheet[key]))) as Partial<Record<GoogleSheetRangeKey, string>>),
+  ...optionalText('posterFolderId', sheet.posterFolderId),
+  ...optionalText('posterSubfolderName', sheet.posterSubfolderName),
   ...(sheet.removeApiKey ? { apiKey: null } : optionalText('apiKey', sheet.apiKey)),
 });
 

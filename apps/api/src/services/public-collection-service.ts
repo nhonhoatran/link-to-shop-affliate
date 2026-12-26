@@ -15,17 +15,20 @@ import { createMediaUrlResolver } from './outfit-mapper';
 import { OUTFIT_CARD_FIELDS, toPublicOutfitCard, type OutfitCardRecord } from './public-outfit-service';
 import { getListingSettings } from './settings-service';
 
-// Free-layout HTML outfits store the whole poster as modelImage. Keep the configured
-// cover for native looks and templates whose modelImage is only the central photo.
+// The cover is the poster of the newest member that has one. Free-layout HTML outfits without a Drive poster fall back
+// to modelImage; native looks and templates, whose modelImage is only the central photo, keep the configured cover.
 export async function withPosterCovers(records: CollectionRecord[]): Promise<CollectionRecord[]> {
   if (!records.length) return records;
   const ids = records.map(({ _id }) => _id);
   const posters = await OutfitModel.aggregate<Pick<CollectionRecord, '_id' | 'coverImage'>>([
-    { $match: { status: 'published', collectionIds: { $in: ids }, 'sheetSource.hasHtml': true, 'items.0': { $exists: false } } },
+    { $match: { status: 'published', collectionIds: { $in: ids }, $or: [
+      { 'posterImage.key': { $exists: true } },
+      { 'sheetSource.hasHtml': true, 'items.0': { $exists: false } },
+    ] } },
     { $sort: { featured: -1, updatedAt: -1, _id: -1 } },
     { $unwind: '$collectionIds' },
     { $match: { collectionIds: { $in: ids } } },
-    { $group: { _id: '$collectionIds', coverImage: { $first: '$modelImage' } } },
+    { $group: { _id: '$collectionIds', coverImage: { $first: { $ifNull: ['$posterImage', '$modelImage'] } } } },
   ]);
   const covers = new Map(posters.map(({ _id, coverImage }) => [String(_id), coverImage]));
   return records.map((record) => {

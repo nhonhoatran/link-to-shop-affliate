@@ -86,6 +86,12 @@ describe('HTML outfit and collection sync', () => {
     expect(original.text).toBe(html);
     expect(original.headers['content-security-policy']).toContain('sandbox allow-scripts');
     expect(original.headers['content-security-policy']).not.toContain('allow-same-origin');
+    expect(original.headers['cache-control']).toBe('private, no-cache');
+    const version = detail.body.htmlVersion as string;
+    expect(version).toMatch(/^[0-9a-f]{16}$/);
+    const kept = await request.get(page + '/html?v=' + version).expect(200);
+    expect(kept.headers['cache-control']).toBe('private, max-age=31536000, immutable');
+    expect((await request.get(page + '/html?v=old').expect(200)).headers['cache-control']).toBe('private, no-cache');
 
     expect(created).toMatchObject({
       status: 'published', title: 'Hong Kong', showArrows: true,

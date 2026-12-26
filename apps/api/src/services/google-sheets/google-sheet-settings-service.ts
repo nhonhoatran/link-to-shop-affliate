@@ -4,6 +4,7 @@ import {
   DEFAULT_GOOGLE_SHEET_MAPPING_RANGE,
   DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE,
   DEFAULT_GOOGLE_SHEET_PRODUCT_RANGE,
+  DEFAULT_POSTER_SUBFOLDER_NAME,
   GOOGLE_API_KEY_HINT_LENGTH,
   type AdminGoogleSheetSettingsDto,
   type GoogleSheetSettingsInput,
@@ -21,13 +22,15 @@ export interface GoogleSheetSettings {
   outfitRange: string;
   collectionRange: string;
   collectionOutfitRange: string;
+  /** Absent when no poster folder is configured. */
+  posters?: { folderId: string; subfolderName: string };
 }
 
-const OPTIONAL_RANGE_FIELDS = ['outfitRange', 'collectionRange', 'collectionOutfitRange'] as const;
+const OPTIONAL_FIELDS = ['outfitRange', 'collectionRange', 'collectionOutfitRange', 'posterFolderId', 'posterSubfolderName'] as const;
 
 export const toAdminGoogleSheet = (stored: StoredGoogleSheet): AdminGoogleSheetSettingsDto => ({
   ...(stored?.spreadsheetId ? { spreadsheetId: stored.spreadsheetId } : {}),
-  ...Object.fromEntries(OPTIONAL_RANGE_FIELDS.flatMap((field) => (stored?.[field] ? [[field, stored[field]]] : []))),
+  ...Object.fromEntries(OPTIONAL_FIELDS.flatMap((field) => (stored?.[field] ? [[field, stored[field]]] : []))),
   apiKeyHint: stored?.apiKey ? stored.apiKey.slice(-GOOGLE_API_KEY_HINT_LENGTH) : null,
 });
 
@@ -35,7 +38,7 @@ export const toAdminGoogleSheet = (stored: StoredGoogleSheet): AdminGoogleSheetS
 export const toGoogleSheetUpdate = (input: GoogleSheetSettingsInput): { set: Record<string, string>; unset: Record<string, 1> } => {
   const set: Record<string, string> = {};
   const unset: Record<string, 1> = {};
-  for (const field of ['spreadsheetId', ...OPTIONAL_RANGE_FIELDS] as const) {
+  for (const field of ['spreadsheetId', ...OPTIONAL_FIELDS] as const) {
     const value = input[field];
     if (value === undefined) unset[`googleSheet.${field}`] = 1;
     else set[`googleSheet.${field}`] = value;
@@ -54,6 +57,9 @@ export const loadGoogleSheetSettings = async (): Promise<GoogleSheetSettings> =>
     outfitRange: stored?.outfitRange || DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE,
     collectionRange: stored?.collectionRange || DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE,
     collectionOutfitRange: stored?.collectionOutfitRange || DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE,
+    ...(stored?.posterFolderId
+      ? { posters: { folderId: stored.posterFolderId, subfolderName: stored.posterSubfolderName || DEFAULT_POSTER_SUBFOLDER_NAME } }
+      : {}),
   };
 };
 

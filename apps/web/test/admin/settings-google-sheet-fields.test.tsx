@@ -38,6 +38,24 @@ describe('Google Sheet settings', () => {
     expect(screen.getByText(/Đang dùng key kết thúc bằng …WXYZ/)).toBeInTheDocument();
   });
 
+  it('sends the folder ID from a pasted Drive link and rejects anything else', async () => {
+    const user = userEvent.setup();
+    const saved = { ...base, googleSheet: { spreadsheetId: SHEET_ID, apiKeyHint: null } };
+    fetchMock.mockImplementation(async () => jsonResponse(saved));
+    render(<SettingsForm initial={saved} initialTab="google" />);
+    const folder = screen.getByLabelText('Thư mục Drive ảnh đại diện');
+    await user.type(folder, 'anh');
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    expect(await screen.findByText(/Dán link thư mục Google Drive/)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.clear(folder);
+    await user.click(folder);
+    await user.paste('https://drive.google.com/drive/u/0/folders/1iyIKfZbMxS0PeV8-w0NUBw6c6YPu2zXK?usp=sharing');
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentGoogleSheet()).toEqual({ spreadsheetId: SHEET_ID, posterFolderId: '1iyIKfZbMxS0PeV8-w0NUBw6c6YPu2zXK' });
+  });
+
   it('keeps a saved key unless it is removed, and can undo the removal before saving', async () => {
     const user = userEvent.setup();
     const saved = { ...base, googleSheet: { spreadsheetId: SHEET_ID, apiKeyHint: 'WXYZ' } };

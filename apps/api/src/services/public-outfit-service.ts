@@ -17,15 +17,31 @@ import { getListingSettings } from './settings-service';
 /** Operations data is admin-only and never read for public pages. */
 export const PUBLIC_EXCLUDE = { ops: 0 } as const;
 
+const HTML_VERSION_LENGTH = 16;
+const htmlVersionOf = (record: Pick<OutfitRecord, 'sheetSource'>) => record.sheetSource?.htmlHash?.slice(0, HTML_VERSION_LENGTH);
+
+const publicPoster = ({ posterImage }: OutfitRecord, resolveUrl: (key: string) => string) =>
+  posterImage
+    ? { posterImage: { key: posterImage.key, width: posterImage.width, height: posterImage.height, url: resolveUrl(posterImage.key) } }
+    : {};
+
 export const publicOutfit = (record: OutfitRecord, resolveUrl: (key: string) => string): PublicOutfitDto => ({
   ...toPublicOutfitDto(toOutfit(record), resolveUrl),
-  ...(record.sheetSource?.hasHtml ? { hasHtml: true, htmlAspectRatio: record.sheetSource.htmlAspectRatio, htmlScrolls: record.sheetSource.htmlScrolls } : {}),
+  ...publicPoster(record, resolveUrl),
+  ...(record.sheetSource?.hasHtml
+    ? {
+        hasHtml: true,
+        htmlAspectRatio: record.sheetSource.htmlAspectRatio,
+        htmlScrolls: record.sheetSource.htmlScrolls,
+        htmlVersion: htmlVersionOf(record),
+      }
+    : {}),
 });
 
-export const getPublishedHtml = async (slug: string): Promise<string | undefined> => {
+export const getPublishedHtml = async (slug: string): Promise<{ html?: string | undefined; version?: string | undefined }> => {
   const record = await OutfitModel.findOne({ slug, status: 'published', 'sheetSource.hasHtml': true })
-    .select('htmlDocument -_id').lean<Pick<OutfitRecord, 'htmlDocument'>>();
-  return record?.htmlDocument;
+    .select('htmlDocument sheetSource.htmlHash -_id').lean<Pick<OutfitRecord, 'htmlDocument' | 'sheetSource'>>();
+  return record ? { html: record.htmlDocument, version: htmlVersionOf(record) } : {};
 };
 
 export const getPublishedOutfitBySlug = async (slug: string, env: Env): Promise<PublicOutfitDto | null> => {

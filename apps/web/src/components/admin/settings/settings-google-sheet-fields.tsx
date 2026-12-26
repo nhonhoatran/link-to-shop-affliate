@@ -2,6 +2,7 @@ import {
   DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE,
   DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE,
   DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE,
+  DEFAULT_POSTER_SUBFOLDER_NAME,
   MAX_GOOGLE_SHEET_RANGE_LENGTH,
 } from '@under30ss/shared';
 import styles from '../admin.module.css';
@@ -98,6 +99,38 @@ export function SettingsGoogleSheetFields({ values, errors, onChange }: Settings
           )}
         </AdminFormField>
       ))}
+      <AdminFormField
+        id="settings-google-poster-folder"
+        label="Thư mục Drive ảnh đại diện"
+        hint="Dán link thư mục chứa các thư mục outfit (#15, #16…). Ảnh trong đó làm ảnh đại diện bộ sưu tập và hiện ngay khi khách mở outfit. Để trống để tắt."
+        error={errors['googleSheet.posterFolderId']}
+      >
+        {(control) => (
+          <input
+            {...control}
+            inputMode="url"
+            placeholder="https://drive.google.com/drive/folders/…"
+            value={values.posterFolderId}
+            onChange={(e) => onChange({ posterFolderId: e.target.value })}
+          />
+        )}
+      </AdminFormField>
+      <AdminFormField
+        id="settings-google-poster-subfolder"
+        label="Tên thư mục con chứa ảnh"
+        hint={`Lấy ảnh trong thư mục con có tên chứa chữ này. Để trống để dùng “${DEFAULT_POSTER_SUBFOLDER_NAME}”.`}
+        error={errors['googleSheet.posterSubfolderName']}
+      >
+        {(control) => (
+          <input
+            {...control}
+            maxLength={MAX_GOOGLE_SHEET_RANGE_LENGTH}
+            placeholder={DEFAULT_POSTER_SUBFOLDER_NAME}
+            value={values.posterSubfolderName}
+            onChange={(e) => onChange({ posterSubfolderName: e.target.value })}
+          />
+        )}
+      </AdminFormField>
     </AdminPanel>
   );
 }

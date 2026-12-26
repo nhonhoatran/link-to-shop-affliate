@@ -30,6 +30,8 @@ export interface SettingsDoc {
     outfitRange?: string;
     collectionRange?: string;
     collectionOutfitRange?: string;
+    posterFolderId?: string;
+    posterSubfolderName?: string;
   };
   /** Raw stored value: re-parsed through aiSettingsInputSchema on every read. provider.apiKey is write-only. */
   ai?: unknown;
@@ -72,6 +74,8 @@ const settingsSchema = new Schema<SettingsDoc>(
         outfitRange: String,
         collectionRange: String,
         collectionOutfitRange: String,
+        posterFolderId: String,
+        posterSubfolderName: String,
       },
       { _id: false },
     ),

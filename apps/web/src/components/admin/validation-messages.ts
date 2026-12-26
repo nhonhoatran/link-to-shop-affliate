@@ -33,6 +33,7 @@ const CUSTOM_FIELD_MESSAGES: Record<string, string> = {
 // Pattern-checked fields whose generic invalid_format text would mislead.
 const FORMAT_FIELD_MESSAGES: Record<string, string> = {
   spreadsheetId: 'Dán link Google Sheet (docs.google.com/spreadsheets/d/…) hoặc ID của Sheet',
+  posterFolderId: 'Dán link thư mục Google Drive (drive.google.com/drive/folders/…) hoặc ID của thư mục',
   apiKey: 'API key không đúng dạng — copy lại key từ Google Cloud (thường bắt đầu bằng AIza)',
 };
 

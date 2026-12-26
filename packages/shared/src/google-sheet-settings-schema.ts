@@ -5,6 +5,7 @@ export const DEFAULT_GOOGLE_SHEET_MAPPING_RANGE = '2. outfit_product';
 export const DEFAULT_GOOGLE_SHEET_OUTFIT_RANGE = '1. outfit';
 export const DEFAULT_GOOGLE_SHEET_COLLECTION_RANGE = '3. collection';
 export const DEFAULT_GOOGLE_SHEET_COLLECTION_OUTFIT_RANGE = '4. collection_outfit';
+export const DEFAULT_POSTER_SUBFOLDER_NAME = 'tiktok';
 export const MAX_GOOGLE_SHEET_RANGE_LENGTH = 100;
 export const GOOGLE_API_KEY_HINT_LENGTH = 4;
 
@@ -19,6 +20,15 @@ const SHEET_URL_ID = /\/spreadsheets\/d\/([A-Za-z0-9_-]+)/;
 /** Takes the ID out of a pasted Sheet link ("…/spreadsheets/d/<ID>/edit#gid=0"); a bare ID passes unchanged. */
 export const extractSpreadsheetId = (value: string): string => SHEET_URL_ID.exec(value)?.[1] ?? value.trim();
 
+const DRIVE_FOLDER_URL_ID = /\/folders\/([A-Za-z0-9_-]+)/;
+
+/** Takes the ID out of a pasted Drive folder link; a bare ID passes unchanged. */
+export const extractDriveFolderId = (value: string): string => DRIVE_FOLDER_URL_ID.exec(value)?.[1] ?? value.trim();
+
+const driveFolderIdSchema = z.preprocess(
+  (value) => (typeof value === 'string' ? extractDriveFolderId(value) : value),
+  z.string().regex(/^[A-Za-z0-9_-]{20,100}$/, 'Paste the Drive folder link or its ID'),
+);
 const spreadsheetIdSchema = z.preprocess(
   (value) => (typeof value === 'string' ? extractSpreadsheetId(value) : value),
   z.string().regex(/^[A-Za-z0-9_-]{20,100}$/, 'Paste the Sheet link or its ID'),
@@ -33,6 +43,10 @@ export const googleSheetSettingsInputSchema = z.object({
   outfitRange: rangeSchema.optional(),
   collectionRange: rangeSchema.optional(),
   collectionOutfitRange: rangeSchema.optional(),
+  /** Drive folder holding one subfolder per outfit ("#18"). Absent = no poster images are taken from Drive. */
+  posterFolderId: driveFolderIdSchema.optional(),
+  /** Text the poster subfolder's name contains ("2.tiktok"). Absent = DEFAULT_POSTER_SUBFOLDER_NAME. */
+  posterSubfolderName: rangeSchema.optional(),
   // Write-only: absent keeps the saved key, null removes it. The API never sends a key back.
   apiKey: apiKeySchema.nullable().optional(),
 });

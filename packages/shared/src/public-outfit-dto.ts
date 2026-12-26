@@ -21,11 +21,15 @@ export const publicOutfitSchema = z.object({
   title: z.string().min(1),
   seoDescription: z.string().optional(),
   modelImage: imageWithUrlSchema,
+  /** Finished 9:16 poster; looks the same as the HTML version, so it stands in while that loads. */
+  posterImage: imageWithUrlSchema.optional(),
   updatedAt: z.string(),
   showArrows: z.boolean().optional(),
   hasHtml: z.boolean().optional(),
   htmlAspectRatio: z.number().positive().optional(),
   htmlScrolls: z.boolean().optional(),
+  /** Changes with the HTML file; put in its URL so browsers can keep the file. */
+  htmlVersion: z.string().optional(),
   items: z.array(publicOutfitItemSchema),
 });
 

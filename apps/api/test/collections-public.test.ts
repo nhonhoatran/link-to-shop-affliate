@@ -47,6 +47,11 @@ describe('public collections', () => {
     const detail = await publicApi().get('/api/public/collections/summer');
     expect(list.body.items[0].coverImage).toEqual(detail.body.outfits.items[0].modelImage);
     expect(detail.body.collection.coverImage).toEqual(list.body.items[0].coverImage);
+    await OutfitModel.updateOne({ slug: 'poster' }, { $set: { posterImage: { key: 'public/model/2026/12/poster.webp', width: 900, height: 1600, source: 'drive:hash' } } });
+    const withPoster = await publicApi().get('/api/public/collections');
+    expect(withPoster.body.items[0].coverImage).toEqual({
+      key: 'public/model/2026/12/poster.webp', width: 900, height: 1600, url: 'http://cdn.test/media/public/model/2026/12/poster.webp',
+    });
     await OutfitModel.updateOne({ slug: 'poster' }, { $set: { status: 'draft' } });
     const fallback = await publicApi().get('/api/public/collections');
     expect(fallback.body.items[0].coverImage.key).toBe('public/model/2026/11/cover.webp');

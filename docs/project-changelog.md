@@ -4,6 +4,16 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Lướt outfit như TikTok: hiện ngay, trọn màn hình, vuốt dọc (2026-12-26)
+
+Phạm vi: `apps/web` (feed, header trên điện thoại), `apps/api` (đồng bộ ảnh đại diện, cache bản HTML), `packages/shared` (`posterImage`, `htmlVersion`, cài đặt thư mục ảnh).
+
+- Phản hồi của khách: outfit tải lâu nên thoát sớm; khung outfit nhỏ, thừa viền và dải đen; chưa giống TikTok.
+- Tốc độ: ảnh đại diện hiện trước, bản HTML tải sau và thay vào đúng chỗ. Chỉ outfit đang xem và outfit liền kề được tải. Trình duyệt nhớ bản HTML theo phiên bản (trước đó tải lại mỗi lần xem).
+- Kích thước: trên điện thoại outfit 9:16 chiếm trọn màn hình, header gập vào nút menu, bỏ dải chữ đen dưới outfit HTML.
+- Bộ sưu tập lướt dọc như các feed khác. Bỏ vuốt ngang, chấm và mũi tên thêm ngày 2026-12-23 (`collection-nav.tsx`).
+- Ảnh đại diện lấy tự động từ thư mục TikTok trên Drive. Cài đặt mới ở Cài đặt → Google Sheet: "Thư mục Drive ảnh đại diện" và "Tên thư mục con chứa ảnh". Để trống thì tắt.
+
 ## Khung outfit HTML hết giật khi đổi cỡ cửa sổ (2026-12-25)
 
 Phạm vi: `apps/web` (khung lookbook HTML), `apps/api`, `packages/shared` (trường `htmlScrolls`).

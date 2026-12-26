@@ -31,6 +31,8 @@ export interface OutfitDoc {
   title: string;
   seoDescription?: string;
   modelImage: ImageRef;
+  /** Finished 9:16 poster from Drive; `source` tells whether it has to be downloaded again. */
+  posterImage?: ImageRef & { source: string };
   status: OutfitStatus;
   featured: boolean;
   showArrows?: boolean;
@@ -89,6 +91,7 @@ const outfitSchema = new Schema<OutfitDoc>(
     title: { type: String, required: true },
     seoDescription: String,
     modelImage: { type: imageSchema, required: true },
+    posterImage: new Schema({ key: String, width: Number, height: Number, source: String }, { _id: false }),
     status: { type: String, enum: ['draft', 'published'], required: true, index: true },
     featured: { type: Boolean, default: false },
     showArrows: { type: Boolean, default: false },

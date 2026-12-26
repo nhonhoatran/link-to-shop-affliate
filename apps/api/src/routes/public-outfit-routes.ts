@@ -45,8 +45,10 @@ export const createPublicRoutes = ({ env }: AppContext): Router => {
   });
 
   router.get('/outfits/:slug/html', async (req, res) => {
-    const html = await getPublishedHtml(req.params.slug);
-    sendOutfitHtml(res, html);
+    const { html, version } = await getPublishedHtml(req.params.slug);
+    // Only the current version may be kept: an old or missing one has to be checked again on every view.
+    const keep = version !== undefined && req.query.v === version;
+    sendOutfitHtml(res, html, keep ? 'private, max-age=31536000, immutable' : 'private, no-cache');
   });
 
   router.get('/outfits/:slug', async (req, res) => {
