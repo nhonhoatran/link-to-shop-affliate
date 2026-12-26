@@ -6,7 +6,7 @@ import styles from './feed-post-controls.module.css';
 
 export function FeedActionRail({ outfit }: { outfit: PublicOutfitDto }) {
   return (
-    <div className={styles.rail}>
+    <div className={styles.rail} data-html={outfit.hasHtml ? '' : undefined}>
       <FeedShopSheet items={outfit.items} />
       <FeedShareButton title={outfit.title} path={outfitPath(outfit.slug)} />
     </div>

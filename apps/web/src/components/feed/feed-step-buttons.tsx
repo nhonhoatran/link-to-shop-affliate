@@ -42,6 +42,8 @@ const nearestSlide = (slides: readonly Element[], scroller: HTMLElement): { inde
 export function FeedStepButtons() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
+  // Unknown until the feed is measured, so a feed of one outfit never flashes the hint.
+  const [hint, setHint] = useState<'unknown' | 'show' | 'done'>('unknown');
 
   const getScroller = useCallback(
     () => rootRef.current?.parentElement?.querySelector<HTMLElement>('[data-feed]') ?? null,
@@ -68,11 +70,12 @@ export function FeedStepButtons() {
   useEffect(() => {
     const scroller = getScroller();
     if (!scroller) return;
-    const update = () =>
-      setEdge({
-        start: scroller.scrollTop <= EDGE_TOLERANCE_PX,
-        end: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - EDGE_TOLERANCE_PX,
-      });
+    const update = () => {
+      const start = scroller.scrollTop <= EDGE_TOLERANCE_PX;
+      setEdge({ start, end: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - EDGE_TOLERANCE_PX });
+      const hasMore = scroller.querySelectorAll('[data-feed-slide]').length > 1;
+      setHint((old) => (old === 'done' || !start ? 'done' : hasMore ? 'show' : 'unknown'));
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       const direction = KEY_STEP[event.key];
       if (!direction || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -96,13 +99,21 @@ export function FeedStepButtons() {
   }, [getScroller, step]);
 
   return (
-    <div ref={rootRef} className={styles.steps}>
-      <button type="button" className={styles.step} aria-label={FEED_COPY.previous} disabled={edge.start} onClick={() => step(-1)}>
-        <Chevron down={false} />
-      </button>
-      <button type="button" className={styles.step} aria-label={FEED_COPY.next} disabled={edge.end} onClick={() => step(1)}>
-        <Chevron down />
-      </button>
-    </div>
+    <>
+      {hint === 'show' ? (
+        <p className={styles.swipeHint}>
+          <Chevron down={false} />
+          {FEED_COPY.swipeHint}
+        </p>
+      ) : null}
+      <div ref={rootRef} className={styles.steps}>
+        <button type="button" className={styles.step} aria-label={FEED_COPY.previous} disabled={edge.start} onClick={() => step(-1)}>
+          <Chevron down={false} />
+        </button>
+        <button type="button" className={styles.step} aria-label={FEED_COPY.next} disabled={edge.end} onClick={() => step(1)}>
+          <Chevron down />
+        </button>
+      </div>
+    </>
   );
 }

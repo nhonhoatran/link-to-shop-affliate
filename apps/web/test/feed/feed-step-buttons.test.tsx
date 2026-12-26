@@ -42,6 +42,15 @@ describe('FeedStepButtons', () => {
     expect(screen.getByRole('button', { name: 'Outfit kế tiếp' })).toBeEnabled();
   });
 
+  it('hints that there is more to swipe until the first swipe', () => {
+    const scroller = renderFeed();
+    expect(screen.getByText('Vuốt lên')).toBeInTheDocument();
+    fireEvent.scroll(scroller, { target: { scrollTop: 700 } });
+    expect(screen.queryByText('Vuốt lên')).toBeNull();
+    fireEvent.scroll(scroller, { target: { scrollTop: 0 } });
+    expect(screen.queryByText('Vuốt lên')).toBeNull();
+  });
+
   it('moves one slide down and, with reduced motion, without smooth scrolling', () => {
     renderFeed();
     fireEvent.click(screen.getByRole('button', { name: 'Outfit kế tiếp' }));

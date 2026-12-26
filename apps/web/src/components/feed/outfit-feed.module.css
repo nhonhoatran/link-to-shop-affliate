@@ -101,71 +101,52 @@
   scroll-snap-align: end;
 }
 
-.wrap[data-carousel] {
-  min-width: 0;
-  background: var(--feed-post-bg);
-}
-
-.wrap[data-carousel] .feed {
+/* Phones have no step buttons, so the first outfit says that there is more below. */
+.swipeHint {
+  position: absolute;
+  bottom: var(--feed-swipe-hint-bottom);
+  left: 50%;
+  z-index: 5;
   display: flex;
-  overflow: auto hidden;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-
-.wrap[data-carousel] .slide {
-  flex: 0 0 100%;
-  min-width: 0;
-  --feed-post-side-room: 0px;
-}
-
-.wrap[data-carousel] .more {
-  flex: none;
-  align-self: center;
-  padding-inline: var(--space-4);
-  color: var(--feed-post-ink);
-}
-
-.carouselNav:not([hidden]) {
-  display: flex;
-  flex: none;
   align-items: center;
-  justify-content: center;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.carouselNav button {
-  display: grid;
-  place-items: center;
-  width: var(--client-tap-target);
-  height: var(--client-tap-target);
-  padding: 0;
-  border: none;
-  background: transparent;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+  border-radius: var(--client-radius-pill);
+  background: var(--feed-overlay-button-bg);
   color: var(--feed-post-ink);
-  cursor: pointer;
+  font-size: var(--feed-post-text-size);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: swipe-hint var(--feed-swipe-hint-duration) var(--easing-standard) infinite;
 }
 
-.carouselNav button:disabled {
-  opacity: 0.35;
-  cursor: default;
+@keyframes swipe-hint {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+
+  50% {
+    transform: translate(-50%, calc(-1 * var(--space-2)));
+  }
 }
 
-.carouselNav .dot {
-  width: min(6vw, 24px);
+@media (max-width: 767.98px) {
+  .feed {
+    scrollbar-width: none;
+  }
 }
 
-.dot::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.45;
+@media (min-width: 768px) {
+  .swipeHint {
+    display: none;
+  }
 }
 
-.dot[aria-current]::before {
-  opacity: 1;
-  transform: scale(1.3);
+@media (prefers-reduced-motion: reduce) {
+  .swipeHint {
+    animation: none;
+  }
 }

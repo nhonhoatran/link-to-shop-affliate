@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MotionProvider } from '@/components/motion/motion-provider';
 import { buildPublicNavItems, type NavSettings } from '@/components/public/public-nav-items';
@@ -34,6 +34,25 @@ describe('SiteHeader', () => {
     expect(searchbox).toHaveAttribute('id', 'header-site-search');
     expect(searchbox).toHaveValue('');
     expect(screen.getAllByRole('link')).toHaveLength(3);
+  });
+
+  it('opens and closes the folded header with its button, the Escape key and a page change', () => {
+    const view = renderHeader();
+    const toggle = () => screen.getByRole('button', { name: /menu/i });
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById(toggle().getAttribute('aria-controls')!)).toContainElement(screen.getByRole('searchbox'));
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle());
+    usePathname.mockReturnValue('/collections');
+    view.rerender(
+      <MotionProvider>
+        <SiteHeader siteName="Shop" navItems={buildPublicNavItems({})} />
+      </MotionProvider>,
+    );
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('shows the keyword being searched on the results page only', () => {

@@ -78,6 +78,11 @@
   border-bottom-color: var(--client-ink);
 }
 
+.menuToggle,
+.menuBackdrop {
+  display: none;
+}
+
 /* 768px = --bp-md: nav on the left, wordmark centred, search on the right. */
 @media (min-width: 768px) {
   .inner {
@@ -136,5 +141,82 @@
     padding-inline: var(--feed-header-link-padding);
     font-size: var(--feed-header-link-size);
     letter-spacing: var(--feed-header-link-tracking);
+  }
+}
+
+/*
+ * With JavaScript the header folds away on phone feeds, so the outfit gets the whole screen: only a round button is
+ * left, and it opens the same header as a panel. Browsers without the `scripting` query keep the compact header above.
+ */
+@media (max-width: 767.98px) and (scripting: enabled) {
+  body:has([data-feed-wrap]) .header {
+    height: 0;
+    border-bottom: 0;
+  }
+
+  body:has([data-feed-wrap]) .menuToggle {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: var(--client-tap-target);
+    height: var(--client-tap-target);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--feed-overlay-button-bg);
+    color: var(--feed-post-ink);
+    cursor: pointer;
+  }
+
+  .menuToggle:focus-visible {
+    outline: var(--focus-ring-width) solid var(--client-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  body:has([data-feed-wrap]) .menuBackdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 100dvh;
+    background: var(--feed-sheet-backdrop);
+  }
+
+  body:has([data-feed-wrap]) .inner {
+    display: none;
+  }
+
+  body:has([data-feed-wrap]) .menuToggle[aria-expanded='true'] + .inner {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-areas: 'brand' 'nav' 'search';
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-2);
+    background: var(--client-bg);
+  }
+
+  body:has([data-feed-wrap]) .brand {
+    justify-self: start;
+    font-size: var(--page-title-size);
+  }
+
+  body:has([data-feed-wrap]) .nav {
+    flex-direction: column;
+    align-items: stretch;
+    padding-inline: 0;
+  }
+
+  body:has([data-feed-wrap]) .navLink {
+    padding-inline: 0;
+    font-size: var(--client-label-size);
+    letter-spacing: var(--client-label-tracking);
   }
 }

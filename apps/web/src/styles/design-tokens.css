@@ -92,7 +92,7 @@
   --feed-header-link-tracking: 0.06em;
   --feed-header-link-padding: 4px;
 
-  /* Feed photo post (TikTok-style slide: swipeable photos, overlaid caption, action rail) */
+  /* Feed photo post (TikTok-style slide: one poster per screen, overlaid caption, action rail) */
   --feed-post-bg: #000000;
   --feed-post-ink: #ffffff;
   --feed-post-ink-muted: rgba(255, 255, 255, 0.82);
@@ -106,6 +106,10 @@
   --feed-rail-gap: var(--space-2);
   --feed-rail-button-bg: rgba(255, 255, 255, 0.16);
   --feed-rail-badge-size: 18px;
+  /* Buttons laid straight on a light poster. */
+  --feed-overlay-button-bg: rgba(20, 18, 16, 0.6);
+  --feed-swipe-hint-bottom: 8%;
+  --feed-swipe-hint-duration: 1600ms;
   --feed-sheet-max-width: 480px;
   --feed-sheet-max-height: 72dvh;
   --feed-sheet-radius: 12px;

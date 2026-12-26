@@ -115,3 +115,36 @@
     padding-right: var(--space-4);
   }
 }
+
+/* An HTML outfit is a finished poster with its own title and buy links: it gets the whole slide, without the band. */
+.post[data-html] {
+  width: min(100% - var(--feed-post-side-room, 0px), 100cqh * var(--feed-post-ratio, 1));
+}
+
+.post[data-html] .photo {
+  padding-bottom: 0;
+}
+
+/* The poster already shows the title; the link stays for keyboards, screen readers and crawlers. */
+.post[data-html] .caption:not(:focus-within) {
+  clip-path: inset(50%);
+}
+
+@media (max-width: 767.98px) {
+  .post[data-html] {
+    width: 100%;
+  }
+
+  /* On screens taller than the poster the spare height goes on top, where the buttons are. */
+  .post[data-html] .fitArea > div {
+    align-self: flex-end;
+    margin-block: auto 0;
+  }
+}
+
+/* Same condition as the folded site header: a lookbook must not start under the menu button. */
+@media (max-width: 767.98px) and (scripting: enabled) {
+  .post:not([data-html]) .fitArea {
+    padding-top: calc(var(--client-tap-target) + var(--space-2));
+  }
+}

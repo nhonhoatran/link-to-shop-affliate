@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { samplePublicOutfit } from '@under30ss/shared/fixtures';
 import type { PublicOutfitDto } from '@under30ss/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LookbookLayout } from '@/components/lookbook';
 
 const REL = 'sponsored nofollow noopener noreferrer';
@@ -14,6 +14,34 @@ describe('LookbookLayout', () => {
     expect(frame.getAttribute('sandbox')).toContain('allow-scripts');
     expect(frame.getAttribute('sandbox')).not.toContain('allow-same-origin');
     expect(container.querySelector('[data-item-id]')).toBeNull();
+  });
+
+  it('shows the poster at once and reveals the versioned HTML page only when it has drawn', () => {
+    const posterImage = { key: 'p', url: '/media/poster.webp', width: 900, height: 1600 };
+    const { container } = render(<LookbookLayout outfit={{ ...samplePublicOutfit, hasHtml: true, htmlVersion: 'abc123', posterImage }} />);
+    expect(decodeURIComponent(container.querySelector('img')!.getAttribute('src')!)).toContain(posterImage.url);
+    const frame = screen.getByTitle(samplePublicOutfit.title);
+    expect(frame.getAttribute('src')).toMatch(/\/html\?v=abc123$/);
+    expect(frame).not.toHaveAttribute('data-drawn');
+    fireEvent.load(frame);
+    expect(frame).toHaveAttribute('data-drawn');
+  });
+
+  it('loads the page of an off-screen slide only when it comes near', () => {
+    const observers: { run: (entry: object) => void }[] = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: (entries: object[]) => void) {
+        observers.push({ run: (entry) => callback([entry]) });
+      }
+      observe() {}
+      disconnect() {}
+    });
+    render(<LookbookLayout outfit={{ ...samplePublicOutfit, hasHtml: true }} />);
+    act(() => observers.forEach(({ run }) => run({ isIntersecting: false, intersectionRatio: 0 })));
+    expect(screen.queryByTitle(samplePublicOutfit.title)).toBeNull();
+    act(() => observers[1]!.run({ isIntersecting: true, intersectionRatio: 0 }));
+    expect(screen.getByTitle(samplePublicOutfit.title)).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it.each([

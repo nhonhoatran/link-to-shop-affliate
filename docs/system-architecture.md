@@ -329,7 +329,7 @@ Bố cục mặc định (`DEFAULT_HOME_CONTENT`, `packages/shared/src/home-sect
 
 ## Feed outfit
 
-Trang `/` (khi `homeMode` là `feed`), `/looks` và `/collections/[slug]` hiển thị outfit dạng feed: mỗi khung là một bài vừa màn hình hiện lookbook của outfit, người dùng chỉ lướt dọc (từ 2026-12-22 không còn vuốt ngang qua ảnh người mẫu và ảnh từng món). Plan: `plans/261110-2143-tiktok-outfit-feed/` (khung feed) và `plans/261112-0854-tiktok-photo-post-feed/` (bài Photo).
+Trang `/` (khi `homeMode` là `feed`), `/looks` và `/collections/[slug]` hiển thị outfit dạng feed: mỗi khung là một bài vừa màn hình hiện lookbook của outfit, người dùng chỉ lướt dọc trên mọi trang, kể cả bộ sưu tập (từ 2026-12-26). Plan: `plans/261110-2143-tiktok-outfit-feed/` (khung feed) và `plans/261112-0854-tiktok-photo-post-feed/` (bài Photo).
 
 ### Luồng dữ liệu và render
 
@@ -356,8 +356,9 @@ sequenceDiagram
 ### Điều hướng và bố cục khung
 
 - Shell có feed: `.shell:has([data-feed-wrap])` cao đúng `100dvh`, feed là vùng cuộn riêng, scroll-snap theo từng khung (`public-shell.module.css`, `outfit-feed.module.css`).
-- Nút ▲▼ hiện từ 768px trở lên (`.steps` trong `outfit-feed.module.css`). Phím mũi tên, PageUp và PageDown hoạt động khi focus không nằm trong ô nhập. Phím ← → đổi ảnh trong outfit đang hiện, không đổi outfit.
-- Dưới 768px, header thành một dòng (`site-header.module.css`, chỉ khi có feed). Nav cuộn ngang trong header trên các trang feed.
+- Nút ▲▼ hiện từ 768px trở lên (`.steps` trong `outfit-feed.module.css`). Phím mũi tên, PageUp và PageDown hoạt động khi focus không nằm trong ô nhập.
+- Dưới 768px, header của trang feed gập vào một nút tròn góc trên phải (`feed-menu-toggle.tsx`, `site-header.module.css`) để outfit chiếm trọn màn hình; bấm nút mở lại tên site, menu và ô tìm kiếm. Tắt JS thì header một dòng như cũ.
+- Outfit HTML chiếm trọn khung 9:16, không có dải chữ đen bên dưới. Nút chia sẻ nằm góc trên phải (dưới 1024px) hoặc bên phải poster. Outfit đầu tiên trên điện thoại có nhắc "Vuốt lên", mất sau lần vuốt đầu.
 - Lookbook chế độ `fill` (`apps/web/src/components/lookbook/lookbook-fill.module.css`), chỉ bằng CSS:
 
 | Quy tắc | Điều kiện | Ghi chú |
@@ -369,6 +370,17 @@ sequenceDiagram
 
 - Tên outfit trong khối chữ góc dưới trái là link tới `/look/[slug]`. Bấm món đồ trong lookbook đi thẳng link affiliate (hành vi lookbook không đổi).
 - Số outfit mỗi lô là `looksPageSize`. Trần là `PUBLIC_PAGE_SIZE_MAX`.
+
+### Tải outfit HTML
+
+File HTML nặng 420–720 KB vì ảnh nhúng bên trong, nên `HtmlOutfitFrame` (`components/lookbook/html-outfit-frame.tsx`) tải theo hai bước:
+
+1. Ảnh đại diện (`posterImage`, khoảng 100 KB) nằm sẵn trong HTML của trang, ảnh đầu tiên được `preload`. Ảnh giống hệt bản HTML.
+2. Khung HTML của outfit đang xem tải ngay, outfit liền kề tải sau khi trang tải xong, còn lại chờ tới gần. Khung chỉ hiện khi đã vẽ xong, thay đúng chỗ ảnh; từ lúc đó bấm được từng món.
+
+URL khung có `?v=<htmlVersion>` (16 ký tự đầu của `htmlHash`). Đúng phiên bản hiện tại thì API trả `private, max-age=31536000, immutable`; thiếu hoặc sai phiên bản thì `private, no-cache`.
+
+`posterImage` do bước đồng bộ outfit lấy từ Drive (`sheet-outfit-posters.ts`): thư mục gốc cấu hình ở Cài đặt → Google Sheet, trong đó mỗi outfit một thư mục (`#18`), lấy ảnh đầu tiên trong thư mục con có tên chứa `posterSubfolderName` (mặc định `tiktok`). Ảnh tải lại khi file trên Drive là file khác hoặc khi bản HTML đổi. Danh sách thư mục đọc qua trang nhúng công khai của Drive vì API key của Sheet không có quyền Drive API. Bìa bộ sưu tập dùng `posterImage` của outfit mới nhất có ảnh này.
 
 ### Bài Photo trong khung
 

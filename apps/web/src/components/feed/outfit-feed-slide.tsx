@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { PublicOutfitDto } from '@under30ss/shared';
 import { LookbookLayout } from '@/components/lookbook';
 import { FeedActionRail } from './feed-action-rail';
@@ -13,9 +14,14 @@ interface OutfitFeedSlideProps {
 
 /** One outfit as a full-screen post showing its lookbook. */
 export function OutfitFeedSlide({ outfit, preload = false }: OutfitFeedSlideProps) {
+  const ratio = outfit.hasHtml ? outfit.htmlAspectRatio : undefined;
   return (
     <article className={styles.slide} data-feed-slide>
-      <div className={postStyles.post}>
+      <div
+        className={postStyles.post}
+        data-html={outfit.hasHtml ? '' : undefined}
+        style={ratio ? ({ '--feed-post-ratio': ratio } as CSSProperties) : undefined}
+      >
         <div className={postStyles.photo}>
           <div className={postStyles.fitArea}>
             <LookbookLayout outfit={outfit} headingLevel="h2" preload={preload} fill />

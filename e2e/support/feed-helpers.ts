@@ -3,6 +3,14 @@ import { expect, type Page } from '@playwright/test';
 export const FEED_SLIDE = '[data-feed-slide]';
 export const FEED_NEXT_LINK = 'a[rel="next"]';
 
+/** On phones the header of a feed page is folded into a button; elsewhere there is nothing to open. */
+export async function openFeedMenu(page: Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: 'Mở menu và tìm kiếm' });
+  if (!(await toggle.isVisible())) return;
+  await toggle.click();
+  await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toBeVisible();
+}
+
 /** Slides in the server HTML: the first batch. Counts `<article>` tags, since the RSC payload repeats the attribute. */
 export function serverSlideCount(html: string): number {
   return (html.match(/<article[^>]*\sdata-feed-slide/g) ?? []).length;

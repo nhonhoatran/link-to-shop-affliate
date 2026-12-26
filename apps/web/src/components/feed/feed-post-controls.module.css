@@ -76,6 +76,32 @@
   }
 }
 
+/* A poster fills the slide, so its buttons sit in its empty top-right corner. */
+.rail[data-html] .railButton {
+  background: var(--feed-overlay-button-bg);
+}
+
+@media (max-width: 1023.98px) {
+  .rail[data-html] {
+    top: var(--space-2);
+    bottom: auto;
+    flex-direction: row;
+  }
+
+  .rail[data-html] .shareStatus {
+    top: calc(100% + var(--space-2));
+    right: 0;
+    transform: none;
+  }
+}
+
+/* Leaves the corner itself to the menu button of the folded site header. */
+@media (max-width: 767.98px) and (scripting: enabled) {
+  .rail[data-html] {
+    right: calc(var(--client-tap-target) + 2 * var(--space-2));
+  }
+}
+
 /* Without JavaScript the rail buttons do nothing; the caption still links. */
 @media (scripting: none) {
   .needsScript {

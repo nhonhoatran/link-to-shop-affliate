@@ -23,6 +23,8 @@ export const NAV_LABELS = {
 export const SHELL_COPY = {
   skipLink: 'Bỏ qua tới nội dung',
   mainNav: 'Điều hướng chính',
+  openMenu: 'Mở menu và tìm kiếm',
+  closeMenu: 'Đóng menu',
   footerNav: 'Điều hướng chân trang',
   announcement: 'Thông báo',
   socialLinks: 'Mạng xã hội',
@@ -50,7 +52,7 @@ export const RELATED_COPY = {
 export const footerCopyright = (year: number, siteName: string): string => `© ${year} ${siteName}`;
 
 export const FEED_COPY = {
-  position: (index: number, count: number) => `Outfit ${index} / ${count}`,
+  swipeHint: 'Vuốt lên',
   region: 'Danh sách outfit',
   previous: 'Outfit trước',
   next: 'Outfit kế tiếp',

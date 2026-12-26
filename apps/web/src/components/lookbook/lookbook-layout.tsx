@@ -1,4 +1,5 @@
 import { apiUrl, compareOutfitItems, type PublicOutfitDto } from '@under30ss/shared';
+import { HtmlOutfitFrame } from './html-outfit-frame';
 import { LookbookInteractions } from './lookbook-interactions';
 import { LookbookItemColumn } from './lookbook-item-column';
 import { LookbookModelFigure } from './lookbook-model-figure';
@@ -14,6 +15,9 @@ export interface LookbookLayoutProps {
   adminPreview?: boolean;
 }
 
+const publicHtmlUrl = ({ slug, htmlVersion }: PublicOutfitDto): string =>
+  `${apiUrl.publicOutfit(slug)}/html${htmlVersion ? `?v=${htmlVersion}` : ''}`;
+
 export function LookbookLayout({ outfit, headingLevel = 'h1', preload = true, fill = false, adminPreview = false }: LookbookLayoutProps) {
   const Title = headingLevel;
   if (outfit.hasHtml) {
@@ -24,15 +28,12 @@ export function LookbookLayout({ outfit, headingLevel = 'h1', preload = true, fi
     return (
       <>
         <Title className={styles.title}>{outfit.title}</Title>
-        <iframe
+        <HtmlOutfitFrame
           title={outfit.title}
-          src={(adminPreview ? apiUrl.adminOutfit(outfit.id) : apiUrl.publicOutfit(outfit.slug)) + '/html'}
-          className={styles.htmlOutfit}
-          // Pages that scale themselves to the frame flicker when a scrollbar takes width: it shrinks the page, vanishes, and returns.
-          scrolling={aspectRatio && !outfit.htmlScrolls ? 'no' : 'auto'}
-          loading={preload ? 'eager' : 'lazy'}
-          sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-          referrerPolicy="no-referrer"
+          src={adminPreview ? `${apiUrl.adminOutfit(outfit.id)}/html` : publicHtmlUrl(outfit)}
+          poster={outfit.posterImage ?? outfit.modelImage}
+          scrolls={!aspectRatio || Boolean(outfit.htmlScrolls)}
+          preload={preload}
           style={size}
         />
       </>

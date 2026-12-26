@@ -23,7 +23,7 @@
   display: block;
   aspect-ratio: var(--client-collection-card-ratio);
   overflow: hidden;
-  background: var(--client-surface-soft);
+  background: var(--client-bg);
 }
 
 .image {

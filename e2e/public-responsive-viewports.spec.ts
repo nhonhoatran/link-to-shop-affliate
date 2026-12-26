@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { test, expect } from '@playwright/test';
+import { openFeedMenu } from './support/feed-helpers';
 import { readOutfitState } from './support/outfit-state';
 
 const VIEWPORTS = [320, 390, 768, 1024, 1440] as const;
@@ -38,9 +39,9 @@ for (const width of VIEWPORTS) {
   test(`header links fit the viewport, or the feed nav scrolls them, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/looks');
+    await openFeedMenu(page);
     // Exact count is not asserted: the "Bộ sưu tập" nav link appears whenever a collection is published
     // (settings absent = shown), so the number depends on the data.
-    // On feed pages the nav is a horizontal scroller, so links past the edge are reached by scrolling it.
     const links = page.getByRole('banner').getByRole('link');
     await expect(links.first()).toBeVisible();
     expect(await links.count()).toBeGreaterThanOrEqual(3);
@@ -66,6 +67,7 @@ for (const width of PHONE_WIDTHS) {
   test(`header navigation links are at least ${MIN_TAP_PX}px tall at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/looks');
+    await openFeedMenu(page);
     // The fixed items are always there; the collections link is optional (see the header test above).
     const navLinks = page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link');
     await expect(navLinks.filter({ hasText: 'Trang chủ' })).toHaveCount(1);
