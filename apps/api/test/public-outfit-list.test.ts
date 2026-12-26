@@ -47,6 +47,15 @@ describe('GET /api/public/outfits', () => {
     expect(card.modelImage.url).toBe('http://cdn.test/media/public/model/2026/11/model.webp');
   });
 
+  it('adds the poster of the outfit without its Drive source', async () => {
+    await seedOutfit({ slug: 'card' });
+    await OutfitModel.updateOne({ slug: 'card' }, { $set: { posterImage: { key: 'public/model/2026/12/poster.webp', width: 900, height: 1600, source: 'drive:hash' } } });
+    const [card] = (await list()).body.items;
+    expect(card.posterImage).toEqual({
+      key: 'public/model/2026/12/poster.webp', width: 900, height: 1600, url: 'http://cdn.test/media/public/model/2026/12/poster.webp',
+    });
+  });
+
   it('paginates and returns an empty page beyond the end with the right total', async () => {
     await seedFour();
     const second = await list('?page=2');

@@ -30,6 +30,14 @@ describe('OutfitCardGrid', () => {
     expect(images.every((img) => img.getAttribute('alt') === '')).toBe(true);
   });
 
+  it('shows the poster of an outfit that has one and the model photo otherwise', () => {
+    const [first, second] = items;
+    const { container } = render(<OutfitCardGrid items={[{ ...first!, posterImage: image('poster') }, second!]} headingLevel="h2" />);
+    const sources = [...container.querySelectorAll('img')].map((img) => decodeURIComponent(img.getAttribute('src') ?? ''));
+    expect(sources[0]).toContain('/media/poster.webp');
+    expect(sources[1]).toContain('/media/b.webp');
+  });
+
   it('sets the desktop column count, capped for the medium layout, and defaults to four', () => {
     const grid = (columns?: number) => {
       const { container, unmount } = render(<OutfitCardGrid items={items} headingLevel="h2" columnsDesktop={columns} />);

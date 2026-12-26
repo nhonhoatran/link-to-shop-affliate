@@ -20,7 +20,7 @@ export const PUBLIC_EXCLUDE = { ops: 0 } as const;
 const HTML_VERSION_LENGTH = 16;
 const htmlVersionOf = (record: Pick<OutfitRecord, 'sheetSource'>) => record.sheetSource?.htmlHash?.slice(0, HTML_VERSION_LENGTH);
 
-const publicPoster = ({ posterImage }: OutfitRecord, resolveUrl: (key: string) => string) =>
+const publicPoster = ({ posterImage }: Pick<OutfitRecord, 'posterImage'>, resolveUrl: (key: string) => string) =>
   posterImage
     ? { posterImage: { key: posterImage.key, width: posterImage.width, height: posterImage.height, url: resolveUrl(posterImage.key) } }
     : {};
@@ -68,8 +68,8 @@ export const getFeaturedOutfit = async (env: Env): Promise<PublicOutfitDto | nul
   return record ? publicOutfit(record, createMediaUrlResolver(env)) : null;
 };
 
-export const OUTFIT_CARD_FIELDS = { slug: 1, title: 1, modelImage: 1, updatedAt: 1 } as const;
-export type OutfitCardRecord = Pick<OutfitRecord, 'slug' | 'title' | 'modelImage' | 'updatedAt'>;
+export const OUTFIT_CARD_FIELDS = { slug: 1, title: 1, modelImage: 1, posterImage: 1, updatedAt: 1 } as const;
+export type OutfitCardRecord = Pick<OutfitRecord, 'slug' | 'title' | 'modelImage' | 'posterImage' | 'updatedAt'>;
 
 export const toPublicOutfitCard = (record: OutfitCardRecord, resolveUrl: (key: string) => string): PublicOutfitCardDto => ({
   slug: record.slug,
@@ -80,6 +80,7 @@ export const toPublicOutfitCard = (record: OutfitCardRecord, resolveUrl: (key: s
     height: record.modelImage.height,
     url: resolveUrl(record.modelImage.key),
   },
+  ...publicPoster(record, resolveUrl),
   updatedAt: record.updatedAt.toISOString(),
 });
 

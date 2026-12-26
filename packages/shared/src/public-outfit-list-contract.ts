@@ -22,6 +22,8 @@ export interface PublicOutfitCardDto {
   slug: string;
   title: string;
   modelImage: ImageWithUrl;
+  /** Picture from the outfit's poster folder; cards show it instead of `modelImage`. */
+  posterImage?: ImageWithUrl;
   updatedAt: string;
 }
 

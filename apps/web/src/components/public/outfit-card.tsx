@@ -16,15 +16,16 @@ interface OutfitCardProps {
 
 export function OutfitCard({ outfit, headingLevel, firstRow = false, highPriority = false }: OutfitCardProps) {
   const Heading = headingLevel;
-  const { modelImage, title, slug } = outfit;
+  const { title, slug } = outfit;
+  const image = outfit.posterImage ?? outfit.modelImage;
   return (
     <Link href={outfitPath(slug)} className={styles.card}>
       <span className={styles.imageFrame}>
         <Image
-          src={modelImage.url}
+          src={image.url}
           alt=""
-          width={modelImage.width}
-          height={modelImage.height}
+          width={image.width}
+          height={image.height}
           sizes={OUTFIT_CARD_IMAGE_SIZES}
           className={styles.image}
           {...(firstRow && highPriority ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {})}
