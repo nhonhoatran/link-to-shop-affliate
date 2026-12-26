@@ -2,6 +2,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { adminApi } from './support/admin-api';
 import { CONTENT_SLUG_PREFIX, createNumberedOutfit } from './support/collection-fixtures';
+import { openFeedMenu } from './support/feed-helpers';
 
 // Header search → /search. The outfit created here has an accented title and a number; afterAll deletes it.
 test.describe.configure({ mode: 'serial' });
@@ -67,6 +68,7 @@ test.describe('on a 360px phone', () => {
 
   test('the header search box fits, submits from its button and the results do not scroll sideways', async ({ page }) => {
     await page.goto('/');
+    await openFeedMenu(page);
     const box = headerSearchBox(page);
     await expect(box).toBeVisible();
     const rect = await box.boundingBox();

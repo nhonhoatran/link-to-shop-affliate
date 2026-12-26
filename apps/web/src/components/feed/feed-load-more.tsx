@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { FEED_COPY } from '@/components/public/public-copy';
 import { loadFeedPage } from '@/lib/feed/load-feed-page-action';
 import styles from './outfit-feed.module.css';
+import { useFeedPosition } from './use-feed-position';
 
 interface FeedLoadMoreProps {
   /** Next batch number, or null when the server already sent everything. */
@@ -29,6 +30,7 @@ export function FeedLoadMore({ nextPage: initialNextPage, size, collection, base
   const [status, setStatus] = useState<Status>('idle');
   const busy = useRef(false);
   const sentinelRef = useRef<HTMLAnchorElement>(null);
+  const markerRef = useRef<HTMLSpanElement>(null);
 
   const loadNext = useCallback(async () => {
     if (nextPage === null || busy.current) return;
@@ -47,6 +49,8 @@ export function FeedLoadMore({ nextPage: initialNextPage, size, collection, base
     }
   }, [nextPage, size, collection]);
 
+  useFeedPosition(markerRef, { canLoadMore: nextPage !== null && status !== 'error', batchSize: size, loadNext });
+
   useEffect(() => {
     const sentinel = sentinelRef.current;
     const scroller = sentinel?.closest('[data-feed]');
@@ -64,6 +68,7 @@ export function FeedLoadMore({ nextPage: initialNextPage, size, collection, base
   return (
     <>
       {batches}
+      <span ref={markerRef} hidden />
       {nextPage === null ? (
         footer
       ) : (

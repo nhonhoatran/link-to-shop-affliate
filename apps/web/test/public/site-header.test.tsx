@@ -55,6 +55,29 @@ describe('SiteHeader', () => {
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('keeps the keyboard inside the open menu and gives the focus back on Escape', () => {
+    render(
+      <MotionProvider>
+        <a href="#main">Skip</a>
+        <SiteHeader siteName="Shop" navItems={buildPublicNavItems({})} />
+        <main data-testid="page" />
+      </MotionProvider>,
+    );
+    const toggle = screen.getByRole('button', { name: /menu/i });
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('page')).toHaveAttribute('inert');
+    expect(screen.getByText('Skip')).toHaveAttribute('inert');
+    expect(toggle.closest('[inert]')).toBeNull();
+    screen.getByRole('link', { name: 'Shop' }).focus();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(toggle).toHaveFocus();
+    expect(screen.getByTestId('page')).not.toHaveAttribute('inert');
+    expect(screen.getByText('Skip')).not.toHaveAttribute('inert');
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('link', { name: 'Tất cả outfit' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('shows the keyword being searched on the results page only', () => {
     usePathname.mockReturnValue('/search');
     useSearchParams.mockReturnValue(new URLSearchParams('q=ao+so+mi'));

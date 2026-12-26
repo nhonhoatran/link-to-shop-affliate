@@ -223,6 +223,74 @@
   object-fit: contain;
 }
 
+/* Taps go to the poster until the page can answer them. */
 .htmlFrame:not([data-drawn]) {
   opacity: 0;
+  pointer-events: none;
+}
+
+/* Tells that the poster is not everything yet; late enough not to flash when the page comes from the cache. */
+.htmlLoading {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--feed-loading-bar-height);
+  overflow: hidden;
+  background: var(--feed-overlay-button-bg);
+  pointer-events: none;
+  animation: html-loading-appear var(--duration-fast) var(--feed-loading-bar-delay) both;
+}
+
+.htmlLoading::after {
+  position: absolute;
+  inset: 0;
+  background: var(--feed-post-ink);
+  content: '';
+  transform: scaleX(0.3);
+  animation: html-loading-slide var(--feed-loading-bar-duration) var(--easing-standard) infinite alternate;
+}
+
+@keyframes html-loading-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes html-loading-slide {
+  from {
+    transform: translateX(-35%) scaleX(0.3);
+  }
+
+  to {
+    transform: translateX(35%) scaleX(0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .htmlLoading::after {
+    animation: none;
+  }
+}
+
+@media (scripting: none) {
+  .htmlLoading {
+    display: none;
+  }
+}
+
+.htmlNotice {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--client-radius-pill);
+  background: var(--feed-notice-bg);
+  color: var(--feed-post-ink);
+  font-size: var(--feed-post-text-size);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
 }

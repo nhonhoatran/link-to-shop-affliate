@@ -1,7 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { LOOKBOOK_COPY } from './lookbook-copy';
+import { announceOutfitDrawn, watchOutfitFrame } from './outfit-frame-loading';
 import styles from './lookbook.module.css';
 
 interface HtmlOutfitFrameProps {
@@ -11,52 +13,46 @@ interface HtmlOutfitFrameProps {
   poster?: { url: string; width: number; height: number } | undefined;
   scrolls: boolean;
   preload: boolean;
+  /** The next slide: its poster is fetched along with the page instead of waiting for a swipe. */
+  eagerPoster?: boolean;
   style: CSSProperties;
 }
 
-// Half a screen past the feed reaches the previous and next slide only.
-const NEIGHBOUR_MARGIN = '50% 0px';
+const READY_NOTICE_MS = 2000;
+// One hanging request inside the page, such as a font, delays its load event without end.
+const MAX_FRAME_WAIT_MS = 15_000;
 
-const afterPageLoad = (run: () => void): (() => void) => {
-  if (document.readyState === 'complete') {
-    run();
-    return () => undefined;
-  }
-  window.addEventListener('load', run, { once: true });
-  return () => window.removeEventListener('load', run);
-};
-
-export function HtmlOutfitFrame({ title, src, poster, scrolls, preload, style }: HtmlOutfitFrameProps) {
+export function HtmlOutfitFrame({ title, src, poster, scrolls, preload, eagerPoster = false, style }: HtmlOutfitFrameProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [wanted, setWanted] = useState(false);
   const [drawn, setDrawn] = useState(false);
+  const [tappedEarly, setTappedEarly] = useState(false);
 
-  // The files weigh hundreds of kilobytes: the slide on screen loads first, its neighbours once the page has settled.
   useEffect(() => {
     const root = rootRef.current;
     if (!root || typeof IntersectionObserver === 'undefined') {
       setWanted(true);
       return;
     }
-    let cancelWait = () => {};
-    const load = () => setWanted(true);
-    // Touching the edge also counts as intersecting; only a visible part does here.
-    const onScreen = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.intersectionRatio > 0)) load();
-    }, { threshold: [0, 0.01] });
-    const nearby = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      nearby.disconnect();
-      cancelWait = afterPageLoad(load);
-    }, { root: root.closest('[data-feed]'), rootMargin: NEIGHBOUR_MARGIN });
-    onScreen.observe(root);
-    nearby.observe(root);
-    return () => {
-      onScreen.disconnect();
-      nearby.disconnect();
-      cancelWait();
-    };
+    return watchOutfitFrame(root, () => setWanted(true));
   }, []);
+
+  useEffect(() => {
+    if (!drawn || !tappedEarly) return;
+    const timer = setTimeout(() => setTappedEarly(false), READY_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [drawn, tappedEarly]);
+
+  const showFrame = useCallback(() => {
+    setDrawn(true);
+    announceOutfitDrawn(rootRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (!wanted || drawn) return;
+    const timer = setTimeout(showFrame, MAX_FRAME_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [wanted, drawn, showFrame]);
 
   const frame = {
     title,
@@ -69,7 +65,7 @@ export function HtmlOutfitFrame({ title, src, poster, scrolls, preload, style }:
   } as const;
 
   return (
-    <div ref={rootRef} className={styles.htmlOutfit} style={style}>
+    <div ref={rootRef} className={styles.htmlOutfit} style={style} onClick={drawn ? undefined : () => setTappedEarly(true)}>
       {poster ? (
         <Image
           src={poster.url}
@@ -77,10 +73,17 @@ export function HtmlOutfitFrame({ title, src, poster, scrolls, preload, style }:
           width={poster.width}
           height={poster.height}
           className={styles.htmlPoster}
-          {...(preload ? { preload: true, fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
+          data-outfit-poster
+          {...(preload ? { preload: true, fetchPriority: 'high' as const } : { loading: eagerPoster ? ('eager' as const) : ('lazy' as const) })}
         />
       ) : null}
-      {wanted ? <iframe {...frame} data-drawn={drawn ? '' : undefined} onLoad={() => setDrawn(true)} /> : null}
+      {wanted ? <iframe {...frame} data-drawn={drawn ? '' : undefined} onLoad={showFrame} /> : null}
+      {drawn ? null : <span className={styles.htmlLoading} aria-hidden="true" />}
+      {tappedEarly ? (
+        <p role="status" className={styles.htmlNotice}>
+          {drawn ? LOOKBOOK_COPY.linksReady : LOOKBOOK_COPY.linksLoading}
+        </p>
+      ) : null}
       <noscript>
         <iframe {...frame} data-drawn="" />
       </noscript>

@@ -2,17 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FEED_COPY } from '@/components/public/public-copy';
+import { EDGE_TOLERANCE_PX, feedSlides, nearestSlide } from './feed-slide-position';
 import styles from './outfit-feed.module.css';
 
-const EDGE_TOLERANCE_PX = 2;
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
 const KEY_STEP: Record<string, -1 | 1> = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 };
 
 const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const slideTop = (slide: Element, scroller: HTMLElement): number =>
-  slide.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
 
 function Chevron({ down }: { down: boolean }) {
   return (
@@ -28,15 +25,6 @@ function Chevron({ down }: { down: boolean }) {
     </svg>
   );
 }
-
-const nearestSlide = (slides: readonly Element[], scroller: HTMLElement): { index: number; tops: number[] } => {
-  const tops = slides.map((slide) => slideTop(slide, scroller));
-  let index = 0;
-  tops.forEach((top, i) => {
-    if (Math.abs(top - scroller.scrollTop) < Math.abs(tops[index]! - scroller.scrollTop)) index = i;
-  });
-  return { index, tops };
-};
 
 /** Round up/down buttons plus ArrowUp/ArrowDown/PageUp/PageDown, moving the feed one slide at a time. */
 export function FeedStepButtons() {
@@ -54,7 +42,7 @@ export function FeedStepButtons() {
     (direction: -1 | 1) => {
       const scroller = getScroller();
       if (!scroller) return;
-      const slides = Array.from(scroller.querySelectorAll('[data-feed-slide]'));
+      const slides = feedSlides(scroller);
       if (slides.length === 0) return;
       const { index: current, tops } = nearestSlide(slides, scroller);
       const target = current + direction;
@@ -73,7 +61,7 @@ export function FeedStepButtons() {
     const update = () => {
       const start = scroller.scrollTop <= EDGE_TOLERANCE_PX;
       setEdge({ start, end: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - EDGE_TOLERANCE_PX });
-      const hasMore = scroller.querySelectorAll('[data-feed-slide]').length > 1;
+      const hasMore = feedSlides(scroller).length > 1;
       setHint((old) => (old === 'done' || !start ? 'done' : hasMore ? 'show' : 'unknown'));
     };
     const onKeyDown = (event: KeyboardEvent) => {

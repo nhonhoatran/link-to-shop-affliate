@@ -1,12 +1,14 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { samplePublicOutfit } from '@under30ss/shared/fixtures';
 import type { PublicOutfitDto } from '@under30ss/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LookbookLayout } from '@/components/lookbook';
 
 const REL = 'sponsored nofollow noopener noreferrer';
 
 describe('LookbookLayout', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('renders the original HTML in an isolated frame instead of rebuilding its cards', () => {
     const { container } = render(<LookbookLayout outfit={{ ...samplePublicOutfit, hasHtml: true }} />);
     const frame = screen.getByTitle(samplePublicOutfit.title);
@@ -27,7 +29,27 @@ describe('LookbookLayout', () => {
     expect(frame).toHaveAttribute('data-drawn');
   });
 
-  it('loads the page of an off-screen slide only when it comes near', () => {
+  it('answers a tap on the poster until the links work', () => {
+    const { container } = render(<LookbookLayout outfit={{ ...samplePublicOutfit, hasHtml: true }} />);
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(container.querySelector('[data-outfit-poster]')!);
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải link mua, chờ chút nhé');
+    fireEvent.load(screen.getByTitle(samplePublicOutfit.title));
+    expect(screen.getByRole('status')).toHaveTextContent('Giờ bấm vào món được rồi');
+  });
+
+  it('shows the page anyway when something inside it never finishes loading', () => {
+    vi.useFakeTimers();
+    render(<LookbookLayout outfit={{ ...samplePublicOutfit, hasHtml: true }} />);
+    const frame = screen.getByTitle(samplePublicOutfit.title);
+    act(() => vi.advanceTimersByTime(14_000));
+    expect(frame).not.toHaveAttribute('data-drawn');
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(frame).toHaveAttribute('data-drawn');
+    vi.useRealTimers();
+  });
+
+  it('loads the page of an off-screen slide only when it comes near', async () => {
     const observers: { run: (entry: object) => void }[] = [];
     vi.stubGlobal('IntersectionObserver', class {
       constructor(callback: (entries: object[]) => void) {
@@ -36,12 +58,12 @@ describe('LookbookLayout', () => {
       observe() {}
       disconnect() {}
     });
-    render(<LookbookLayout outfit={{ ...samplePublicOutfit, hasHtml: true }} />);
+    const { container } = render(<LookbookLayout outfit={{ ...samplePublicOutfit, hasHtml: true }} />);
     act(() => observers.forEach(({ run }) => run({ isIntersecting: false, intersectionRatio: 0 })));
     expect(screen.queryByTitle(samplePublicOutfit.title)).toBeNull();
     act(() => observers[1]!.run({ isIntersecting: true, intersectionRatio: 0 }));
-    expect(screen.getByTitle(samplePublicOutfit.title)).toBeInTheDocument();
-    vi.unstubAllGlobals();
+    Object.defineProperty(container.querySelector('[data-outfit-poster]')!, 'complete', { value: true });
+    expect(await screen.findByTitle(samplePublicOutfit.title)).toBeInTheDocument();
   });
 
   it.each([

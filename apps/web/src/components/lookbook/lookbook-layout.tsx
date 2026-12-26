@@ -10,6 +10,8 @@ export interface LookbookLayoutProps {
   outfit: PublicOutfitDto;
   headingLevel?: 'h1' | 'h2';
   preload?: boolean;
+  /** Fetch the poster of an HTML outfit right away although it is not on screen yet. */
+  eagerPoster?: boolean;
   /** Fill a fixed-height parent (feed slide) instead of growing with the width. */
   fill?: boolean;
   adminPreview?: boolean;
@@ -18,7 +20,7 @@ export interface LookbookLayoutProps {
 const publicHtmlUrl = ({ slug, htmlVersion }: PublicOutfitDto): string =>
   `${apiUrl.publicOutfit(slug)}/html${htmlVersion ? `?v=${htmlVersion}` : ''}`;
 
-export function LookbookLayout({ outfit, headingLevel = 'h1', preload = true, fill = false, adminPreview = false }: LookbookLayoutProps) {
+export function LookbookLayout({ outfit, headingLevel = 'h1', preload = true, eagerPoster = false, fill = false, adminPreview = false }: LookbookLayoutProps) {
   const Title = headingLevel;
   if (outfit.hasHtml) {
     const aspectRatio = outfit.htmlAspectRatio;
@@ -34,6 +36,7 @@ export function LookbookLayout({ outfit, headingLevel = 'h1', preload = true, fi
           poster={outfit.posterImage ?? outfit.modelImage}
           scrolls={!aspectRatio || Boolean(outfit.htmlScrolls)}
           preload={preload}
+          eagerPoster={eagerPoster}
           style={size}
         />
       </>

@@ -4,6 +4,17 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Sửa 6 lỗi khi lướt outfit (2026-12-26)
+
+Phạm vi: `apps/web` (feed, khung outfit HTML, menu trên điện thoại).
+
+- Vuốt sớm sang outfit 2 không còn phải đợi ảnh: ảnh của outfit kế tiếp tải trước mọi bản HTML nặng.
+- Bản HTML đang xem không còn giành đường truyền với bản kế bên. Đo ở 1,6 Mbps, CPU chậm 4 lần: outfit đầu bấm được sau khoảng 6,9 giây (trước là khoảng 9 giây), ảnh hiện sau khoảng 3,4 giây.
+- Trong lúc chờ có vạch chạy; bấm sớm thì có câu báo thay vì im lặng.
+- Quay lại từ trang khác thì mở đúng outfit đang xem, kể cả outfit thuộc đợt tải sau.
+- Điện thoại xoay ngang: nhắc "Vuốt lên" không còn che giá và link. Nhắc nhún 3 lần rồi dừng.
+- Menu trên điện thoại: phím Tab không lọt ra sau menu, Esc trả tiêu điểm về nút.
+
 ## Nút lưu ảnh sản phẩm lên Google Drive (2026-12-26)
 
 Phạm vi: `apps/api` (kết nối Google Drive, lượt lưu ảnh), `apps/web` (trang Sản phẩm, Cài đặt → Google Sheet), `packages/shared`.

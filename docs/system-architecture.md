@@ -358,7 +358,9 @@ sequenceDiagram
 - Shell có feed: `.shell:has([data-feed-wrap])` cao đúng `100dvh`, feed là vùng cuộn riêng, scroll-snap theo từng khung (`public-shell.module.css`, `outfit-feed.module.css`).
 - Nút ▲▼ hiện từ 768px trở lên (`.steps` trong `outfit-feed.module.css`). Phím mũi tên, PageUp và PageDown hoạt động khi focus không nằm trong ô nhập.
 - Dưới 768px, header của trang feed gập vào một nút tròn góc trên phải (`feed-menu-toggle.tsx`, `site-header.module.css`) để outfit chiếm trọn màn hình; bấm nút mở lại tên site, menu và ô tìm kiếm. Tắt JS thì header một dòng như cũ.
-- Outfit HTML chiếm trọn khung 9:16, không có dải chữ đen bên dưới. Nút chia sẻ nằm góc trên phải (dưới 1024px) hoặc bên phải poster. Outfit đầu tiên trên điện thoại có nhắc "Vuốt lên", mất sau lần vuốt đầu.
+- Outfit HTML chiếm trọn khung 9:16, không có dải chữ đen bên dưới. Nút chia sẻ nằm góc trên phải (dưới 1024px) hoặc bên phải poster. Outfit đầu tiên trên điện thoại có nhắc "Vuốt lên", mất sau lần vuốt đầu; nhắc nhún 3 lần rồi đứng yên, và khi xoay ngang thì nằm ở khoảng trống bên phải outfit HTML.
+- Menu gập đang mở thì phần còn lại của trang bị `inert`, nên phím Tab không lọt ra sau menu; Esc đóng menu và trả tiêu điểm về nút.
+- Quay lại (Back/Forward, tải lại) thì feed mở đúng outfit đang xem: `use-feed-position.ts` ghi slug và vị trí vào `history.state` của trang, outfit thuộc đợt sau thì tải thêm đợt cho tới khi gặp, tối đa dư một đợt. Khách chạm vào trang trước khi gặp thì thôi không nhảy nữa.
 - Lookbook chế độ `fill` (`apps/web/src/components/lookbook/lookbook-fill.module.css`), chỉ bằng CSS:
 
 | Quy tắc | Điều kiện | Ghi chú |
@@ -381,6 +383,8 @@ File HTML nặng 420–720 KB vì ảnh nhúng bên trong, nên `HtmlOutfitFrame
 URL khung có `?v=<htmlVersion>` (16 ký tự đầu của `htmlHash`). Đúng phiên bản hiện tại thì API trả `private, max-age=31536000, immutable`; thiếu hoặc sai phiên bản thì `private, no-cache`.
 
 `posterImage` do bước đồng bộ outfit lấy từ Drive (`sheet-outfit-posters.ts`): thư mục gốc cấu hình ở Cài đặt → Google Sheet, trong đó mỗi outfit một thư mục (`#18`), lấy ảnh đầu tiên trong thư mục con có tên chứa `posterSubfolderName` (mặc định `tiktok`). Ảnh tải lại khi file trên Drive là file khác hoặc khi bản HTML đổi. Danh sách thư mục đọc qua trang nhúng công khai của Drive vì API key của Sheet không có quyền Drive API. Bìa bộ sưu tập dùng `posterImage` của outfit mới nhất có ảnh này.
+- Thứ tự tải (`outfit-frame-loading.ts`): ảnh đại diện của outfit đang xem và outfit kế tiếp → bản HTML đang xem → bản HTML liền kề. Ảnh hỏng hoặc quá 4 giây thì không chờ nữa; bản HTML quá 15 giây chưa báo tải xong thì vẫn cho hiện. Vuốt tới outfit nào thì outfit đó tải ngay, không đợi lượt.
+- Lúc bản HTML chưa vẽ xong, mép dưới có vạch chạy; bấm vào ảnh thì hiện "Đang tải link mua, chờ chút nhé", rồi "Giờ bấm vào món được rồi" khi link hoạt động. Không nhớ được cú bấm để mở link giúp, vì bản HTML nằm trong iframe cách ly.
 
 ### Bài Photo trong khung
 

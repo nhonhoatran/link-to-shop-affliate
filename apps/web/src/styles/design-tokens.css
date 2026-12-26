@@ -110,6 +110,11 @@
   --feed-overlay-button-bg: rgba(20, 18, 16, 0.6);
   --feed-swipe-hint-bottom: 8%;
   --feed-swipe-hint-duration: 1600ms;
+  --feed-swipe-hint-repeats: 3;
+  --feed-notice-bg: rgba(20, 18, 16, 0.85);
+  --feed-loading-bar-height: 3px;
+  --feed-loading-bar-delay: 400ms;
+  --feed-loading-bar-duration: 900ms;
   --feed-sheet-max-width: 480px;
   --feed-sheet-max-height: 72dvh;
   --feed-sheet-radius: 12px;
