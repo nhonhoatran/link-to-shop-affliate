@@ -2,20 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FEED_COPY } from '@/components/public/public-copy';
-import { EDGE_TOLERANCE_PX, feedSlides, nearestSlide } from './feed-slide-position';
+import { EDGE_TOLERANCE_PX, feedSlides, maxScrollOffset, nearestSlide, scrollOffset, scrollToOffset } from './feed-slide-position';
 import styles from './outfit-feed.module.css';
 
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
 const KEY_STEP: Record<string, -1 | 1> = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 };
+const SIDEWAYS_KEY_STEP: Record<string, -1 | 1> = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
+const CHEVRON_PATH = { up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', left: 'M15 6l-6 6 6 6', right: 'M9 6l6 6-6 6' } as const;
 
 const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function Chevron({ down }: { down: boolean }) {
+function Chevron({ to }: { to: keyof typeof CHEVRON_PATH }) {
   return (
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
       <path
-        d={down ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'}
+        d={CHEVRON_PATH[to]}
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
@@ -26,8 +28,8 @@ function Chevron({ down }: { down: boolean }) {
   );
 }
 
-/** Round up/down buttons plus ArrowUp/ArrowDown/PageUp/PageDown, moving the feed one slide at a time. */
-export function FeedStepButtons() {
+/** Round previous/next buttons plus arrow and page keys, moving the feed one slide at a time along its own direction. */
+export function FeedStepButtons({ sideways = false }: { sideways?: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
   // Unknown until the feed is measured, so a feed of one outfit never flashes the hint.
@@ -44,13 +46,10 @@ export function FeedStepButtons() {
       if (!scroller) return;
       const slides = feedSlides(scroller);
       if (slides.length === 0) return;
-      const { index: current, tops } = nearestSlide(slides, scroller);
+      const { index: current, offsets } = nearestSlide(slides, scroller);
       const target = current + direction;
       if (target < 0) return;
-      scroller.scrollTo({
-        top: target < tops.length ? tops[target]! : scroller.scrollHeight,
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-      });
+      scrollToOffset(scroller, offsets[target] ?? maxScrollOffset(scroller), prefersReducedMotion() ? 'auto' : 'smooth');
     },
     [getScroller],
   );
@@ -59,13 +58,14 @@ export function FeedStepButtons() {
     const scroller = getScroller();
     if (!scroller) return;
     const update = () => {
-      const start = scroller.scrollTop <= EDGE_TOLERANCE_PX;
-      setEdge({ start, end: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - EDGE_TOLERANCE_PX });
+      const offset = scrollOffset(scroller);
+      const start = offset <= EDGE_TOLERANCE_PX;
+      setEdge({ start, end: offset >= maxScrollOffset(scroller) - EDGE_TOLERANCE_PX });
       const hasMore = feedSlides(scroller).length > 1;
       setHint((old) => (old === 'done' || !start ? 'done' : hasMore ? 'show' : 'unknown'));
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      const direction = KEY_STEP[event.key];
+      const direction = (sideways ? SIDEWAYS_KEY_STEP : KEY_STEP)[event.key];
       if (!direction || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const target = event.target;
       if (!(target instanceof Element) || target.closest(EDITABLE) || target.closest('dialog')) return;
@@ -84,22 +84,22 @@ export function FeedStepButtons() {
       scroller.removeEventListener('scroll', update);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [getScroller, step]);
+  }, [getScroller, step, sideways]);
 
   return (
     <>
       {hint === 'show' ? (
         <p className={styles.swipeHint}>
-          <Chevron down={false} />
-          {FEED_COPY.swipeHint}
+          <Chevron to={sideways ? 'left' : 'up'} />
+          {sideways ? FEED_COPY.swipeSidewaysHint : FEED_COPY.swipeHint}
         </p>
       ) : null}
       <div ref={rootRef} className={styles.steps}>
         <button type="button" className={styles.step} aria-label={FEED_COPY.previous} disabled={edge.start} onClick={() => step(-1)}>
-          <Chevron down={false} />
+          <Chevron to={sideways ? 'left' : 'up'} />
         </button>
         <button type="button" className={styles.step} aria-label={FEED_COPY.next} disabled={edge.end} onClick={() => step(1)}>
-          <Chevron down />
+          <Chevron to={sideways ? 'right' : 'down'} />
         </button>
       </div>
     </>

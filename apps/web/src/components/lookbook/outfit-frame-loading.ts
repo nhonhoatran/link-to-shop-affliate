@@ -1,5 +1,5 @@
-// Half a screen past the feed reaches the previous and next slide only.
-const NEIGHBOUR_MARGIN = '50% 0px';
+// Half a screen past the feed reaches the previous and next slide only, whichever way the feed moves.
+const NEIGHBOUR_MARGIN = '50%';
 // A poster that hangs must not keep the outfit itself from loading.
 const MAX_POSTER_WAIT_MS = 4000;
 const DRAWN_EVENT = 'outfit-drawn';

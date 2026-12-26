@@ -53,6 +53,7 @@ export const footerCopyright = (year: number, siteName: string): string => `© $
 
 export const FEED_COPY = {
   swipeHint: 'Vuốt lên',
+  swipeSidewaysHint: 'Vuốt ngang',
   region: 'Danh sách outfit',
   previous: 'Outfit trước',
   next: 'Outfit kế tiếp',

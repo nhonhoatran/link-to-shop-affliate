@@ -4,6 +4,14 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Bộ sưu tập vuốt ngang trở lại, thẻ outfit dùng ảnh TikTok (2026-12-26)
+
+Phạm vi: `apps/web` (feed bộ sưu tập, thẻ outfit), `apps/api` và `packages/shared` (`posterImage` trong dữ liệu thẻ outfit).
+
+- Trang bộ sưu tập vuốt ngang như trước 2026-12-26; bản sáng cùng ngày đổi nhầm sang lướt dọc. Giữ nguyên các phần đã sửa: outfit trọn màn hình, ảnh hiện trước, nhớ outfit đang xem, không bị thanh dưới của Chrome che.
+- Dải chấm nằm dưới outfit cho biết đang ở outfit thứ mấy. Từ 768px có nút ◀▶ hai bên, phím ← → dùng được. `/looks` vẫn lướt dọc.
+- Thẻ outfit ở "Outfit mới", trang tìm kiếm và "Outfit khác" lấy ảnh trong thư mục TikTok như bìa bộ sưu tập. Trước đó chỉ bìa bộ sưu tập dùng ảnh này. Outfit #14 chưa có thư mục TikTok trên Drive nên còn ảnh cũ.
+
 ## Outfit không còn bị thanh dưới của Chrome che (2026-12-26)
 
 Phạm vi: `apps/web` (khung trang có feed, `public-shell.module.css`).

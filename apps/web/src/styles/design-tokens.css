@@ -108,6 +108,8 @@
   --feed-rail-badge-size: 18px;
   /* Buttons laid straight on a light poster. */
   --feed-overlay-button-bg: rgba(20, 18, 16, 0.6);
+  --feed-dots-height: 1.25rem;
+  --feed-dot-size: 6px;
   --feed-swipe-hint-bottom: 8%;
   --feed-swipe-hint-duration: 1600ms;
   --feed-swipe-hint-repeats: 3;

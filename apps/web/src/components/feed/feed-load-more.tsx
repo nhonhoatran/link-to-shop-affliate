@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { FEED_COPY } from '@/components/public/public-copy';
 import { loadFeedPage } from '@/lib/feed/load-feed-page-action';
+import { isSideways } from './feed-slide-position';
 import styles from './outfit-feed.module.css';
 import { useFeedPosition } from './use-feed-position';
 
@@ -20,8 +21,8 @@ interface FeedLoadMoreProps {
 type Status = 'idle' | 'loading' | 'error';
 
 const readRootMargin = (scroller: Element): string => {
-  const margin = getComputedStyle(scroller).getPropertyValue('--feed-preload-margin').trim();
-  return `0px 0px ${margin || '100%'} 0px`;
+  const margin = getComputedStyle(scroller).getPropertyValue('--feed-preload-margin').trim() || '100%';
+  return isSideways(scroller) ? `0px ${margin} 0px 0px` : `0px 0px ${margin} 0px`;
 };
 
 export function FeedLoadMore({ nextPage: initialNextPage, size, collection, basePath, footer }: FeedLoadMoreProps) {

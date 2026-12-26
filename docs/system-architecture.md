@@ -329,7 +329,7 @@ Bố cục mặc định (`DEFAULT_HOME_CONTENT`, `packages/shared/src/home-sect
 
 ## Feed outfit
 
-Trang `/` (khi `homeMode` là `feed`), `/looks` và `/collections/[slug]` hiển thị outfit dạng feed: mỗi khung là một bài vừa màn hình hiện lookbook của outfit, người dùng chỉ lướt dọc trên mọi trang, kể cả bộ sưu tập (từ 2026-12-26). Plan: `plans/261110-2143-tiktok-outfit-feed/` (khung feed) và `plans/261112-0854-tiktok-photo-post-feed/` (bài Photo).
+Trang `/` (khi `homeMode` là `feed`), `/looks` và `/collections/[slug]` hiển thị outfit dạng feed: mỗi khung là một bài vừa màn hình hiện lookbook của outfit, `/` và `/looks` lướt dọc, `/collections/[slug]` vuốt ngang. Plan: `plans/261110-2143-tiktok-outfit-feed/` (khung feed) và `plans/261112-0854-tiktok-photo-post-feed/` (bài Photo).
 
 ### Luồng dữ liệu và render
 
@@ -350,12 +350,13 @@ sequenceDiagram
 - Lô đầu render trên server (có nội dung khi tắt JS và cho SEO). `?page=N` bắt đầu thẳng từ lô N.
 - Mốc tải thêm là `<a href="?page=N+1">`. `FeedLoadMore` (client) theo dõi mốc bằng `IntersectionObserver` trên vùng cuộn `[data-feed]`, với `rootMargin` lấy từ `--feed-preload-margin` (150%). Khi JS chạy, bấm mốc gọi Server Action thay vì chuyển trang.
 - Server Action `loadFeedPage` (`apps/web/src/lib/feed/load-feed-page-action.tsx`) kiểm input bằng `publicOutfitFeedQuerySchema`, gọi loader, trả slide đã render và `nextPage`. Lỗi thì hiện nút thử lại.
-- Hết outfit (`nextPage` = null): feed render `SiteFooter` ở cuối. Shell ẩn footer riêng khi có feed.
+- Hết outfit (`nextPage` = null): feed lướt dọc render `SiteFooter` ở cuối, feed vuốt ngang thì không có footer. Shell ẩn footer riêng khi có feed.
 - Các file chính trong `apps/web/src/components/feed/`: `outfit-feed.tsx` (server), `outfit-feed-slide.tsx` (server, khung một outfit), `feed-load-more.tsx` (client), `feed-step-buttons.tsx` (client, nút ▲▼ và phím ↑ ↓ PageUp PageDown). Các phần của bài Photo nằm ở mục [Bài Photo trong khung](#bài-photo-trong-khung). Tokens `--feed-*` nằm trong `apps/web/src/styles/design-tokens.css`.
 
 ### Điều hướng và bố cục khung
 
 - Shell có feed: `.shell:has([data-feed-wrap])` cao `100dvh` nhưng chừa đáy `100dvh - 100svh`, nên feed luôn cao `100svh` và không nằm dưới thanh công cụ của trình duyệt. Feed là vùng cuộn riêng, scroll-snap theo từng khung (`public-shell.module.css`, `outfit-feed.module.css`).
+- Bộ sưu tập vuốt ngang: `OutfitFeed` gắn `data-carousel` khi có `collection`. Các hàm trong `feed-slide-position.ts` đọc thuộc tính này để đo và cuộn theo đúng chiều, nên tải thêm, nhớ vị trí và nút bước dùng chung cho cả hai chiều. Dải chấm (`feed-position-dots.tsx`) nằm dưới outfit, không đè lên. Nút ◀▶ ở hai bên và phím ← → thay cho ▲▼ và ↑ ↓; nhắc "Vuốt ngang" thay cho "Vuốt lên".
 - Nút ▲▼ hiện từ 768px trở lên (`.steps` trong `outfit-feed.module.css`). Phím mũi tên, PageUp và PageDown hoạt động khi focus không nằm trong ô nhập.
 - Dưới 768px, header của trang feed gập vào một nút tròn góc trên phải (`feed-menu-toggle.tsx`, `site-header.module.css`) để outfit chiếm trọn màn hình; bấm nút mở lại tên site, menu và ô tìm kiếm. Tắt JS thì header một dòng như cũ.
 - Outfit HTML chiếm trọn khung 9:16, không có dải chữ đen bên dưới. Nút chia sẻ nằm góc trên phải (dưới 1024px) hoặc bên phải poster. Outfit đầu tiên trên điện thoại có nhắc "Vuốt lên", mất sau lần vuốt đầu; nhắc nhún 3 lần rồi đứng yên, và khi xoay ngang thì nằm ở khoảng trống bên phải outfit HTML.
@@ -382,13 +383,13 @@ File HTML nặng 420–720 KB vì ảnh nhúng bên trong, nên `HtmlOutfitFrame
 
 URL khung có `?v=<htmlVersion>` (16 ký tự đầu của `htmlHash`). Đúng phiên bản hiện tại thì API trả `private, max-age=31536000, immutable`; thiếu hoặc sai phiên bản thì `private, no-cache`.
 
-`posterImage` do bước đồng bộ outfit lấy từ Drive (`sheet-outfit-posters.ts`): thư mục gốc cấu hình ở Cài đặt → Google Sheet, trong đó mỗi outfit một thư mục (`#18`), lấy ảnh đầu tiên trong thư mục con có tên chứa `posterSubfolderName` (mặc định `tiktok`). Ảnh tải lại khi file trên Drive là file khác hoặc khi bản HTML đổi. Danh sách thư mục đọc qua trang nhúng công khai của Drive vì API key của Sheet không có quyền Drive API. Bìa bộ sưu tập dùng `posterImage` của outfit mới nhất có ảnh này.
+`posterImage` do bước đồng bộ outfit lấy từ Drive (`sheet-outfit-posters.ts`): thư mục gốc cấu hình ở Cài đặt → Google Sheet, trong đó mỗi outfit một thư mục (`#18`), lấy ảnh đầu tiên trong thư mục con có tên chứa `posterSubfolderName` (mặc định `tiktok`). Ảnh tải lại khi file trên Drive là file khác hoặc khi bản HTML đổi. Danh sách thư mục đọc qua trang nhúng công khai của Drive vì API key của Sheet không có quyền Drive API. Bìa bộ sưu tập dùng `posterImage` của outfit mới nhất có ảnh này. Thẻ outfit ("Outfit mới", tìm kiếm, "Outfit khác") dùng `posterImage` của chính outfit đó, chưa có thì dùng `modelImage`. Khối `Gallery` vẫn dùng `modelImage` vì ô ảnh cắt theo khung, sẽ cắt mất chữ trên ảnh TikTok.
 - Thứ tự tải (`outfit-frame-loading.ts`): ảnh đại diện của outfit đang xem và outfit kế tiếp → bản HTML đang xem → bản HTML liền kề. Ảnh hỏng hoặc quá 4 giây thì không chờ nữa; bản HTML quá 15 giây chưa báo tải xong thì vẫn cho hiện. Vuốt tới outfit nào thì outfit đó tải ngay, không đợi lượt.
 - Lúc bản HTML chưa vẽ xong, mép dưới có vạch chạy; bấm vào ảnh thì hiện "Đang tải link mua, chờ chút nhé", rồi "Giờ bấm vào món được rồi" khi link hoạt động. Không nhớ được cú bấm để mở link giúp, vì bản HTML nằm trong iframe cách ly.
 
 ### Bài Photo trong khung
 
-Mỗi outfit là một `<article data-feed-slide>` nền đen, chỉ có một tấm là lookbook (bản HTML gốc trong khung cách ly, hoặc lookbook dựng từ dữ liệu). Không có dải ảnh cuộn ngang, chấm hay mũi tên. Dữ liệu lấy từ `PublicOutfitDto` có sẵn, không đổi API.
+Mỗi outfit là một `<article data-feed-slide>` nền đen, chỉ có một tấm là lookbook (bản HTML gốc trong khung cách ly, hoặc lookbook dựng từ dữ liệu). Trong một outfit không có dải ảnh cuộn ngang. Dữ liệu lấy từ `PublicOutfitDto` có sẵn, không đổi API.
 
 ```text
 OutfitFeedSlide (article, server)

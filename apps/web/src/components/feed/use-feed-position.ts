@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { EDGE_TOLERANCE_PX, feedSlides, nearestSlide, slideTop } from './feed-slide-position';
+import { EDGE_TOLERANCE_PX, feedSlides, nearestSlide, scrollOffset, scrollToOffset, slideOffset } from './feed-slide-position';
 
 const HISTORY_KEY = 'feedSlide';
 const SETTLE_MS = 120;
@@ -48,11 +48,11 @@ export function useFeedPosition(markerRef: RefObject<HTMLElement | null>, { canL
     const slide = slides.find((candidate) => candidate.dataset.feedSlide === slug);
     // New outfits push it down a little; past one extra batch it was unpublished, so do not load the whole feed for it.
     const outOfReach = !canLoadMore || slides.length > index + batchSize;
-    if (scroller.scrollTop > EDGE_TOLERANCE_PX || (!slide && outOfReach)) {
+    if (scrollOffset(scroller) > EDGE_TOLERANCE_PX || (!slide && outOfReach)) {
       target.current = null;
     } else if (slide) {
       target.current = null;
-      scroller.scrollTo({ top: slideTop(slide, scroller), behavior: 'instant' });
+      scrollToOffset(scroller, slideOffset(slide, scroller), 'instant');
     } else {
       void loadNext();
     }

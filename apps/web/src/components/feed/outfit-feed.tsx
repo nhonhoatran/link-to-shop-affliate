@@ -4,6 +4,7 @@ import { buildPublicNavItems } from '@/components/public/public-nav-items';
 import { SiteFooter } from '@/components/public/site-footer';
 import { getPublicSettings } from '@/lib/seo/public-data-loaders';
 import { FeedLoadMore } from './feed-load-more';
+import { FeedPositionDots } from './feed-position-dots';
 import { FeedStepButtons } from './feed-step-buttons';
 import { OutfitFeedSlides } from './outfit-feed-slide';
 import styles from './outfit-feed.module.css';
@@ -15,6 +16,7 @@ interface OutfitFeedProps {
   size: number;
   /** Path of the page hosting the feed; the no-JavaScript "next" link points at `${basePath}?page=N`. */
   basePath: string;
+  /** Limits the feed to one collection, which swipes sideways instead of up and down. */
   collection?: string | undefined;
 }
 
@@ -37,13 +39,15 @@ async function FeedFooter() {
 
 /** One lookbook per screen. While a feed is on the page the shell becomes a fixed-height frame (see public-shell.module.css). */
 export function OutfitFeed({ outfits, nextPage, size, basePath, collection }: OutfitFeedProps) {
+  const sideways = collection !== undefined;
   return (
-    <div className={styles.wrap} data-feed-wrap>
+    <div className={styles.wrap} data-feed-wrap data-carousel={sideways ? '' : undefined}>
       <div className={styles.feed} data-feed tabIndex={0} role="region" aria-label={FEED_COPY.region}>
         <OutfitFeedSlides outfits={outfits} preloadFirst />
-        <FeedLoadMore nextPage={nextPage} size={size} collection={collection} basePath={basePath} footer={<FeedFooter />} />
+        <FeedLoadMore nextPage={nextPage} size={size} collection={collection} basePath={basePath} footer={sideways ? null : <FeedFooter />} />
       </div>
-      <FeedStepButtons />
+      <FeedStepButtons sideways={sideways} />
+      {sideways ? <FeedPositionDots initialCount={outfits.length} /> : null}
     </div>
   );
 }
