@@ -7,7 +7,7 @@
 - [ ] Chạy thật với một thư mục Drive thử trước, sau đó mới dùng thư mục thật
 - [x] Review code độc lập: [code-review](reports/code-review.md), 10 mục đều đã sửa
 - [x] Tài liệu: `docs/sop-ops-workflow.md` (cách kết nối và dùng nút), `docs/system-architecture.md`, `docs/project-changelog.md`
-- [ ] Triển khai: sao lưu, build `api` và `web`, xác nhận trước khi chạy
+- [x] Triển khai: sao lưu, build `api` và `web`, xác nhận trước khi chạy (2026-12-26, bản `f8b5ae9`)
 - [ ] Trên web thật: chạy lần đầu phải ra 38 "Đã có"; thêm một sản phẩm mới rồi bấm lại phải ra 1 "Đã tải lên"
 
 ## Chưa kiểm chứng được

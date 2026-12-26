@@ -14,6 +14,8 @@ Phạm vi: `apps/web` (feed, khung outfit HTML, menu trên điện thoại).
 - Quay lại từ trang khác thì mở đúng outfit đang xem, kể cả outfit thuộc đợt tải sau.
 - Điện thoại xoay ngang: nhắc "Vuốt lên" không còn che giá và link. Nhắc nhún 3 lần rồi dừng.
 - Menu trên điện thoại: phím Tab không lọt ra sau menu, Esc trả tiêu điểm về nút.
+- Đã lên web thật ngày 2026-12-26 cùng phần lướt outfit và nút lưu ảnh. Đo trên web thật, trang bộ sưu tập, cùng điều kiện mạng: outfit đầu hiện sau 4,2 giây (trước đó 13 giây), bấm được sau 8 giây, vào lại thì hiện sau 0,4 giây (trước đó 10 giây).
+- Đã khai báo thư mục ảnh đại diện trên web thật: #15 đến #18 dùng ảnh trong thư mục TikTok. #14 chưa có thư mục này trên Drive.
 
 ## Nút lưu ảnh sản phẩm lên Google Drive (2026-12-26)
 
