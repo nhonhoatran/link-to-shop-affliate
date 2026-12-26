@@ -163,7 +163,7 @@ Chi tiết kỹ thuật: [Kiến trúc, mục Feed outfit](./system-architecture
 |------|---------------------|-------------|
 | Ảnh màn admin "Trang chủ hiển thị" | Chưa chụp; đăng nhập admin bằng trình duyệt tự động bị chặn trong phiên làm việc | Chủ repo xem trực tiếp trong admin |
 | Menu header ở 360px | Mục "Bộ sưu tập" phải vuốt ngang mới thấy hết. Đã chốt 2026-11-11 giữ vuốt ngang | Không làm gì |
-| iOS Safari và `100dvh` | Plan P02 ghi rủi ro vùng cuộn lồng nhau | Kiểm trên thiết bị thật |
+| iOS Safari và khung feed `100svh` | Plan P02 ghi rủi ro vùng cuộn lồng nhau | Kiểm trên thiết bị thật |
 | Lô feed có thể lặp hoặc sót khi outfit bị sửa lúc khách đang lướt | Phân trang `skip`/`limit` theo `featured`, `updatedAt` (`public-outfit-feed-service.ts`) | Đổi sang phân trang theo con trỏ nếu gặp thực tế |
 | Slug `featured`, `slugs`, `feed` trong dữ liệu thật | Schema đã từ chối slug này, chưa kiểm dữ liệu có sẵn | Truy vấn DB trước khi triển khai |
 | Demo seed không đặt `homeMode` | `pnpm seed:demo` không đổi `homeMode`, nên `/` hiện feed, không hiện bố cục 11 section | Đặt `homeMode` trong seed nếu muốn demo bố cục |

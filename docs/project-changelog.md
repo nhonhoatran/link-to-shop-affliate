@@ -4,6 +4,15 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Outfit không còn bị thanh dưới của Chrome che (2026-12-26)
+
+Phạm vi: `apps/web` (khung trang có feed, `public-shell.module.css`).
+
+- Lỗi: vào bộ sưu tập từ một trang đang cuộn dở rồi vuốt, thanh địa chỉ và thanh nút dưới của Chrome Android hiện lại nhưng `100dvh` chưa kịp cập nhật. Đáy outfit nằm dưới thanh nút, sau đó khung co lại làm outfit giật.
+- Sửa: feed luôn cao `100svh` (chiều cao khi mọi thanh đang hiện), không đổi cỡ giữa lúc vuốt. Khi các thanh đang thụt, đáy màn hình có một dải trống cùng màu nền cho tới lần vuốt đầu.
+- Kiểm chứng trên máy ảo Android với Chromium 162 (có thanh nút dưới) và Chrome 145: trang thật được chèn đúng dòng CSS này. Trước khi sửa, khung cao 862px trong khi vùng nhìn thấy là 726px; sau khi sửa, khung giữ 726px suốt lúc vuốt.
+- Chưa lên web thật, chưa kiểm trên điện thoại đã báo lỗi và trên iOS Safari.
+
 ## Sửa 6 lỗi khi lướt outfit (2026-12-26)
 
 Phạm vi: `apps/web` (feed, khung outfit HTML, menu trên điện thoại).

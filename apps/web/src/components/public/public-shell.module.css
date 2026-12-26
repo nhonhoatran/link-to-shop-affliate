@@ -35,10 +35,15 @@
   transform: none;
 }
 
-/* A feed turns the page into an app frame: announcement and header on top, the feed scrolls on its own below. */
+/*
+ * A feed turns the page into an app frame: announcement and header on top, the feed scrolls on its own below.
+ * Chrome on Android slides its toolbars back in before it updates dvh, which hid the bottom of the outfit. The padding
+ * keeps the feed at svh, the height left with every toolbar showing, so it never sits under one or resizes mid-swipe.
+ */
 .shell:has([data-feed-wrap]) {
   height: 100dvh;
   min-height: 0;
+  padding-bottom: calc(100dvh - 100svh);
   overflow: hidden;
 }
 

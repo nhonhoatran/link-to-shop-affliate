@@ -355,7 +355,7 @@ sequenceDiagram
 
 ### Điều hướng và bố cục khung
 
-- Shell có feed: `.shell:has([data-feed-wrap])` cao đúng `100dvh`, feed là vùng cuộn riêng, scroll-snap theo từng khung (`public-shell.module.css`, `outfit-feed.module.css`).
+- Shell có feed: `.shell:has([data-feed-wrap])` cao `100dvh` nhưng chừa đáy `100dvh - 100svh`, nên feed luôn cao `100svh` và không nằm dưới thanh công cụ của trình duyệt. Feed là vùng cuộn riêng, scroll-snap theo từng khung (`public-shell.module.css`, `outfit-feed.module.css`).
 - Nút ▲▼ hiện từ 768px trở lên (`.steps` trong `outfit-feed.module.css`). Phím mũi tên, PageUp và PageDown hoạt động khi focus không nằm trong ô nhập.
 - Dưới 768px, header của trang feed gập vào một nút tròn góc trên phải (`feed-menu-toggle.tsx`, `site-header.module.css`) để outfit chiếm trọn màn hình; bấm nút mở lại tên site, menu và ô tìm kiếm. Tắt JS thì header một dòng như cũ.
 - Outfit HTML chiếm trọn khung 9:16, không có dải chữ đen bên dưới. Nút chia sẻ nằm góc trên phải (dưới 1024px) hoặc bên phải poster. Outfit đầu tiên trên điện thoại có nhắc "Vuốt lên", mất sau lần vuốt đầu; nhắc nhún 3 lần rồi đứng yên, và khi xoay ngang thì nằm ở khoảng trống bên phải outfit HTML.
