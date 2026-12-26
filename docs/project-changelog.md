@@ -4,6 +4,12 @@ Ghi lại các thay đổi đáng kể theo phiên bản. Mỗi mục ghi ngày,
 
 Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-architecture.md) · [Triển khai](./deployment-guide.md)
 
+## Trang "Tất cả outfit" vuốt ngang như bộ sưu tập (2026-12-26)
+
+Phạm vi: `apps/web` (`/looks`).
+
+- `/looks` vuốt ngang, có dải chấm, nút ◀▶ và phím ← → giống trang bộ sưu tập. Cuối danh sách không còn footer. Trang chủ ở chế độ feed vẫn lướt dọc.
+
 ## Bộ sưu tập vuốt ngang trở lại, thẻ outfit dùng ảnh TikTok (2026-12-26)
 
 Phạm vi: `apps/web` (feed bộ sưu tập, thẻ outfit), `apps/api` và `packages/shared` (`posterImage` trong dữ liệu thẻ outfit).

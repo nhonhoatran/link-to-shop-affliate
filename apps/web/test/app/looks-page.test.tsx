@@ -18,8 +18,8 @@ vi.mock('@/lib/seo/public-feed-loaders', async (importOriginal) => ({
 }));
 // The real feed has an async footer and client islands; the page only has to hand it the right props.
 vi.mock('@/components/feed/outfit-feed', () => ({
-  OutfitFeed: (props: { outfits: { slug: string }[]; nextPage: number | null; basePath: string }) => (
-    <div data-testid="feed" data-next={String(props.nextPage)} data-base={props.basePath}>
+  OutfitFeed: (props: { outfits: { slug: string }[]; nextPage: number | null; basePath: string; sideways?: boolean }) => (
+    <div data-sideways={String(props.sideways)} data-testid="feed" data-next={String(props.nextPage)} data-base={props.basePath}>
       {props.outfits.map((o) => o.slug).join(',')}
     </div>
   ),
@@ -54,6 +54,7 @@ describe('/looks', () => {
     expect(feed).toHaveTextContent('a,b');
     expect(feed).toHaveAttribute('data-next', '2');
     expect(feed).toHaveAttribute('data-base', '/looks');
+    expect(feed).toHaveAttribute('data-sideways', 'true');
   });
 
   it('starts at the requested batch and has no next batch after the last', async () => {

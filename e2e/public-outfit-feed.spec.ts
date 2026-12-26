@@ -111,7 +111,8 @@ test.describe('without JavaScript', () => {
         await expect(next).toHaveAttribute('href', `${path}?page=2`);
         await expect(next).toHaveText('Xem tiếp');
       } else {
-        await expect(page.locator('[data-feed] footer')).toHaveCount(1);
+        // A sideways feed ends at its last outfit.
+        await expect(page.locator('[data-feed] footer')).toHaveCount(path === '/looks' ? 0 : 1);
       }
     });
   }

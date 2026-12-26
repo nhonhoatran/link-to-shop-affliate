@@ -2,7 +2,7 @@ export const EDGE_TOLERANCE_PX = 2;
 
 export const feedSlides = (scroller: HTMLElement): HTMLElement[] => Array.from(scroller.querySelectorAll<HTMLElement>('[data-feed-slide]'));
 
-/** Collections swipe sideways; every other feed moves up and down. */
+/** Set by the `sideways` prop of `OutfitFeed`. */
 export const isSideways = (scroller: Element): boolean => scroller.closest('[data-carousel]') !== null;
 
 export const scrollOffset = (scroller: HTMLElement): number => (isSideways(scroller) ? scroller.scrollLeft : scroller.scrollTop);

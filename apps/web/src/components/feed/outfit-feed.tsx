@@ -16,8 +16,10 @@ interface OutfitFeedProps {
   size: number;
   /** Path of the page hosting the feed; the no-JavaScript "next" link points at `${basePath}?page=N`. */
   basePath: string;
-  /** Limits the feed to one collection, which swipes sideways instead of up and down. */
+  /** Limits the feed to one collection. */
   collection?: string | undefined;
+  /** Swipe left and right instead of up and down; such a feed has no footer. */
+  sideways?: boolean;
 }
 
 async function FeedFooter() {
@@ -38,8 +40,7 @@ async function FeedFooter() {
 }
 
 /** One lookbook per screen. While a feed is on the page the shell becomes a fixed-height frame (see public-shell.module.css). */
-export function OutfitFeed({ outfits, nextPage, size, basePath, collection }: OutfitFeedProps) {
-  const sideways = collection !== undefined;
+export function OutfitFeed({ outfits, nextPage, size, basePath, collection, sideways = false }: OutfitFeedProps) {
   return (
     <div className={styles.wrap} data-feed-wrap data-carousel={sideways ? '' : undefined}>
       <div className={styles.feed} data-feed tabIndex={0} role="region" aria-label={FEED_COPY.region}>

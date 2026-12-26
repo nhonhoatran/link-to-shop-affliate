@@ -170,8 +170,6 @@ test.describe('feed posts without JavaScript', () => {
     const next = page.locator('a[rel="next"]');
     if ((await next.count()) > 0) {
       await expect(next).toHaveText('Xem tiếp');
-    } else {
-      await expect(page.locator('[data-feed] footer')).toHaveCount(1);
     }
   });
 });

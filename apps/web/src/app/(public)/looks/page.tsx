@@ -38,7 +38,7 @@ export default async function LooksPage({ searchParams }: LooksPageProps) {
   return (
     <>
       <h1 className={hidden.hidden}>{LOOKS_PAGE_COPY.title}</h1>
-      <OutfitFeed outfits={feed.items} nextPage={nextFeedPage(feed)} size={feed.size} basePath={LOOKS_PAGE_PATH} />
+      <OutfitFeed outfits={feed.items} nextPage={nextFeedPage(feed)} size={feed.size} basePath={LOOKS_PAGE_PATH} sideways />
     </>
   );
 }

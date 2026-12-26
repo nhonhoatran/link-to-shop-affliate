@@ -66,6 +66,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
         size={feed.size}
         basePath={collectionPath(collection.slug)}
         collection={collection.slug}
+        sideways
       />
     </>
   );

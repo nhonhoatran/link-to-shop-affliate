@@ -329,7 +329,7 @@ Bố cục mặc định (`DEFAULT_HOME_CONTENT`, `packages/shared/src/home-sect
 
 ## Feed outfit
 
-Trang `/` (khi `homeMode` là `feed`), `/looks` và `/collections/[slug]` hiển thị outfit dạng feed: mỗi khung là một bài vừa màn hình hiện lookbook của outfit, `/` và `/looks` lướt dọc, `/collections/[slug]` vuốt ngang. Plan: `plans/261110-2143-tiktok-outfit-feed/` (khung feed) và `plans/261112-0854-tiktok-photo-post-feed/` (bài Photo).
+Trang `/` (khi `homeMode` là `feed`), `/looks` và `/collections/[slug]` hiển thị outfit dạng feed: mỗi khung là một bài vừa màn hình hiện lookbook của outfit, `/` lướt dọc, `/looks` và `/collections/[slug]` vuốt ngang. Plan: `plans/261110-2143-tiktok-outfit-feed/` (khung feed) và `plans/261112-0854-tiktok-photo-post-feed/` (bài Photo).
 
 ### Luồng dữ liệu và render
 
@@ -356,7 +356,7 @@ sequenceDiagram
 ### Điều hướng và bố cục khung
 
 - Shell có feed: `.shell:has([data-feed-wrap])` cao `100dvh` nhưng chừa đáy `100dvh - 100svh`, nên feed luôn cao `100svh` và không nằm dưới thanh công cụ của trình duyệt. Feed là vùng cuộn riêng, scroll-snap theo từng khung (`public-shell.module.css`, `outfit-feed.module.css`).
-- Bộ sưu tập vuốt ngang: `OutfitFeed` gắn `data-carousel` khi có `collection`. Các hàm trong `feed-slide-position.ts` đọc thuộc tính này để đo và cuộn theo đúng chiều, nên tải thêm, nhớ vị trí và nút bước dùng chung cho cả hai chiều. Dải chấm (`feed-position-dots.tsx`) nằm dưới outfit, không đè lên. Nút ◀▶ ở hai bên và phím ← → thay cho ▲▼ và ↑ ↓; nhắc "Vuốt ngang" thay cho "Vuốt lên".
+- `/looks` và bộ sưu tập vuốt ngang: `OutfitFeed` nhận `sideways` và gắn `data-carousel`. Các hàm trong `feed-slide-position.ts` đọc thuộc tính này để đo và cuộn theo đúng chiều, nên tải thêm, nhớ vị trí và nút bước dùng chung cho cả hai chiều. Dải chấm (`feed-position-dots.tsx`) nằm dưới outfit, không đè lên. Nút ◀▶ ở hai bên và phím ← → thay cho ▲▼ và ↑ ↓; nhắc "Vuốt ngang" thay cho "Vuốt lên".
 - Nút ▲▼ hiện từ 768px trở lên (`.steps` trong `outfit-feed.module.css`). Phím mũi tên, PageUp và PageDown hoạt động khi focus không nằm trong ô nhập.
 - Dưới 768px, header của trang feed gập vào một nút tròn góc trên phải (`feed-menu-toggle.tsx`, `site-header.module.css`) để outfit chiếm trọn màn hình; bấm nút mở lại tên site, menu và ô tìm kiếm. Tắt JS thì header một dòng như cũ.
 - Outfit HTML chiếm trọn khung 9:16, không có dải chữ đen bên dưới. Nút chia sẻ nằm góc trên phải (dưới 1024px) hoặc bên phải poster. Outfit đầu tiên trên điện thoại có nhắc "Vuốt lên", mất sau lần vuốt đầu; nhắc nhún 3 lần rồi đứng yên, và khi xoay ngang thì nằm ở khoảng trống bên phải outfit HTML.
