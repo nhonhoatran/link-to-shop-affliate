@@ -9,6 +9,7 @@ Liên quan: [Roadmap](./development-roadmap.md) · [Kiến trúc](./system-archi
 Phạm vi: `apps/web` (`/looks`).
 
 - `/looks` vuốt ngang, có dải chấm, nút ◀▶ và phím ← → giống trang bộ sưu tập. Cuối danh sách không còn footer. Trang chủ ở chế độ feed vẫn lướt dọc.
+- Đã lên web thật ngày 2026-12-26, kiểm bằng trình duyệt giả lập cảm ứng: mỗi lần vuốt qua đúng một outfit, Back về đúng outfit đang xem. Chưa kiểm trên điện thoại thật.
 
 ## Bộ sưu tập vuốt ngang trở lại, thẻ outfit dùng ảnh TikTok (2026-12-26)
 
