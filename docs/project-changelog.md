@@ -11,6 +11,7 @@ Phạm vi: `apps/web` (feed bộ sưu tập, thẻ outfit), `apps/api` và `pack
 - Trang bộ sưu tập vuốt ngang như trước 2026-12-26; bản sáng cùng ngày đổi nhầm sang lướt dọc. Giữ nguyên các phần đã sửa: outfit trọn màn hình, ảnh hiện trước, nhớ outfit đang xem, không bị thanh dưới của Chrome che.
 - Dải chấm nằm dưới outfit cho biết đang ở outfit thứ mấy. Từ 768px có nút ◀▶ hai bên, phím ← → dùng được. `/looks` vẫn lướt dọc.
 - Thẻ outfit ở "Outfit mới", trang tìm kiếm và "Outfit khác" lấy ảnh trong thư mục TikTok như bìa bộ sưu tập. Trước đó chỉ bìa bộ sưu tập dùng ảnh này. Outfit #14 chưa có thư mục TikTok trên Drive nên còn ảnh cũ.
+- Đã lên web thật ngày 2026-12-26. Kiểm trên web thật bằng trình duyệt giả lập cảm ứng: mỗi lần vuốt ngang qua đúng một outfit, vuốt dọc không làm trang chạy, Back về đúng outfit đang xem, thẻ #15 đến #18 dùng ảnh TikTok. Chưa kiểm trên điện thoại thật.
 
 ## Outfit không còn bị thanh dưới của Chrome che (2026-12-26)
 
